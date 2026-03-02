@@ -1,0 +1,105 @@
+; Define the code zone
+   * = $0801
+   TEXTMSG = $FD
+
+    
+    !byte $0C, $08, $0A, $00, $9E, $32, $30, $36, $34, $00, $00, $00
+        
+
+    * = $0810
+
+; Main routine that prints "Hello World"
+HelloWorld:
+    ; On the C64, shift to lower case mode
+    LDA #$0E
+    JSR $FFD2
+    ; Change the register to make the background black
+    LDA #$00
+    STA $D021
+    ; Change the register to make the border black
+    LDA #$00
+    STA $D020
+
+    ; Make the following text be white using the C64 control code
+    ; The color white on the C64 is index code 5
+    ; A list of all colors on the C64 are:
+    ; 0 - Black
+    ; 1 - White
+    ; Control codes for changing the text color start at character code 128
+    ; So to change the text color to white, we need to add 128 to the color index
+    ; The C64 has many control codes. An complete list can be found at:
+    ; https://www.c64-wiki.com/wiki/Control_character
+;     5/$05: Changes the text color to white.
+; 8/$08: Disables changing the character set using the SHIFT + Commodore key combination.
+; 9/$09: Enables changing the character set using the SHIFT + Commodore key combination.
+; 13/$0D: Carriage return; next character will go in the first column of the following text line. As opposed to traditional ASCII-based system, no LINE FEED character needs to be sent in conjunction with this Carriage return character in the PETSCII system.
+; 14/$0E: Select the lowercase/uppercase character set.
+; 17/$11: Cursor down: Next character will be printed in subsequent column one text line further down the screen.
+; 18/$12: Reverse on: Selects reverse video text.
+; 19/$13: Home: Next character will be printed in the upper left-hand corner of the screen.
+; 20/$14: Delete, or "backspace"; erases the previous character and moves the cursor one character position to the left.
+; 28/$1C: Changes the text color to red.
+; 29/$1D: Advances the cursor one character position without printing anything.
+; 30/$1E: Changes the text color to green.
+; 31/$1F: Changes the text color to blue.
+; 129/$81: Changes the text color to orange.
+; 141/$8D: Same action as Carriage return (13/$0D).
+; 142/$8E: Select the uppercase/semigraphics character set.
+; 144/$90: Changes the text color to black.
+; 145/$91: Cursor up: Next character will be printed in subsequent column one text line further up the screen.
+; 146/$92: Reverse off: De-selects reverse video text.
+; 147/$93: Clears screen of any text, and causes the next character to be printed at the upper left-hand corner of the text screen.
+; 148/$94: Insert: Makes room for extra characters at the current cursor position, by "pushing" existing characters at that position further to the right.
+; 149/$95: Changes the text color to brown.
+; 150/$96: Changes the text color to light red.
+; 151/$97: Changes the text color to dark grey.
+; 152/$98: Changes the text color to medium grey.
+; 153/$99: Changes the text color to light green.
+; 154/$9A: Changes the text color to light blue.
+; 155/$9B: Changes the text color to light grey.
+; 156/$9C: Changes the text color to purple.
+; 157/$9D: Moves the cursor one character position backwards, without printing or deleting anything.
+; 158/$9E: Changes the text color to yellow.
+; 159/$9F: Changes the text color to cyan.
+
+    ; Change the text color to white
+    LDA #$05
+    JSR $FFD2
+
+    ; History lesson, the reason the codes are so odd is because the C64 uses PETSCII
+    ; PETSCII is a variant of ASCII that was used on the Commodore PET, VIC-20, C64, and C128
+    ; The codes are an index to the character set, and the C64 has a control code set that
+    ; starts at 128. So to change the text color to white, we need to add 128 to the color index
+    
+
+    ; Print the message
+    LDA #<Message    ; Load the low byte of the message address
+    sta TEXTMSG      ; Store the low byte of the message address
+    LDA #>Message    ; Load the high byte of the message address
+    sta TEXTMSG+1    ; Store the high byte of the message address
+    JSR PrintString  ; Call the PrintString routine
+    RTS              ; Return from the routine
+
+Message:
+    !ct pet
+    !text "Hello, My World", 0
+
+; PrintString - Print a null-terminated string
+; Inputs:
+;   A - Address of the string to print
+; Outputs:
+;   None
+PrintString: 
+    lda #$00
+    tay
+loop:
+    LDA (TEXTMSG),Y       ; Load the character from memory
+    BEQ EndPrint    ; If the character is null, we're done
+    ;lda #$41
+    JSR $FFD2       ; Print the character to the screen
+    INY             ; Increment the pointer
+    JMP loop ; Loop back to print the next character
+EndPrint:
+    RTS             ; Return from the routine
+
+
