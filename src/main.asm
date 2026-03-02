@@ -45,6 +45,8 @@ VICII_MEM_BANK = $D018
 
 JOYSTICK_PORT2 = $DC00  ; Joystick port 2
 BORDER_COLOR = $D020    ; Border color register
+CIA1_DDRA = $DC02       ; CIA#1 port A data direction
+CIA1_DDRB = $DC03       ; CIA#1 port B data direction
 
 RASTER_LOW         = $D012   ; Raster register
 RASTER_HIGH        = $D011   ; Bit 8 of current raster line
@@ -83,6 +85,11 @@ START:
     STA SPRITE0_X
     LDA #$60                ; Initial Y coordinate
     STA SPRITE0_Y
+
+    ; Keep joystick reads valid and start with CIA#1 ports as inputs.
+    LDA #$00
+    STA CIA1_DDRA
+    STA CIA1_DDRB
 
     JSR WAIT_VSYNC          ; Wait for VSync
     LDA #$01
@@ -364,6 +371,11 @@ SHIFT_LEFT_LOOP2:
     BNE SHIFT_LEFT_LOOP2
 
     LDX PATTERN_COUNT
+    CPX #40
+    BCC PATTERN_COUNT_IN_RANGE
+    LDX #$00
+    STX PATTERN_COUNT
+PATTERN_COUNT_IN_RANGE:
     LDA PATTERN, x
     PHA
     INX
@@ -375,6 +387,10 @@ SHIFT_LEFT_LOOP2:
 PATTERN_COUNT_NO_RESET:
     PLA
     TAX
+    CPX #6
+    BCC PATTERN_INDEX_IN_RANGE
+    LDX #0
+PATTERN_INDEX_IN_RANGE:
     LDA PATTERN_JUMP_TABLE_HIGH, x
     PHA
     LDA PATTERN_JUMP_TABLE_LOW, x
@@ -608,38 +624,37 @@ PATTERN_COUNT:
 KEYSCANS:
     !byte 0, 0, 0, 0, 0, 0, 0, 0
 
+KEYBOARD_ROW_MASKS:
+    !byte $FE, $FD, $FB, $F7, $EF, $DF, $BF, $7F
+
 SCAN_KEYBOARD:
     ; Scan the keyboard by controlling the CIA chips
     ; The keyboard is scanned by setting the appropriate bit in the CIA#1 port A register and reading the port B register.
     ; Each byte read is put into the KEYSCANS (an array of 8 bytes).
-    ; Loop 8 times
-    LDA #$01
+    ; Configure CIA#1 so port B drives keyboard rows and port A reads columns/joystick.
+    LDA #$00
+    STA CIA1_DDRA
+    LDA #$FF
+    STA CIA1_DDRB
     LDY #$00
 SCAN_KEYBOARD_LOOP:
-
-    ; A will hold the bit index active in the CIA#1 port and will be rotated left each time until it becomes zero
-    ; We'll hold that temporarily in X
-    TAX
-    ; Set the appropriate bit in the CIA#1 port A register to activate the current row of keys
+    ; Drive one row low (active low), leaving others high.
+    LDA KEYBOARD_ROW_MASKS, Y
     STA $DC01
-    ; Read the port B register, which will return a byte with the state of the keys in the current row for each column
+    ; Read columns (and shared joystick signals) from port A.
     LDA $DC00
     ; Store the result in the KEYSCANS offset by Y
     STA KEYSCANS, Y
     ; Increment the index register Y to the next keyboard scan byte
     INY
-    ; Get the bit back from the register X
-    TXA
-    ; Rotate left one bit and into the carry bit
-    ROL
-
-    ; Store the result in the index register X
-    ; Loop until X = 8
+    CPY #$08
     BNE SCAN_KEYBOARD_LOOP
 
-    ; Clear the bit in the CIA#1 port A register
-    LDA #$00
+    ; Release all rows and restore port B to input mode.
+    LDA #$FF
     STA $DC01
+    LDA #$00
+    STA CIA1_DDRB
     RTS
 
 
