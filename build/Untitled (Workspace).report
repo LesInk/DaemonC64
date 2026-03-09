@@ -47,714 +47,729 @@
     45                          
     46                          JOYSTICK_PORT2 = $DC00  ; Joystick port 2
     47                          BORDER_COLOR = $D020    ; Border color register
-    48                          
-    49                          RASTER_LOW         = $D012   ; Raster register
-    50                          RASTER_HIGH        = $D011   ; Bit 8 of current raster line
-    51                          ; Register $D012 contains the following bits:
-    52                          ; Bit 7: 1 = Raster interrupt occurred
-    53                          ; Bit 6-0: Current raster line (0-255)
-    54                          
-    55                          
+    48                          CIA1_DDRA = $DC02       ; CIA#1 port A data direction
+    49                          CIA1_DDRB = $DC03       ; CIA#1 port B data direction
+    50                          
+    51                          RASTER_LOW         = $D012   ; Raster register
+    52                          RASTER_HIGH        = $D011   ; Bit 8 of current raster line
+    53                          ; Register $D012 contains the following bits:
+    54                          ; Bit 7: 1 = Raster interrupt occurred
+    55                          ; Bit 6-0: Current raster line (0-255)
     56                          
     57                          
-    58                          SCREEN_PTR = $0400
+    58                          
     59                          
-    60                          ; Initialize the program
-    61                          * = $0801               ; Set the program start address (BASIC start address)
-    62  0801 0c080a009e323036...!byte $0c, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
-    63                          * = $080d               ; Set the actual start of assembly
-    64                          
-    65                          START:
-    66  080d 78                     SEI                     ; Disable interrupts
-    67  080e a200                   LDX #$00                ; Initialize index register X
-    68  0810 a000                   LDY #$00                ; Initialize index register Y
-    69                          
-    70                              ; Set up sprite data in memory
-    71  0812 a903                   LDA #$03
-    72  0814 8d00dd                 STA SPRITE_MEM_BANK     ; Set memory bank to 0
-    73                          
-    74                              ; Copy sprite data to the memory location $2000
-    75  0817 a980                   LDA #(SPRITE_DATA_ADDR0/64)  ; byte of the sprite data address (64 * x + $0000)
-    76  0819 8df807                 STA SPRITE_PTR
-    77  081c 8df83f                 STA SPRITE_PTR_B
-    78  081f a9ff                   LDA #$FF                ; Enable sprite 0
-    79  0821 8d15d0                 STA SPRITE_ENABLE
-    80  0824 a901                   LDA #$01                ; Set sprite color to white
-    81  0826 8d27d0                 STA SPRITE_COLOR
-    82  0829 a930                   LDA #$30                ; Initial X coordinate
-    83  082b 8d00d0                 STA SPRITE0_X
-    84  082e a960                   LDA #$60                ; Initial Y coordinate
-    85  0830 8d01d0                 STA SPRITE0_Y
-    86                          
-    87  0833 201009                 JSR WAIT_VSYNC          ; Wait for VSync
-    88  0836 a901                   LDA #$01
-    89  0838 8d20d0                 STA BORDER_COLOR
-    90  083b a900                   LDA #$00
-    91  083d 8d990c                 STA PATTERN_COUNT
-    92                          
-    93  0840 a902                   LDA #$02
-    94  0842 8d29d8                 STA $D800+41
-    95  0845 a903                   LDA #$03
-    96  0847 8d2ad8                 STA $D801+41
-    97  084a a900                   LDA #$00
-    98  084c 8d0004                 STA $0400
-    99  084f 8d0104                 STA $0401
-   100  0852 8d003c                 STA $3C00
-   101  0855 8d013c                 STA $3C01
-   102                          
-   103                              ; Page flip the text screen being viewed for double buffering using the VIC chip
-   104                              
-   105                          
-   106                          
-   107                          
-   108                              
-   109                          PRESSED_FIRE:
-   110                          
-   111                          MAIN_LOOP:
-   112  0858 ad8421                 LDA FIRE_ONCE
-   113  085b f006                   BEQ FIRE_DONE
-   114  085d 202509                 JSR WAIT_VSYNC2          ; Wait for VSync
-   115  0860 207f09                 JSR FIRE_ACTION
-   116                          FIRE_DONE:    
-   117  0863 201009                 JSR WAIT_VSYNC          ; Wait for VSync
-   118                          
-   119  0866 ad18d0                 LDA VICII_MEM_BANK
-   120  0869 49e0                   EOR #$E0
-   121  086b 8d18d0                 STA VICII_MEM_BANK
-   122                              
-   123  086e a900                   LDA #$00
-   124  0870 8d8421                 STA FIRE_ONCE        ; Clear the FIRE_ONCE flag
+    60                          SCREEN_PTR = $0400
+    61                          
+    62                          ; Initialize the program
+    63                          * = $0801               ; Set the program start address (BASIC start address)
+    64  0801 0c080a009e323036...!byte $0c, $08, $0a, $00, $9e, $32, $30, $36, $31, $00, $00, $00
+    65                          * = $080d               ; Set the actual start of assembly
+    66                          
+    67                          START:
+    68  080d 78                     SEI                     ; Disable interrupts
+    69  080e a200                   LDX #$00                ; Initialize index register X
+    70  0810 a000                   LDY #$00                ; Initialize index register Y
+    71                          
+    72                              ; Set up sprite data in memory
+    73  0812 a903                   LDA #$03
+    74  0814 8d00dd                 STA SPRITE_MEM_BANK     ; Set memory bank to 0
+    75                          
+    76                              ; Copy sprite data to the memory location $2000
+    77  0817 a980                   LDA #(SPRITE_DATA_ADDR0/64)  ; byte of the sprite data address (64 * x + $0000)
+    78  0819 8df807                 STA SPRITE_PTR
+    79  081c 8df83f                 STA SPRITE_PTR_B
+    80  081f a9ff                   LDA #$FF                ; Enable sprite 0
+    81  0821 8d15d0                 STA SPRITE_ENABLE
+    82  0824 a901                   LDA #$01                ; Set sprite color to white
+    83  0826 8d27d0                 STA SPRITE_COLOR
+    84  0829 a930                   LDA #$30                ; Initial X coordinate
+    85  082b 8d00d0                 STA SPRITE0_X
+    86  082e a960                   LDA #$60                ; Initial Y coordinate
+    87  0830 8d01d0                 STA SPRITE0_Y
+    88                          
+    89                              ; Keep joystick reads valid and start with CIA#1 ports as inputs.
+    90  0833 a900                   LDA #$00
+    91  0835 8d02dc                 STA CIA1_DDRA
+    92  0838 8d03dc                 STA CIA1_DDRB
+    93                          
+    94  083b 201809                 JSR WAIT_VSYNC          ; Wait for VSync
+    95  083e a901                   LDA #$01
+    96  0840 8d20d0                 STA BORDER_COLOR
+    97  0843 a900                   LDA #$00
+    98  0845 8db00c                 STA PATTERN_COUNT
+    99                          
+   100  0848 a902                   LDA #$02
+   101  084a 8d29d8                 STA $D800+41
+   102  084d a903                   LDA #$03
+   103  084f 8d2ad8                 STA $D801+41
+   104  0852 a900                   LDA #$00
+   105  0854 8d0004                 STA $0400
+   106  0857 8d0104                 STA $0401
+   107  085a 8d003c                 STA $3C00
+   108  085d 8d013c                 STA $3C01
+   109                          
+   110                              ; Page flip the text screen being viewed for double buffering using the VIC chip
+   111                              
+   112                          
+   113                          
+   114                          
+   115                              
+   116                          PRESSED_FIRE:
+   117                          
+   118                          MAIN_LOOP:
+   119  0860 ad8421                 LDA FIRE_ONCE
+   120  0863 f006                   BEQ FIRE_DONE
+   121  0865 202d09                 JSR WAIT_VSYNC2          ; Wait for VSync
+   122  0868 208709                 JSR FIRE_ACTION
+   123                          FIRE_DONE:    
+   124  086b 201809                 JSR WAIT_VSYNC          ; Wait for VSync
    125                          
-   126                              ; Scan the key of the keyboard into 8 bytes
-   127  0873 20a20c                 JSR SCAN_KEYBOARD
-   128                          
-   129                          
-   130                              ; Read the joystick port 2
-   131  0876 ad00dc                 LDA JOYSTICK_PORT2
-   132  0879 291f                   AND #$1F
-   133  087b c91f                   CMP #$1F
-   134  087d f048                   BEQ IDLING
-   135  087f ad8221                 LDA MOVE_FRACTION
-   136  0882 18                     CLC
-   137  0883 6d8021                 ADC MOVE_SPEED
-   138  0886 8d8221                 STA MOVE_FRACTION
-   139  0889 ad8321                 LDA MOVE_FRACTION+1
-   140  088c 6d8121                 ADC MOVE_SPEED+1
-   141  088f 8d8321                 STA MOVE_FRACTION+1
-   142  0892 c900                   CMP #$00
-   143  0894 f02e                   BEQ SKIP_MOVE
-   144                          LOOP_MOVE:
-   145  0896 ad00dc                 LDA JOYSTICK_PORT2
-   146  0899 6a                     ROR                     ; Rotate the bits to the right
-   147  089a b003                   BCS SKIP_MOVE_SPRITE_UP         ; If the carry bit is clear, move the sprite up
-   148  089c 200809                 JSR MOVE_SPRITE_UP
-   149                          SKIP_MOVE_SPRITE_UP:    
-   150  089f 6a                     ROR
-   151  08a0 b003                   BCS SKIP_MOVE_SPRITE_DOWN         ; If the carry bit is clear, move the sprite down
-   152  08a2 200c09                 JSR MOVE_SPRITE_DOWN
-   153                          SKIP_MOVE_SPRITE_DOWN:
-   154  08a5 6a                     ROR
-   155  08a6 b003                   BCS SKIP_MOVE_SPRITE_LEFT         ; If the carry bit is clear, move the sprite left
-   156  08a8 20ec08                 JSR MOVE_SPRITE_LEFT
-   157                          SKIP_MOVE_SPRITE_LEFT:
-   158  08ab 6a                     ROR
-   159  08ac b003                   BCS SKIP_MOVE_SPRITE_RIGHT         ; If the carry bit is clear, move the sprite right
-   160  08ae 20d208                 JSR MOVE_SPRITE_RIGHT
-   161                          SKIP_MOVE_SPRITE_RIGHT:
-   162  08b1 6a                     ROR
-   163  08b2 b008                   BCS SKIP_PRESSED_FIRE         ; If the carry bit is clear, fire was pressed
-   164  08b4 ee8421                 INC FIRE_ONCE
-   165  08b7 a900                   LDA #$00
-   166  08b9 8d7f21                 STA MOVE_COUNTER
-   167                          SKIP_PRESSED_FIRE:
-   168                          ;    JMP MAIN_LOOP
-   169                          ;NEXT_MOVE:
-   170  08bc ce8321                 DEC MOVE_FRACTION+1
-   171  08bf d0d5                   BNE LOOP_MOVE
-   172  08c1 203a09                 JSR ANIMATE_MOVE
-   173                          SKIP_MOVE:
-   174  08c4 4c5808                 JMP MAIN_LOOP
-   175                          
-   176                          IDLING:
-   177  08c7 a900                   LDA #$00
-   178  08c9 8d7f21                 STA MOVE_COUNTER
-   179  08cc 203a09                 JSR ANIMATE_MOVE
-   180  08cf 4c5808                 JMP MAIN_LOOP
-   181                          
-   182                          ; Loop to move the sprite left and right
-   183                          MOVE_SPRITE_RIGHT:
-   184  08d2 48                     PHA
-   185  08d3 ad00d0                 LDA SPRITE0_X
-   186  08d6 18                     CLC
-   187  08d7 6901                   ADC #$01                ; Move sprite rights
-   188  08d9 8d00d0                 STA SPRITE0_X
-   189  08dc 9008                   BCC SKIP_RIGHT_CARRY
-   190  08de ad10d0                 LDA SPRITES_BIT8_X
-   191  08e1 4901                   EOR #$01
-   192  08e3 8d10d0                 STA SPRITES_BIT8_X
-   193                          SKIP_RIGHT_CARRY:    
-   194  08e6 38                     SEC
-   195  08e7 206209                 JSR ANIMATE_DIR
-   196  08ea 68                     PLA
-   197  08eb 60                     RTS
-   198                          
-   199                          MOVE_SPRITE_LEFT:
-   200  08ec 48                     PHA
-   201  08ed ad00d0                 LDA SPRITE0_X
-   202  08f0 38                     SEC
-   203  08f1 e901                   SBC #$01                ; Move sprite left
-   204  08f3 8d00d0                 STA SPRITE0_X
-   205  08f6 b008                   BCS SKIP_LEFT_CARRY
-   206  08f8 ad10d0                 LDA SPRITES_BIT8_X
-   207  08fb 4901                   EOR #$01
-   208  08fd 8d10d0                 STA SPRITES_BIT8_X
-   209                          SKIP_LEFT_CARRY:
-   210  0900 18                     CLC
-   211  0901 206209                 JSR ANIMATE_DIR
-   212  0904 68                     PLA
-   213  0905 60                     RTS
-   214                          
-   215  0906 58                     CLI                     ; Enable interrupts
-   216  0907 60                     RTS                     ; Return from subroutine
-   217                          
-   218                          MOVE_SPRITE_UP:
-   219  0908 ce01d0                 DEC SPRITE0_Y
-   220  090b 60                     RTS
+   126  086e ad18d0                 LDA VICII_MEM_BANK
+   127  0871 49e0                   EOR #$E0
+   128  0873 8d18d0                 STA VICII_MEM_BANK
+   129                              
+   130  0876 a900                   LDA #$00
+   131  0878 8d8421                 STA FIRE_ONCE        ; Clear the FIRE_ONCE flag
+   132                          
+   133                              ; Scan the key of the keyboard into 8 bytes
+   134  087b 20c10c                 JSR SCAN_KEYBOARD
+   135                          
+   136                          
+   137                              ; Read the joystick port 2
+   138  087e ad00dc                 LDA JOYSTICK_PORT2
+   139  0881 291f                   AND #$1F
+   140  0883 c91f                   CMP #$1F
+   141  0885 f048                   BEQ IDLING
+   142  0887 ad8221                 LDA MOVE_FRACTION
+   143  088a 18                     CLC
+   144  088b 6d8021                 ADC MOVE_SPEED
+   145  088e 8d8221                 STA MOVE_FRACTION
+   146  0891 ad8321                 LDA MOVE_FRACTION+1
+   147  0894 6d8121                 ADC MOVE_SPEED+1
+   148  0897 8d8321                 STA MOVE_FRACTION+1
+   149  089a c900                   CMP #$00
+   150  089c f02e                   BEQ SKIP_MOVE
+   151                          LOOP_MOVE:
+   152  089e ad00dc                 LDA JOYSTICK_PORT2
+   153  08a1 6a                     ROR                     ; Rotate the bits to the right
+   154  08a2 b003                   BCS SKIP_MOVE_SPRITE_UP         ; If the carry bit is clear, move the sprite up
+   155  08a4 201009                 JSR MOVE_SPRITE_UP
+   156                          SKIP_MOVE_SPRITE_UP:    
+   157  08a7 6a                     ROR
+   158  08a8 b003                   BCS SKIP_MOVE_SPRITE_DOWN         ; If the carry bit is clear, move the sprite down
+   159  08aa 201409                 JSR MOVE_SPRITE_DOWN
+   160                          SKIP_MOVE_SPRITE_DOWN:
+   161  08ad 6a                     ROR
+   162  08ae b003                   BCS SKIP_MOVE_SPRITE_LEFT         ; If the carry bit is clear, move the sprite left
+   163  08b0 20f408                 JSR MOVE_SPRITE_LEFT
+   164                          SKIP_MOVE_SPRITE_LEFT:
+   165  08b3 6a                     ROR
+   166  08b4 b003                   BCS SKIP_MOVE_SPRITE_RIGHT         ; If the carry bit is clear, move the sprite right
+   167  08b6 20da08                 JSR MOVE_SPRITE_RIGHT
+   168                          SKIP_MOVE_SPRITE_RIGHT:
+   169  08b9 6a                     ROR
+   170  08ba b008                   BCS SKIP_PRESSED_FIRE         ; If the carry bit is clear, fire was pressed
+   171  08bc ee8421                 INC FIRE_ONCE
+   172  08bf a900                   LDA #$00
+   173  08c1 8d7f21                 STA MOVE_COUNTER
+   174                          SKIP_PRESSED_FIRE:
+   175                          ;    JMP MAIN_LOOP
+   176                          ;NEXT_MOVE:
+   177  08c4 ce8321                 DEC MOVE_FRACTION+1
+   178  08c7 d0d5                   BNE LOOP_MOVE
+   179  08c9 204209                 JSR ANIMATE_MOVE
+   180                          SKIP_MOVE:
+   181  08cc 4c6008                 JMP MAIN_LOOP
+   182                          
+   183                          IDLING:
+   184  08cf a900                   LDA #$00
+   185  08d1 8d7f21                 STA MOVE_COUNTER
+   186  08d4 204209                 JSR ANIMATE_MOVE
+   187  08d7 4c6008                 JMP MAIN_LOOP
+   188                          
+   189                          ; Loop to move the sprite left and right
+   190                          MOVE_SPRITE_RIGHT:
+   191  08da 48                     PHA
+   192  08db ad00d0                 LDA SPRITE0_X
+   193  08de 18                     CLC
+   194  08df 6901                   ADC #$01                ; Move sprite rights
+   195  08e1 8d00d0                 STA SPRITE0_X
+   196  08e4 9008                   BCC SKIP_RIGHT_CARRY
+   197  08e6 ad10d0                 LDA SPRITES_BIT8_X
+   198  08e9 4901                   EOR #$01
+   199  08eb 8d10d0                 STA SPRITES_BIT8_X
+   200                          SKIP_RIGHT_CARRY:    
+   201  08ee 38                     SEC
+   202  08ef 206a09                 JSR ANIMATE_DIR
+   203  08f2 68                     PLA
+   204  08f3 60                     RTS
+   205                          
+   206                          MOVE_SPRITE_LEFT:
+   207  08f4 48                     PHA
+   208  08f5 ad00d0                 LDA SPRITE0_X
+   209  08f8 38                     SEC
+   210  08f9 e901                   SBC #$01                ; Move sprite left
+   211  08fb 8d00d0                 STA SPRITE0_X
+   212  08fe b008                   BCS SKIP_LEFT_CARRY
+   213  0900 ad10d0                 LDA SPRITES_BIT8_X
+   214  0903 4901                   EOR #$01
+   215  0905 8d10d0                 STA SPRITES_BIT8_X
+   216                          SKIP_LEFT_CARRY:
+   217  0908 18                     CLC
+   218  0909 206a09                 JSR ANIMATE_DIR
+   219  090c 68                     PLA
+   220  090d 60                     RTS
    221                          
-   222                          MOVE_SPRITE_DOWN:
-   223  090c ee01d0                 INC SPRITE0_Y
-   224  090f 60                     RTS
-   225                          
-   226                          WAIT_VSYNC:
-   227  0910 ce20d0                 DEC BORDER_COLOR
-   228                              ; Wait for the start of the next frame (VSync)
-   229                          WAIT_RASTER:
-   230  0913 ad12d0                 LDA RASTER_LOW
-   231  0916 c91c                   CMP #$1C
-   232  0918 d0f9                   BNE WAIT_RASTER
-   233  091a ad11d0                 LDA RASTER_HIGH
-   234  091d 2980                   AND #$80
-   235  091f d0f2                   BNE WAIT_RASTER
-   236  0921 ee20d0                 INC BORDER_COLOR
-   237  0924 60                     RTS
-   238                          
-   239                          WAIT_VSYNC2:
-   240  0925 ce20d0                 DEC BORDER_COLOR
-   241                              ; Wait for the start of the next frame (VSync)
-   242                          WAIT_RASTER2:
-   243  0928 ad12d0                 LDA RASTER_LOW
-   244  092b c960                   CMP #$60
-   245  092d d0f9                   BNE WAIT_RASTER2
-   246  092f ad11d0                 LDA RASTER_HIGH
-   247  0932 2980                   AND #$80
-   248  0934 d0f2                   BNE WAIT_RASTER2
-   249  0936 ee20d0                 INC BORDER_COLOR
-   250  0939 60                     RTS
-   251                          
-   252                          ANIMATE_MOVE:
-   253  093a 48                     PHA
-   254  093b ee7f21                 INC MOVE_COUNTER
-   255  093e ad7f21                 LDA MOVE_COUNTER
-   256  0941 18                     CLC
-   257  0942 690e                   ADC #$0F-1
-   258  0944 2910                   AND #$10
-   259  0946 f00d                   BEQ ANIMATE_MOVE_IS_ZERO
-   260                              ; Is 1
-   261  0948 adf807                 LDA SPRITE_PTR
-   262  094b 0901                   ORA #$01
-   263  094d 8df807                 STA SPRITE_PTR
-   264  0950 8df83f                 STA SPRITE_PTR_B
-   265  0953 68                     PLA
-   266  0954 60                     RTS
-   267                          ANIMATE_MOVE_IS_ZERO:
-   268  0955 adf807                 LDA SPRITE_PTR
-   269  0958 29fe                   AND #$FE
-   270  095a 8df807                 STA SPRITE_PTR
-   271  095d 8df83f                 STA SPRITE_PTR_B
-   272  0960 68                     PLA
-   273  0961 60                     RTS
-   274                          
-   275                          ANIMATE_DIR:
-   276  0962 48                     PHA
-   277  0963 b00d                   BCS ANIMATE_DIR_RIGHT
-   278  0965 adf807                 LDA SPRITE_PTR
-   279  0968 29fb                   AND #$FB
-   280  096a 8df807                 STA SPRITE_PTR
-   281  096d 8df83f                 STA SPRITE_PTR_B
-   282  0970 68                     PLA
-   283  0971 60                     RTS
-   284                          ANIMATE_DIR_RIGHT:
-   285  0972 adf807                 LDA SPRITE_PTR
-   286  0975 0904                   ORA #$04
-   287  0977 8df807                 STA SPRITE_PTR
-   288  097a 8df83f                 STA SPRITE_PTR_B
-   289  097d 68                     PLA
-   290  097e 60                     RTS
-   291                              
-   292                          FIRE_ACTION:
-   293                          SHIFT_LEFT:
-   294  097f a900                   LDA #$00
-   295  0981 aa                     TAX
-   296  0982 a927                   LDA #39
-   297  0984 a8                     TAY
-   298                          SHIFT_LEFT_LOOP1:    
-   299  0985 bd0104                 LDA SCREEN_PTR+1, X     ; LINE 1
-   300  0988 9d0004                 STA SCREEN_PTR+0, X
-   301  098b bd2904                 LDA SCREEN_PTR+41, X    ; LINE 2
-   302  098e 9d2804                 STA SCREEN_PTR+40, X
-   303  0991 bd5104                 LDA SCREEN_PTR+81, X    ; LINE 3
-   304  0994 9d5004                 STA SCREEN_PTR+80, X
-   305  0997 bd7904                 LDA SCREEN_PTR+121, X    ; LINE 4
-   306  099a 9d7804                 STA SCREEN_PTR+120, X
-   307  099d bda104                 LDA SCREEN_PTR+161, X   ; LINE 5
-   308  09a0 9da004                 STA SCREEN_PTR+160, X
-   309  09a3 bdc904                 LDA SCREEN_PTR+201, X   ; LINE 6
-   310  09a6 9dc804                 STA SCREEN_PTR+200, X
-   311  09a9 e8                     INX
-   312  09aa 88                     DEY
-   313  09ab d0d8                   BNE SHIFT_LEFT_LOOP1
-   314                          
-   315  09ad ee20d0                 INC BORDER_COLOR
-   316  09b0 a900                   LDA #$00
-   317  09b2 aa                     TAX
-   318  09b3 a927                   LDA #39
-   319  09b5 a8                     TAY
-   320  09b6 ce20d0                 DEC BORDER_COLOR
-   321                          SHIFT_LEFT_LOOP2:
-   322  09b9 bdf104                 LDA SCREEN_PTR+241, X   ; LINE 7
-   323  09bc 9df004                 STA SCREEN_PTR+240, X
-   324  09bf bd1905                 LDA SCREEN_PTR+281, X   ; LINE 8
-   325  09c2 9d1805                 STA SCREEN_PTR+280, X
-   326  09c5 bd4105                 LDA SCREEN_PTR+321, X   ; LINE 9
-   327  09c8 9d4005                 STA SCREEN_PTR+320, X
-   328  09cb bd6905                 LDA SCREEN_PTR+361, X   ; LINE 10
-   329  09ce 9d6805                 STA SCREEN_PTR+360, X
-   330  09d1 bd9105                 LDA SCREEN_PTR+401, X   ; LINE 11
-   331  09d4 9d9005                 STA SCREEN_PTR+400, X
-   332  09d7 bdb905                 LDA SCREEN_PTR+441, X   ; LINE 12
-   333  09da 9db805                 STA SCREEN_PTR+440, X
-   334  09dd bde105                 LDA SCREEN_PTR+481, X   ; LINE 13
-   335  09e0 9de005                 STA SCREEN_PTR+480, X
-   336  09e3 bd0906                 LDA SCREEN_PTR+521, X   ; LINE 14
-   337  09e6 9d0806                 STA SCREEN_PTR+520, X
-   338  09e9 bd3106                 LDA SCREEN_PTR+561, X   ; LINE 15
-   339  09ec 9d3006                 STA SCREEN_PTR+560, X
-   340                          
-   341  09ef bd5906                 LDA SCREEN_PTR+601, X   ; LINE 16
-   342  09f2 9d5806                 STA SCREEN_PTR+600, X
-   343  09f5 bd8106                 LDA SCREEN_PTR+641, X   ; LINE 17
-   344  09f8 9d8006                 STA SCREEN_PTR+640, X
-   345  09fb bda906                 LDA SCREEN_PTR+681, X   ; LINE 18
-   346  09fe 9da806                 STA SCREEN_PTR+680, X
+   222  090e 58                     CLI                     ; Enable interrupts
+   223  090f 60                     RTS                     ; Return from subroutine
+   224                          
+   225                          MOVE_SPRITE_UP:
+   226  0910 ce01d0                 DEC SPRITE0_Y
+   227  0913 60                     RTS
+   228                          
+   229                          MOVE_SPRITE_DOWN:
+   230  0914 ee01d0                 INC SPRITE0_Y
+   231  0917 60                     RTS
+   232                          
+   233                          WAIT_VSYNC:
+   234  0918 ce20d0                 DEC BORDER_COLOR
+   235                              ; Wait for the start of the next frame (VSync)
+   236                          WAIT_RASTER:
+   237  091b ad12d0                 LDA RASTER_LOW
+   238  091e c91c                   CMP #$1C
+   239  0920 d0f9                   BNE WAIT_RASTER
+   240  0922 ad11d0                 LDA RASTER_HIGH
+   241  0925 2980                   AND #$80
+   242  0927 d0f2                   BNE WAIT_RASTER
+   243  0929 ee20d0                 INC BORDER_COLOR
+   244  092c 60                     RTS
+   245                          
+   246                          WAIT_VSYNC2:
+   247  092d ce20d0                 DEC BORDER_COLOR
+   248                              ; Wait for the start of the next frame (VSync)
+   249                          WAIT_RASTER2:
+   250  0930 ad12d0                 LDA RASTER_LOW
+   251  0933 c960                   CMP #$60
+   252  0935 d0f9                   BNE WAIT_RASTER2
+   253  0937 ad11d0                 LDA RASTER_HIGH
+   254  093a 2980                   AND #$80
+   255  093c d0f2                   BNE WAIT_RASTER2
+   256  093e ee20d0                 INC BORDER_COLOR
+   257  0941 60                     RTS
+   258                          
+   259                          ANIMATE_MOVE:
+   260  0942 48                     PHA
+   261  0943 ee7f21                 INC MOVE_COUNTER
+   262  0946 ad7f21                 LDA MOVE_COUNTER
+   263  0949 18                     CLC
+   264  094a 690e                   ADC #$0F-1
+   265  094c 2910                   AND #$10
+   266  094e f00d                   BEQ ANIMATE_MOVE_IS_ZERO
+   267                              ; Is 1
+   268  0950 adf807                 LDA SPRITE_PTR
+   269  0953 0901                   ORA #$01
+   270  0955 8df807                 STA SPRITE_PTR
+   271  0958 8df83f                 STA SPRITE_PTR_B
+   272  095b 68                     PLA
+   273  095c 60                     RTS
+   274                          ANIMATE_MOVE_IS_ZERO:
+   275  095d adf807                 LDA SPRITE_PTR
+   276  0960 29fe                   AND #$FE
+   277  0962 8df807                 STA SPRITE_PTR
+   278  0965 8df83f                 STA SPRITE_PTR_B
+   279  0968 68                     PLA
+   280  0969 60                     RTS
+   281                          
+   282                          ANIMATE_DIR:
+   283  096a 48                     PHA
+   284  096b b00d                   BCS ANIMATE_DIR_RIGHT
+   285  096d adf807                 LDA SPRITE_PTR
+   286  0970 29fb                   AND #$FB
+   287  0972 8df807                 STA SPRITE_PTR
+   288  0975 8df83f                 STA SPRITE_PTR_B
+   289  0978 68                     PLA
+   290  0979 60                     RTS
+   291                          ANIMATE_DIR_RIGHT:
+   292  097a adf807                 LDA SPRITE_PTR
+   293  097d 0904                   ORA #$04
+   294  097f 8df807                 STA SPRITE_PTR
+   295  0982 8df83f                 STA SPRITE_PTR_B
+   296  0985 68                     PLA
+   297  0986 60                     RTS
+   298                              
+   299                          FIRE_ACTION:
+   300                          SHIFT_LEFT:
+   301  0987 a900                   LDA #$00
+   302  0989 aa                     TAX
+   303  098a a927                   LDA #39
+   304  098c a8                     TAY
+   305                          SHIFT_LEFT_LOOP1:    
+   306  098d bd0104                 LDA SCREEN_PTR+1, X     ; LINE 1
+   307  0990 9d0004                 STA SCREEN_PTR+0, X
+   308  0993 bd2904                 LDA SCREEN_PTR+41, X    ; LINE 2
+   309  0996 9d2804                 STA SCREEN_PTR+40, X
+   310  0999 bd5104                 LDA SCREEN_PTR+81, X    ; LINE 3
+   311  099c 9d5004                 STA SCREEN_PTR+80, X
+   312  099f bd7904                 LDA SCREEN_PTR+121, X    ; LINE 4
+   313  09a2 9d7804                 STA SCREEN_PTR+120, X
+   314  09a5 bda104                 LDA SCREEN_PTR+161, X   ; LINE 5
+   315  09a8 9da004                 STA SCREEN_PTR+160, X
+   316  09ab bdc904                 LDA SCREEN_PTR+201, X   ; LINE 6
+   317  09ae 9dc804                 STA SCREEN_PTR+200, X
+   318  09b1 e8                     INX
+   319  09b2 88                     DEY
+   320  09b3 d0d8                   BNE SHIFT_LEFT_LOOP1
+   321                          
+   322  09b5 ee20d0                 INC BORDER_COLOR
+   323  09b8 a900                   LDA #$00
+   324  09ba aa                     TAX
+   325  09bb a927                   LDA #39
+   326  09bd a8                     TAY
+   327  09be ce20d0                 DEC BORDER_COLOR
+   328                          SHIFT_LEFT_LOOP2:
+   329  09c1 bdf104                 LDA SCREEN_PTR+241, X   ; LINE 7
+   330  09c4 9df004                 STA SCREEN_PTR+240, X
+   331  09c7 bd1905                 LDA SCREEN_PTR+281, X   ; LINE 8
+   332  09ca 9d1805                 STA SCREEN_PTR+280, X
+   333  09cd bd4105                 LDA SCREEN_PTR+321, X   ; LINE 9
+   334  09d0 9d4005                 STA SCREEN_PTR+320, X
+   335  09d3 bd6905                 LDA SCREEN_PTR+361, X   ; LINE 10
+   336  09d6 9d6805                 STA SCREEN_PTR+360, X
+   337  09d9 bd9105                 LDA SCREEN_PTR+401, X   ; LINE 11
+   338  09dc 9d9005                 STA SCREEN_PTR+400, X
+   339  09df bdb905                 LDA SCREEN_PTR+441, X   ; LINE 12
+   340  09e2 9db805                 STA SCREEN_PTR+440, X
+   341  09e5 bde105                 LDA SCREEN_PTR+481, X   ; LINE 13
+   342  09e8 9de005                 STA SCREEN_PTR+480, X
+   343  09eb bd0906                 LDA SCREEN_PTR+521, X   ; LINE 14
+   344  09ee 9d0806                 STA SCREEN_PTR+520, X
+   345  09f1 bd3106                 LDA SCREEN_PTR+561, X   ; LINE 15
+   346  09f4 9d3006                 STA SCREEN_PTR+560, X
    347                          
-   348  0a01 bdd106                 LDA SCREEN_PTR+721, X   ; LINE 19
-   349  0a04 9dd006                 STA SCREEN_PTR+720, X
-   350  0a07 bdf906                 LDA SCREEN_PTR+761, X   ; LINE 20
-   351  0a0a 9df806                 STA SCREEN_PTR+760, X
-   352  0a0d bd2107                 LDA SCREEN_PTR+801, X   ; LINE 21
-   353  0a10 9d2007                 STA SCREEN_PTR+800, X
-   354  0a13 bd4907                 LDA SCREEN_PTR+841, X   ; LINE 22
-   355  0a16 9d4807                 STA SCREEN_PTR+840, X
-   356  0a19 bd7107                 LDA SCREEN_PTR+881, X   ; LINE 23
-   357  0a1c 9d7007                 STA SCREEN_PTR+880, X
-   358  0a1f bd9907                 LDA SCREEN_PTR+921, X   ; LINE 24
-   359  0a22 9d9807                 STA SCREEN_PTR+920, X
-   360  0a25 bdc107                 LDA SCREEN_PTR+961, X   ; LINE 25
-   361  0a28 9dc007                 STA SCREEN_PTR+960, X
-   362  0a2b e8                     INX
-   363  0a2c 88                     DEY
-   364  0a2d d08a                   BNE SHIFT_LEFT_LOOP2
-   365                          
-   366  0a2f ae990c                 LDX PATTERN_COUNT
-   367  0a32 bd710c                 LDA PATTERN, x
-   368  0a35 48                     PHA
-   369  0a36 e8                     INX
-   370  0a37 8e990c                 STX PATTERN_COUNT
-   371  0a3a e028                   CPX #40
-   372  0a3c d005                   BNE PATTERN_COUNT_NO_RESET
-   373  0a3e a900                   LDA #$00
-   374  0a40 8d990c                 STA PATTERN_COUNT
-   375                          PATTERN_COUNT_NO_RESET:
-   376  0a43 68                     PLA
-   377  0a44 aa                     TAX
-   378  0a45 bd770a                 LDA PATTERN_JUMP_TABLE_HIGH, x
-   379  0a48 48                     PHA
-   380  0a49 bd710a                 LDA PATTERN_JUMP_TABLE_LOW, x
-   381  0a4c 48                     PHA
-   382  0a4d 60                     RTS
-   383  0a4e c900                   CMP #0
-   384  0a50 f010                   BEQ JUMP_PATTERN0
-   385  0a52 c901                   CMP #1
-   386  0a54 f00f                   BEQ JUMP_PATTERN1
-   387  0a56 c902                   CMP #2
-   388  0a58 f00e                   BEQ JUMP_PATTERN2
-   389  0a5a c903                   CMP #3
-   390  0a5c f00d                   BEQ JUMP_PATTERN3
-   391  0a5e c904                   CMP #4
-   392  0a60 f00c                   BEQ JUMP_PATTERN4
-   393                          JUMP_PATTERN0:
-   394  0a62 4c7d0a                 JMP PATTERN0
-   395                          JUMP_PATTERN1:
-   396  0a65 4ccf0a                 JMP PATTERN1
-   397                          JUMP_PATTERN2:
-   398  0a68 4c210b                 JMP PATTERN2
-   399                          JUMP_PATTERN3:
-   400  0a6b 4c730b                 JMP PATTERN3
-   401                          JUMP_PATTERN4:
-   402  0a6e 4cc90b                 JMP PATTERN4
-   403                          
-   404                          PATTERN_JUMP_TABLE_LOW:
-   405  0a71 7cce2072c822           !byte <(PATTERN0-1), <(PATTERN1-1), <(PATTERN2-1), <(PATTERN3-1), <(PATTERN4-1), <(PATTERN5-1)
-   406                          PATTERN_JUMP_TABLE_HIGH:
-   407  0a77 0a0a0b0b0b0c           !byte >(PATTERN0-1), >(PATTERN1-1), >(PATTERN2-1), >(PATTERN3-1), >(PATTERN4-1), >(PATTERN5-1)
-   408                          
-   409                          PATTERN0:
-   410  0a7d a951                   LDA #$51
-   411  0a7f 8d2704                 STA SCREEN_PTR+39           ; LINE 1
-   412  0a82 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
-   413  0a85 8d7704                 STA SCREEN_PTR+119          ; LINE 3
-   414  0a88 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
-   415  0a8b 8dc704                 STA SCREEN_PTR+199          ; LINE 5
-   416  0a8e 8def04                 STA SCREEN_PTR+239          ; LINE 6
-   417  0a91 8d1705                 STA SCREEN_PTR+279          ; LINE 7
-   418  0a94 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
-   419  0a97 a920                   LDA #$20
-   420  0a99 8d6705                 STA SCREEN_PTR+359          ; LINE 9
-   421  0a9c 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
-   422  0a9f 8db705                 STA SCREEN_PTR+439          ; LINE 11
-   423  0aa2 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
-   424  0aa5 8d0706                 STA SCREEN_PTR+519          ; LINE 13
-   425  0aa8 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
-   426  0aab 8d5706                 STA SCREEN_PTR+599          ; LINE 15
-   427  0aae 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
-   428  0ab1 8da706                 STA SCREEN_PTR+679          ; LINE 17
-   429  0ab4 a951                   LDA #$51
-   430  0ab6 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
-   431  0ab9 8df706                 STA SCREEN_PTR+759          ; LINE 19
-   432  0abc 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
-   433  0abf 8d4707                 STA SCREEN_PTR+839          ; LINE 21
-   434  0ac2 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
-   435  0ac5 8d9707                 STA SCREEN_PTR+919          ; LINE 23
-   436  0ac8 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
-   437  0acb 8de707                 STA SCREEN_PTR+999          ; LINE 25
-   438  0ace 60                     RTS
-   439                          
-   440                          PATTERN1:
-   441  0acf a951                   LDA #$51
-   442  0ad1 8d2704                 STA SCREEN_PTR+39           ; LINE 1
-   443  0ad4 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
-   444  0ad7 a920                   LDA #$20
-   445  0ad9 8d7704                 STA SCREEN_PTR+119          ; LINE 3
-   446  0adc 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
-   447  0adf 8dc704                 STA SCREEN_PTR+199          ; LINE 5
-   448  0ae2 8def04                 STA SCREEN_PTR+239          ; LINE 6
-   449  0ae5 8d1705                 STA SCREEN_PTR+279          ; LINE 7
-   450  0ae8 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
-   451  0aeb 8d6705                 STA SCREEN_PTR+359          ; LINE 9
-   452  0aee 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
-   453  0af1 8db705                 STA SCREEN_PTR+439          ; LINE 11
-   454  0af4 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
-   455  0af7 8d0706                 STA SCREEN_PTR+519          ; LINE 13
-   456  0afa 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
-   457  0afd 8d5706                 STA SCREEN_PTR+599          ; LINE 15
-   458  0b00 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
-   459  0b03 8da706                 STA SCREEN_PTR+679          ; LINE 17
-   460  0b06 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
-   461  0b09 8df706                 STA SCREEN_PTR+759          ; LINE 19
-   462  0b0c 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
-   463  0b0f 8d4707                 STA SCREEN_PTR+839          ; LINE 21
-   464  0b12 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
-   465  0b15 8d9707                 STA SCREEN_PTR+919          ; LINE 23
-   466  0b18 a951                   LDA #$51
-   467  0b1a 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
-   468  0b1d 8de707                 STA SCREEN_PTR+999          ; LINE 25
-   469  0b20 60                     RTS
-   470                          
-   471                          PATTERN2:
-   472  0b21 a951                   LDA #$51
-   473  0b23 8d2704                 STA SCREEN_PTR+39           ; LINE 1
-   474  0b26 a920                   LDA #$20
-   475  0b28 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
-   476  0b2b 8d7704                 STA SCREEN_PTR+119          ; LINE 3
-   477  0b2e 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
-   478  0b31 8dc704                 STA SCREEN_PTR+199          ; LINE 5
-   479  0b34 8def04                 STA SCREEN_PTR+239          ; LINE 6
-   480  0b37 8d1705                 STA SCREEN_PTR+279          ; LINE 7
-   481  0b3a 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
-   482  0b3d 8d6705                 STA SCREEN_PTR+359          ; LINE 9
-   483  0b40 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
-   484  0b43 8db705                 STA SCREEN_PTR+439          ; LINE 11
-   485  0b46 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
-   486  0b49 8d0706                 STA SCREEN_PTR+519          ; LINE 13
-   487  0b4c 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
-   488  0b4f 8d5706                 STA SCREEN_PTR+599          ; LINE 15
-   489  0b52 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
-   490  0b55 8da706                 STA SCREEN_PTR+679          ; LINE 17
-   491  0b58 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
-   492  0b5b 8df706                 STA SCREEN_PTR+759          ; LINE 19
-   493  0b5e 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
-   494  0b61 8d4707                 STA SCREEN_PTR+839          ; LINE 21
-   495  0b64 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
-   496  0b67 8d9707                 STA SCREEN_PTR+919          ; LINE 23
-   497  0b6a 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
-   498  0b6d a951                   LDA #$51
-   499  0b6f 8de707                 STA SCREEN_PTR+999          ; LINE 25
-   500  0b72 60                     RTS
-   501                          
-   502                          PATTERN3:
-   503  0b73 a951                   LDA #$51
-   504  0b75 8d2704                 STA SCREEN_PTR+39           ; LINE 1
-   505  0b78 a920                   LDA #$20
-   506  0b7a 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
-   507  0b7d 8d7704                 STA SCREEN_PTR+119          ; LINE 3
-   508  0b80 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
-   509  0b83 8dc704                 STA SCREEN_PTR+199          ; LINE 5
-   510  0b86 8def04                 STA SCREEN_PTR+239          ; LINE 6
-   511  0b89 8d1705                 STA SCREEN_PTR+279          ; LINE 7
-   512  0b8c 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
-   513  0b8f 8d6705                 STA SCREEN_PTR+359          ; LINE 9
-   514  0b92 a951                   LDA #$51
-   515  0b94 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
-   516  0b97 8db705                 STA SCREEN_PTR+439          ; LINE 11
-   517  0b9a 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
-   518  0b9d 8d0706                 STA SCREEN_PTR+519          ; LINE 13
-   519  0ba0 a920                   LDA #$20
-   520  0ba2 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
-   521  0ba5 8d5706                 STA SCREEN_PTR+599          ; LINE 15
-   522  0ba8 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
-   523  0bab 8da706                 STA SCREEN_PTR+679          ; LINE 17
-   524  0bae 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
-   525  0bb1 8df706                 STA SCREEN_PTR+759          ; LINE 19
-   526  0bb4 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
-   527  0bb7 8d4707                 STA SCREEN_PTR+839          ; LINE 21
-   528  0bba 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
-   529  0bbd 8d9707                 STA SCREEN_PTR+919          ; LINE 23
-   530  0bc0 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
-   531  0bc3 a951                   LDA #$51
-   532  0bc5 8de707                 STA SCREEN_PTR+999          ; LINE 25
-   533  0bc8 60                     RTS
-   534                          
-   535                          PATTERN4:
-   536  0bc9 a951                   LDA #$51
-   537  0bcb 8d2704                 STA SCREEN_PTR+39           ; LINE 1
-   538  0bce a920                   LDA #$20
-   539  0bd0 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
-   540  0bd3 8d7704                 STA SCREEN_PTR+119          ; LINE 3
-   541  0bd6 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
-   542  0bd9 8dc704                 STA SCREEN_PTR+199          ; LINE 5
-   543  0bdc 8def04                 STA SCREEN_PTR+239          ; LINE 6
-   544  0bdf 8d1705                 STA SCREEN_PTR+279          ; LINE 7
-   545  0be2 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
-   546  0be5 8d6705                 STA SCREEN_PTR+359          ; LINE 9
-   547  0be8 a951                   LDA #$51
-   548  0bea 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
-   549  0bed a920                   LDA #$20
-   550  0bef 8db705                 STA SCREEN_PTR+439          ; LINE 11
-   551  0bf2 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
-   552  0bf5 a951                   LDA #$51
-   553  0bf7 8d0706                 STA SCREEN_PTR+519          ; LINE 13
-   554  0bfa a920                   LDA #$20
-   555  0bfc 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
-   556  0bff 8d5706                 STA SCREEN_PTR+599          ; LINE 15
-   557  0c02 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
-   558  0c05 8da706                 STA SCREEN_PTR+679          ; LINE 17
-   559  0c08 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
-   560  0c0b 8df706                 STA SCREEN_PTR+759          ; LINE 19
-   561  0c0e 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
-   562  0c11 8d4707                 STA SCREEN_PTR+839          ; LINE 21
-   563  0c14 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
-   564  0c17 8d9707                 STA SCREEN_PTR+919          ; LINE 23
-   565  0c1a 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
-   566  0c1d a951                   LDA #$51
-   567  0c1f 8de707                 STA SCREEN_PTR+999          ; LINE 25
-   568  0c22 60                     RTS
-   569                          
-   570                          PATTERN5:
-   571  0c23 a951                   LDA #$51
-   572  0c25 8d2704                 STA SCREEN_PTR+39           ; LINE 1
-   573  0c28 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
-   574  0c2b 8d7704                 STA SCREEN_PTR+119          ; LINE 3
-   575  0c2e 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
-   576  0c31 8dc704                 STA SCREEN_PTR+199          ; LINE 5
-   577  0c34 8def04                 STA SCREEN_PTR+239          ; LINE 6
-   578  0c37 8d1705                 STA SCREEN_PTR+279          ; LINE 7
-   579  0c3a 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
-   580  0c3d 8d6705                 STA SCREEN_PTR+359          ; LINE 9
-   581  0c40 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
-   582  0c43 8db705                 STA SCREEN_PTR+439          ; LINE 11
-   583  0c46 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
-   584  0c49 8d0706                 STA SCREEN_PTR+519          ; LINE 13
-   585  0c4c 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
-   586  0c4f 8d5706                 STA SCREEN_PTR+599          ; LINE 15
-   587  0c52 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
-   588  0c55 8da706                 STA SCREEN_PTR+679          ; LINE 17
-   589  0c58 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
-   590  0c5b 8df706                 STA SCREEN_PTR+759          ; LINE 19
-   591  0c5e 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
-   592  0c61 8d4707                 STA SCREEN_PTR+839          ; LINE 21
-   593  0c64 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
-   594  0c67 8d9707                 STA SCREEN_PTR+919          ; LINE 23
-   595  0c6a 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
-   596  0c6d 8de707                 STA SCREEN_PTR+999          ; LINE 25
-   597  0c70 60                     RTS
-   598                          
-   599                          PATTERN:
-   600  0c71 0102020202030403...    !byte 1, 2, 2, 2,  2, 3, 4, 3,  2, 2
-   601  0c7b 0202020202020203...    !byte 2, 2, 2, 2,  2, 2, 2, 3,  4, 4
-   602  0c85 0404030202020202...    !byte 4, 4, 3, 2,  2, 2, 2, 2,  2, 2
-   603  0c8f 0202020202020202...    !byte 2, 2, 2, 2,  2, 2, 2, 2,  2, 5
-   604                          
-   605                          PATTERN_COUNT:
-   606  0c99 00                     !byte 0
-   607                          
-   608                          KEYSCANS:
-   609  0c9a 0000000000000000       !byte 0, 0, 0, 0, 0, 0, 0, 0
-   610                          
-   611                          SCAN_KEYBOARD:
-   612                              ; Scan the keyboard by controlling the CIA chips
-   613                              ; The keyboard is scanned by setting the appropriate bit in the CIA#1 port A register and reading the port B register.
-   614                              ; Each byte read is put into the KEYSCANS (an array of 8 bytes).
-   615                              ; Loop 8 times
-   616  0ca2 a901                   LDA #$01
-   617  0ca4 a000                   LDY #$00
-   618                          SCAN_KEYBOARD_LOOP:
-   619                          
-   620                              ; A will hold the bit index active in the CIA#1 port and will be rotated left each time until it becomes zero
-   621                              ; We'll hold that temporarily in X
-   622  0ca6 aa                     TAX
-   623                              ; Set the appropriate bit in the CIA#1 port A register to activate the current row of keys
-   624  0ca7 8d01dc                 STA $DC01
-   625                              ; Read the port B register, which will return a byte with the state of the keys in the current row for each column
-   626  0caa ad00dc                 LDA $DC00
-   627                              ; Store the result in the KEYSCANS offset by Y
-   628  0cad 999a0c                 STA KEYSCANS, Y
-   629                              ; Increment the index register Y to the next keyboard scan byte
-   630  0cb0 c8                     INY
-   631                              ; Get the bit back from the register X
-   632  0cb1 8a                     TXA
-   633                              ; Rotate left one bit and into the carry bit
-   634  0cb2 2a                     ROL
-   635                          
-   636                              ; Store the result in the index register X
-   637                              ; Loop until X = 8
-   638  0cb3 d0f1                   BNE SCAN_KEYBOARD_LOOP
-   639                          
-   640                              ; Clear the bit in the CIA#1 port A register
-   641  0cb5 a900                   LDA #$00
-   642  0cb7 8d01dc                 STA $DC01
-   643  0cba 60                     RTS
-   644                          
-   645                          
-   646                          ; Sprite data for a black and white man
-   647                          * = SPRITE_DATA_ADDR0
-   648                          SPRITE_DATA:
-   649  2000 000000                 !byte %00000000, %00000000, %00000000
-   650  2003 003fc0                 !byte %00000000, %00111111, %11000000
-   651  2006 00fff0                 !byte %00000000, %11111111, %11110000
-   652  2009 00ccf0                 !byte %00000000, %11001100, %11110000
-   653  200c 00fff0                 !byte %00000000, %11111111, %11110000
-   654  200f 003fc0                 !byte %00000000, %00111111, %11000000
-   655  2012 003fc0                 !byte %00000000, %00111111, %11000000
-   656  2015 003fc0                 !byte %00000000, %00111111, %11000000
-   657  2018 007fe0                 !byte %00000000, %01111111, %11100000
-   658  201b 00fff0                 !byte %00000000, %11111111, %11110000
-   659  201e 01fff8                 !byte %00000001, %11111111, %11111000
-   660  2021 03fffc                 !byte %00000011, %11111111, %11111100
-   661  2024 03999c                 !byte %00000011, %10011001, %10011100
-   662  2027 033330                 !byte %00000011, %00110011, %00110000
-   663  202a 0318cc                 !byte %00000011, %00011000, %11001100
-   664  202d 030018                 !byte %00000011, %00000000, %00011000
-   665  2030 030018                 !byte %00000011, %00000000, %00011000
-   666  2033 070038                 !byte %00000111, %00000000, %00111000
-   667  2036 060018                 !byte %00000110, %00000000, %00011000
-   668  2039 060018                 !byte %00000110, %00000000, %00011000
-   669  203c 0e0038                 !byte %00001110, %00000000, %00111000
-   670                          
-   671                          * = SPRITE_DATA_ADDR1
-   672                          SPRITE_DATA2:
-   673  2040 000000                 !byte %00000000, %00000000, %00000000
-   674  2043 003fc0                 !byte %00000000, %00111111, %11000000
-   675  2046 00fff0                 !byte %00000000, %11111111, %11110000
-   676  2049 00ccf0                 !byte %00000000, %11001100, %11110000
-   677  204c 00fff0                 !byte %00000000, %11111111, %11110000
-   678  204f 003fc0                 !byte %00000000, %00111111, %11000000
-   679  2052 003fc0                 !byte %00000000, %00111111, %11000000
-   680  2055 003fc0                 !byte %00000000, %00111111, %11000000
-   681  2058 007fe0                 !byte %00000000, %01111111, %11100000
-   682  205b 00fff0                 !byte %00000000, %11111111, %11110000
-   683  205e 01fff8                 !byte %00000001, %11111111, %11111000
-   684  2061 03fffc                 !byte %00000011, %11111111, %11111100
-   685  2064 03999c                 !byte %00000011, %10011001, %10011100
-   686  2067 033330                 !byte %00000011, %00110011, %00110000
-   687  206a 0318cc                 !byte %00000011, %00011000, %11001100
-   688  206d 030018                 !byte %00000011, %00000000, %00011000
-   689  2070 030018                 !byte %00000011, %00000000, %00011000
-   690  2073 070038                 !byte %00000111, %00000000, %00111000
-   691  2076 070038                 !byte %00000111, %00000000, %00111000
-   692  2079 1f00f8                 !byte %00011111, %00000000, %11111000
-   693  207c 1f00f8                 !byte %00011111, %00000000, %11111000
-   694                          
-   695                          * = SPRITE_DATA_ADDR4
-   696                          SPRITE_DATA3:
-   697  2100 000000                 !byte %00000000, %00000000, %00000000
-   698  2103 003fc0                 !byte %00000000, %00111111, %11000000
-   699  2106 00fff0                 !byte %00000000, %11111111, %11110000
-   700  2109 00f330                 !byte %00000000, %11110011, %00110000
-   701  210c 00fff0                 !byte %00000000, %11111111, %11110000
-   702  210f 003fc0                 !byte %00000000, %00111111, %11000000
-   703  2112 003fc0                 !byte %00000000, %00111111, %11000000
-   704  2115 003fc0                 !byte %00000000, %00111111, %11000000
-   705  2118 007fe0                 !byte %00000000, %01111111, %11100000
-   706  211b 00fff0                 !byte %00000000, %11111111, %11110000
-   707  211e 01fff8                 !byte %00000001, %11111111, %11111000
-   708  2121 03fffc                 !byte %00000011, %11111111, %11111100
-   709  2124 03999c                 !byte %00000011, %10011001, %10011100
-   710  2127 033330                 !byte %00000011, %00110011, %00110000
-   711  212a 0318cc                 !byte %00000011, %00011000, %11001100
-   712  212d 030018                 !byte %00000011, %00000000, %00011000
-   713  2130 030018                 !byte %00000011, %00000000, %00011000
-   714  2133 070038                 !byte %00000111, %00000000, %00111000
-   715  2136 060018                 !byte %00000110, %00000000, %00011000
-   716  2139 060018                 !byte %00000110, %00000000, %00011000
-   717  213c 07001c                 !byte %00000111, %00000000, %00011100
-   718                          
-   719                          * = SPRITE_DATA_ADDR5
-   720                          SPRITE_DATA4:
-   721  2140 000000                 !byte %00000000, %00000000, %00000000
-   722  2143 003fc0                 !byte %00000000, %00111111, %11000000
-   723  2146 00fff0                 !byte %00000000, %11111111, %11110000
-   724  2149 00f330                 !byte %00000000, %11110011, %00110000
-   725  214c 00fff0                 !byte %00000000, %11111111, %11110000
-   726  214f 003fc0                 !byte %00000000, %00111111, %11000000
-   727  2152 003fc0                 !byte %00000000, %00111111, %11000000
-   728  2155 003fc0                 !byte %00000000, %00111111, %11000000
-   729  2158 007fe0                 !byte %00000000, %01111111, %11100000
-   730  215b 00fff0                 !byte %00000000, %11111111, %11110000
-   731  215e 01fff8                 !byte %00000001, %11111111, %11111000
-   732  2161 03fffc                 !byte %00000011, %11111111, %11111100
-   733  2164 03999c                 !byte %00000011, %10011001, %10011100
-   734  2167 033330                 !byte %00000011, %00110011, %00110000
-   735  216a 0318cc                 !byte %00000011, %00011000, %11001100
-   736  216d 030018                 !byte %00000011, %00000000, %00011000
-   737  2170 030018                 !byte %00000011, %00000000, %00011000
-   738  2173 070038                 !byte %00000111, %00000000, %00111000
-   739  2176 070038                 !byte %00000111, %00000000, %00111000
-   740  2179 07c03e                 !byte %00000111, %11000000, %00111110
-   741  217c 07c03e                 !byte %00000111, %11000000, %00111110
-   742                          MOVE_COUNTER:
-   743  217f 00                     !byte 0
-   744                          MOVE_SPEED
-   745  2180 0003                   !byte $00, $03
-   746                          MOVE_FRACTION:
-   747  2182 0000                   !byte 0, 0
-   748                          FIRE_ONCE
-   749  2184 00                     !byte 0
-   750                          TIMEOUT_TRIPPED
-   751  2185 00                     !byte 0
-   752                          
-   753                          ; Reserve space for the 2nd screen memory
-   754                          * = $3C00
-   755                          SCREEN_PTR2:
-   756  3c00 0000                   !byte 0x00, 0x00
-   757                          
-   758                          
+   348  09f7 bd5906                 LDA SCREEN_PTR+601, X   ; LINE 16
+   349  09fa 9d5806                 STA SCREEN_PTR+600, X
+   350  09fd bd8106                 LDA SCREEN_PTR+641, X   ; LINE 17
+   351  0a00 9d8006                 STA SCREEN_PTR+640, X
+   352  0a03 bda906                 LDA SCREEN_PTR+681, X   ; LINE 18
+   353  0a06 9da806                 STA SCREEN_PTR+680, X
+   354                          
+   355  0a09 bdd106                 LDA SCREEN_PTR+721, X   ; LINE 19
+   356  0a0c 9dd006                 STA SCREEN_PTR+720, X
+   357  0a0f bdf906                 LDA SCREEN_PTR+761, X   ; LINE 20
+   358  0a12 9df806                 STA SCREEN_PTR+760, X
+   359  0a15 bd2107                 LDA SCREEN_PTR+801, X   ; LINE 21
+   360  0a18 9d2007                 STA SCREEN_PTR+800, X
+   361  0a1b bd4907                 LDA SCREEN_PTR+841, X   ; LINE 22
+   362  0a1e 9d4807                 STA SCREEN_PTR+840, X
+   363  0a21 bd7107                 LDA SCREEN_PTR+881, X   ; LINE 23
+   364  0a24 9d7007                 STA SCREEN_PTR+880, X
+   365  0a27 bd9907                 LDA SCREEN_PTR+921, X   ; LINE 24
+   366  0a2a 9d9807                 STA SCREEN_PTR+920, X
+   367  0a2d bdc107                 LDA SCREEN_PTR+961, X   ; LINE 25
+   368  0a30 9dc007                 STA SCREEN_PTR+960, X
+   369  0a33 e8                     INX
+   370  0a34 88                     DEY
+   371  0a35 d08a                   BNE SHIFT_LEFT_LOOP2
+   372                          
+   373  0a37 aeb00c                 LDX PATTERN_COUNT
+   374  0a3a e028                   CPX #40
+   375  0a3c 9005                   BCC PATTERN_COUNT_IN_RANGE
+   376  0a3e a200                   LDX #$00
+   377  0a40 8eb00c                 STX PATTERN_COUNT
+   378                          PATTERN_COUNT_IN_RANGE:
+   379  0a43 bd880c                 LDA PATTERN, x
+   380  0a46 48                     PHA
+   381  0a47 e8                     INX
+   382  0a48 8eb00c                 STX PATTERN_COUNT
+   383  0a4b e028                   CPX #40
+   384  0a4d d005                   BNE PATTERN_COUNT_NO_RESET
+   385  0a4f a900                   LDA #$00
+   386  0a51 8db00c                 STA PATTERN_COUNT
+   387                          PATTERN_COUNT_NO_RESET:
+   388  0a54 68                     PLA
+   389  0a55 aa                     TAX
+   390  0a56 e006                   CPX #6
+   391  0a58 9002                   BCC PATTERN_INDEX_IN_RANGE
+   392  0a5a a200                   LDX #0
+   393                          PATTERN_INDEX_IN_RANGE:
+   394  0a5c bd8e0a                 LDA PATTERN_JUMP_TABLE_HIGH, x
+   395  0a5f 48                     PHA
+   396  0a60 bd880a                 LDA PATTERN_JUMP_TABLE_LOW, x
+   397  0a63 48                     PHA
+   398  0a64 60                     RTS
+   399  0a65 c900                   CMP #0
+   400  0a67 f010                   BEQ JUMP_PATTERN0
+   401  0a69 c901                   CMP #1
+   402  0a6b f00f                   BEQ JUMP_PATTERN1
+   403  0a6d c902                   CMP #2
+   404  0a6f f00e                   BEQ JUMP_PATTERN2
+   405  0a71 c903                   CMP #3
+   406  0a73 f00d                   BEQ JUMP_PATTERN3
+   407  0a75 c904                   CMP #4
+   408  0a77 f00c                   BEQ JUMP_PATTERN4
+   409                          JUMP_PATTERN0:
+   410  0a79 4c940a                 JMP PATTERN0
+   411                          JUMP_PATTERN1:
+   412  0a7c 4ce60a                 JMP PATTERN1
+   413                          JUMP_PATTERN2:
+   414  0a7f 4c380b                 JMP PATTERN2
+   415                          JUMP_PATTERN3:
+   416  0a82 4c8a0b                 JMP PATTERN3
+   417                          JUMP_PATTERN4:
+   418  0a85 4ce00b                 JMP PATTERN4
+   419                          
+   420                          PATTERN_JUMP_TABLE_LOW:
+   421  0a88 93e53789df39           !byte <(PATTERN0-1), <(PATTERN1-1), <(PATTERN2-1), <(PATTERN3-1), <(PATTERN4-1), <(PATTERN5-1)
+   422                          PATTERN_JUMP_TABLE_HIGH:
+   423  0a8e 0a0a0b0b0b0c           !byte >(PATTERN0-1), >(PATTERN1-1), >(PATTERN2-1), >(PATTERN3-1), >(PATTERN4-1), >(PATTERN5-1)
+   424                          
+   425                          PATTERN0:
+   426  0a94 a951                   LDA #$51
+   427  0a96 8d2704                 STA SCREEN_PTR+39           ; LINE 1
+   428  0a99 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
+   429  0a9c 8d7704                 STA SCREEN_PTR+119          ; LINE 3
+   430  0a9f 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
+   431  0aa2 8dc704                 STA SCREEN_PTR+199          ; LINE 5
+   432  0aa5 8def04                 STA SCREEN_PTR+239          ; LINE 6
+   433  0aa8 8d1705                 STA SCREEN_PTR+279          ; LINE 7
+   434  0aab 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
+   435  0aae a920                   LDA #$20
+   436  0ab0 8d6705                 STA SCREEN_PTR+359          ; LINE 9
+   437  0ab3 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
+   438  0ab6 8db705                 STA SCREEN_PTR+439          ; LINE 11
+   439  0ab9 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
+   440  0abc 8d0706                 STA SCREEN_PTR+519          ; LINE 13
+   441  0abf 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
+   442  0ac2 8d5706                 STA SCREEN_PTR+599          ; LINE 15
+   443  0ac5 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
+   444  0ac8 8da706                 STA SCREEN_PTR+679          ; LINE 17
+   445  0acb a951                   LDA #$51
+   446  0acd 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
+   447  0ad0 8df706                 STA SCREEN_PTR+759          ; LINE 19
+   448  0ad3 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
+   449  0ad6 8d4707                 STA SCREEN_PTR+839          ; LINE 21
+   450  0ad9 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
+   451  0adc 8d9707                 STA SCREEN_PTR+919          ; LINE 23
+   452  0adf 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
+   453  0ae2 8de707                 STA SCREEN_PTR+999          ; LINE 25
+   454  0ae5 60                     RTS
+   455                          
+   456                          PATTERN1:
+   457  0ae6 a951                   LDA #$51
+   458  0ae8 8d2704                 STA SCREEN_PTR+39           ; LINE 1
+   459  0aeb 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
+   460  0aee a920                   LDA #$20
+   461  0af0 8d7704                 STA SCREEN_PTR+119          ; LINE 3
+   462  0af3 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
+   463  0af6 8dc704                 STA SCREEN_PTR+199          ; LINE 5
+   464  0af9 8def04                 STA SCREEN_PTR+239          ; LINE 6
+   465  0afc 8d1705                 STA SCREEN_PTR+279          ; LINE 7
+   466  0aff 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
+   467  0b02 8d6705                 STA SCREEN_PTR+359          ; LINE 9
+   468  0b05 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
+   469  0b08 8db705                 STA SCREEN_PTR+439          ; LINE 11
+   470  0b0b 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
+   471  0b0e 8d0706                 STA SCREEN_PTR+519          ; LINE 13
+   472  0b11 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
+   473  0b14 8d5706                 STA SCREEN_PTR+599          ; LINE 15
+   474  0b17 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
+   475  0b1a 8da706                 STA SCREEN_PTR+679          ; LINE 17
+   476  0b1d 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
+   477  0b20 8df706                 STA SCREEN_PTR+759          ; LINE 19
+   478  0b23 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
+   479  0b26 8d4707                 STA SCREEN_PTR+839          ; LINE 21
+   480  0b29 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
+   481  0b2c 8d9707                 STA SCREEN_PTR+919          ; LINE 23
+   482  0b2f a951                   LDA #$51
+   483  0b31 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
+   484  0b34 8de707                 STA SCREEN_PTR+999          ; LINE 25
+   485  0b37 60                     RTS
+   486                          
+   487                          PATTERN2:
+   488  0b38 a951                   LDA #$51
+   489  0b3a 8d2704                 STA SCREEN_PTR+39           ; LINE 1
+   490  0b3d a920                   LDA #$20
+   491  0b3f 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
+   492  0b42 8d7704                 STA SCREEN_PTR+119          ; LINE 3
+   493  0b45 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
+   494  0b48 8dc704                 STA SCREEN_PTR+199          ; LINE 5
+   495  0b4b 8def04                 STA SCREEN_PTR+239          ; LINE 6
+   496  0b4e 8d1705                 STA SCREEN_PTR+279          ; LINE 7
+   497  0b51 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
+   498  0b54 8d6705                 STA SCREEN_PTR+359          ; LINE 9
+   499  0b57 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
+   500  0b5a 8db705                 STA SCREEN_PTR+439          ; LINE 11
+   501  0b5d 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
+   502  0b60 8d0706                 STA SCREEN_PTR+519          ; LINE 13
+   503  0b63 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
+   504  0b66 8d5706                 STA SCREEN_PTR+599          ; LINE 15
+   505  0b69 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
+   506  0b6c 8da706                 STA SCREEN_PTR+679          ; LINE 17
+   507  0b6f 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
+   508  0b72 8df706                 STA SCREEN_PTR+759          ; LINE 19
+   509  0b75 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
+   510  0b78 8d4707                 STA SCREEN_PTR+839          ; LINE 21
+   511  0b7b 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
+   512  0b7e 8d9707                 STA SCREEN_PTR+919          ; LINE 23
+   513  0b81 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
+   514  0b84 a951                   LDA #$51
+   515  0b86 8de707                 STA SCREEN_PTR+999          ; LINE 25
+   516  0b89 60                     RTS
+   517                          
+   518                          PATTERN3:
+   519  0b8a a951                   LDA #$51
+   520  0b8c 8d2704                 STA SCREEN_PTR+39           ; LINE 1
+   521  0b8f a920                   LDA #$20
+   522  0b91 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
+   523  0b94 8d7704                 STA SCREEN_PTR+119          ; LINE 3
+   524  0b97 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
+   525  0b9a 8dc704                 STA SCREEN_PTR+199          ; LINE 5
+   526  0b9d 8def04                 STA SCREEN_PTR+239          ; LINE 6
+   527  0ba0 8d1705                 STA SCREEN_PTR+279          ; LINE 7
+   528  0ba3 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
+   529  0ba6 8d6705                 STA SCREEN_PTR+359          ; LINE 9
+   530  0ba9 a951                   LDA #$51
+   531  0bab 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
+   532  0bae 8db705                 STA SCREEN_PTR+439          ; LINE 11
+   533  0bb1 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
+   534  0bb4 8d0706                 STA SCREEN_PTR+519          ; LINE 13
+   535  0bb7 a920                   LDA #$20
+   536  0bb9 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
+   537  0bbc 8d5706                 STA SCREEN_PTR+599          ; LINE 15
+   538  0bbf 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
+   539  0bc2 8da706                 STA SCREEN_PTR+679          ; LINE 17
+   540  0bc5 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
+   541  0bc8 8df706                 STA SCREEN_PTR+759          ; LINE 19
+   542  0bcb 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
+   543  0bce 8d4707                 STA SCREEN_PTR+839          ; LINE 21
+   544  0bd1 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
+   545  0bd4 8d9707                 STA SCREEN_PTR+919          ; LINE 23
+   546  0bd7 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
+   547  0bda a951                   LDA #$51
+   548  0bdc 8de707                 STA SCREEN_PTR+999          ; LINE 25
+   549  0bdf 60                     RTS
+   550                          
+   551                          PATTERN4:
+   552  0be0 a951                   LDA #$51
+   553  0be2 8d2704                 STA SCREEN_PTR+39           ; LINE 1
+   554  0be5 a920                   LDA #$20
+   555  0be7 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
+   556  0bea 8d7704                 STA SCREEN_PTR+119          ; LINE 3
+   557  0bed 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
+   558  0bf0 8dc704                 STA SCREEN_PTR+199          ; LINE 5
+   559  0bf3 8def04                 STA SCREEN_PTR+239          ; LINE 6
+   560  0bf6 8d1705                 STA SCREEN_PTR+279          ; LINE 7
+   561  0bf9 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
+   562  0bfc 8d6705                 STA SCREEN_PTR+359          ; LINE 9
+   563  0bff a951                   LDA #$51
+   564  0c01 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
+   565  0c04 a920                   LDA #$20
+   566  0c06 8db705                 STA SCREEN_PTR+439          ; LINE 11
+   567  0c09 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
+   568  0c0c a951                   LDA #$51
+   569  0c0e 8d0706                 STA SCREEN_PTR+519          ; LINE 13
+   570  0c11 a920                   LDA #$20
+   571  0c13 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
+   572  0c16 8d5706                 STA SCREEN_PTR+599          ; LINE 15
+   573  0c19 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
+   574  0c1c 8da706                 STA SCREEN_PTR+679          ; LINE 17
+   575  0c1f 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
+   576  0c22 8df706                 STA SCREEN_PTR+759          ; LINE 19
+   577  0c25 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
+   578  0c28 8d4707                 STA SCREEN_PTR+839          ; LINE 21
+   579  0c2b 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
+   580  0c2e 8d9707                 STA SCREEN_PTR+919          ; LINE 23
+   581  0c31 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
+   582  0c34 a951                   LDA #$51
+   583  0c36 8de707                 STA SCREEN_PTR+999          ; LINE 25
+   584  0c39 60                     RTS
+   585                          
+   586                          PATTERN5:
+   587  0c3a a951                   LDA #$51
+   588  0c3c 8d2704                 STA SCREEN_PTR+39           ; LINE 1
+   589  0c3f 8d4f04                 STA SCREEN_PTR+79           ; LINE 2
+   590  0c42 8d7704                 STA SCREEN_PTR+119          ; LINE 3
+   591  0c45 8d9f04                 STA SCREEN_PTR+159          ; LINE 4
+   592  0c48 8dc704                 STA SCREEN_PTR+199          ; LINE 5
+   593  0c4b 8def04                 STA SCREEN_PTR+239          ; LINE 6
+   594  0c4e 8d1705                 STA SCREEN_PTR+279          ; LINE 7
+   595  0c51 8d3f05                 STA SCREEN_PTR+319          ; LINE 8
+   596  0c54 8d6705                 STA SCREEN_PTR+359          ; LINE 9
+   597  0c57 8d8f05                 STA SCREEN_PTR+399          ; LINE 10
+   598  0c5a 8db705                 STA SCREEN_PTR+439          ; LINE 11
+   599  0c5d 8ddf05                 STA SCREEN_PTR+479          ; LINE 12
+   600  0c60 8d0706                 STA SCREEN_PTR+519          ; LINE 13
+   601  0c63 8d2f06                 STA SCREEN_PTR+559          ; LINE 14
+   602  0c66 8d5706                 STA SCREEN_PTR+599          ; LINE 15
+   603  0c69 8d7f06                 STA SCREEN_PTR+639          ; LINE 16
+   604  0c6c 8da706                 STA SCREEN_PTR+679          ; LINE 17
+   605  0c6f 8dcf06                 STA SCREEN_PTR+719          ; LINE 18
+   606  0c72 8df706                 STA SCREEN_PTR+759          ; LINE 19
+   607  0c75 8d1f07                 STA SCREEN_PTR+799          ; LINE 20
+   608  0c78 8d4707                 STA SCREEN_PTR+839          ; LINE 21
+   609  0c7b 8d6f07                 STA SCREEN_PTR+879          ; LINE 22
+   610  0c7e 8d9707                 STA SCREEN_PTR+919          ; LINE 23
+   611  0c81 8dbf07                 STA SCREEN_PTR+959          ; LINE 24
+   612  0c84 8de707                 STA SCREEN_PTR+999          ; LINE 25
+   613  0c87 60                     RTS
+   614                          
+   615                          PATTERN:
+   616  0c88 0102020202030403...    !byte 1, 2, 2, 2,  2, 3, 4, 3,  2, 2
+   617  0c92 0202020202020203...    !byte 2, 2, 2, 2,  2, 2, 2, 3,  4, 4
+   618  0c9c 0404030202020202...    !byte 4, 4, 3, 2,  2, 2, 2, 2,  2, 2
+   619  0ca6 0202020202020202...    !byte 2, 2, 2, 2,  2, 2, 2, 2,  2, 5
+   620                          
+   621                          PATTERN_COUNT:
+   622  0cb0 00                     !byte 0
+   623                          
+   624                          KEYSCANS:
+   625  0cb1 0000000000000000       !byte 0, 0, 0, 0, 0, 0, 0, 0
+   626                          
+   627                          KEYBOARD_ROW_MASKS:
+   628  0cb9 fefdfbf7efdfbf7f       !byte $FE, $FD, $FB, $F7, $EF, $DF, $BF, $7F
+   629                          
+   630                          SCAN_KEYBOARD:
+   631                              ; Scan the keyboard by controlling the CIA chips
+   632                              ; The keyboard is scanned by setting the appropriate bit in the CIA#1 port A register and reading the port B register.
+   633                              ; Each byte read is put into the KEYSCANS (an array of 8 bytes).
+   634                              ; Configure CIA#1 so port B drives keyboard rows and port A reads columns/joystick.
+   635  0cc1 a900                   LDA #$00
+   636  0cc3 8d02dc                 STA CIA1_DDRA
+   637  0cc6 a9ff                   LDA #$FF
+   638  0cc8 8d03dc                 STA CIA1_DDRB
+   639  0ccb a000                   LDY #$00
+   640                          SCAN_KEYBOARD_LOOP:
+   641                              ; Drive one row low (active low), leaving others high.
+   642  0ccd b9b90c                 LDA KEYBOARD_ROW_MASKS, Y
+   643  0cd0 8d01dc                 STA $DC01
+   644                              ; Read columns (and shared joystick signals) from port A.
+   645  0cd3 ad00dc                 LDA $DC00
+   646                              ; Store the result in the KEYSCANS offset by Y
+   647  0cd6 99b10c                 STA KEYSCANS, Y
+   648                              ; Increment the index register Y to the next keyboard scan byte
+   649  0cd9 c8                     INY
+   650  0cda c008                   CPY #$08
+   651  0cdc d0ef                   BNE SCAN_KEYBOARD_LOOP
+   652                          
+   653                              ; Release all rows and restore port B to input mode.
+   654  0cde a9ff                   LDA #$FF
+   655  0ce0 8d01dc                 STA $DC01
+   656  0ce3 a900                   LDA #$00
+   657  0ce5 8d03dc                 STA CIA1_DDRB
+   658  0ce8 60                     RTS
+   659                          
+   660                          
+   661                          ; Sprite data for a black and white man
+   662                          * = SPRITE_DATA_ADDR0
+   663                          SPRITE_DATA:
+   664  2000 000000                 !byte %00000000, %00000000, %00000000
+   665  2003 003fc0                 !byte %00000000, %00111111, %11000000
+   666  2006 00fff0                 !byte %00000000, %11111111, %11110000
+   667  2009 00ccf0                 !byte %00000000, %11001100, %11110000
+   668  200c 00fff0                 !byte %00000000, %11111111, %11110000
+   669  200f 003fc0                 !byte %00000000, %00111111, %11000000
+   670  2012 003fc0                 !byte %00000000, %00111111, %11000000
+   671  2015 003fc0                 !byte %00000000, %00111111, %11000000
+   672  2018 007fe0                 !byte %00000000, %01111111, %11100000
+   673  201b 00fff0                 !byte %00000000, %11111111, %11110000
+   674  201e 01fff8                 !byte %00000001, %11111111, %11111000
+   675  2021 03fffc                 !byte %00000011, %11111111, %11111100
+   676  2024 03999c                 !byte %00000011, %10011001, %10011100
+   677  2027 033330                 !byte %00000011, %00110011, %00110000
+   678  202a 0318cc                 !byte %00000011, %00011000, %11001100
+   679  202d 030018                 !byte %00000011, %00000000, %00011000
+   680  2030 030018                 !byte %00000011, %00000000, %00011000
+   681  2033 070038                 !byte %00000111, %00000000, %00111000
+   682  2036 060018                 !byte %00000110, %00000000, %00011000
+   683  2039 060018                 !byte %00000110, %00000000, %00011000
+   684  203c 0e0038                 !byte %00001110, %00000000, %00111000
+   685                          
+   686                          * = SPRITE_DATA_ADDR1
+   687                          SPRITE_DATA2:
+   688  2040 000000                 !byte %00000000, %00000000, %00000000
+   689  2043 003fc0                 !byte %00000000, %00111111, %11000000
+   690  2046 00fff0                 !byte %00000000, %11111111, %11110000
+   691  2049 00ccf0                 !byte %00000000, %11001100, %11110000
+   692  204c 00fff0                 !byte %00000000, %11111111, %11110000
+   693  204f 003fc0                 !byte %00000000, %00111111, %11000000
+   694  2052 003fc0                 !byte %00000000, %00111111, %11000000
+   695  2055 003fc0                 !byte %00000000, %00111111, %11000000
+   696  2058 007fe0                 !byte %00000000, %01111111, %11100000
+   697  205b 00fff0                 !byte %00000000, %11111111, %11110000
+   698  205e 01fff8                 !byte %00000001, %11111111, %11111000
+   699  2061 03fffc                 !byte %00000011, %11111111, %11111100
+   700  2064 03999c                 !byte %00000011, %10011001, %10011100
+   701  2067 033330                 !byte %00000011, %00110011, %00110000
+   702  206a 0318cc                 !byte %00000011, %00011000, %11001100
+   703  206d 030018                 !byte %00000011, %00000000, %00011000
+   704  2070 030018                 !byte %00000011, %00000000, %00011000
+   705  2073 070038                 !byte %00000111, %00000000, %00111000
+   706  2076 070038                 !byte %00000111, %00000000, %00111000
+   707  2079 1f00f8                 !byte %00011111, %00000000, %11111000
+   708  207c 1f00f8                 !byte %00011111, %00000000, %11111000
+   709                          
+   710                          * = SPRITE_DATA_ADDR4
+   711                          SPRITE_DATA3:
+   712  2100 000000                 !byte %00000000, %00000000, %00000000
+   713  2103 003fc0                 !byte %00000000, %00111111, %11000000
+   714  2106 00fff0                 !byte %00000000, %11111111, %11110000
+   715  2109 00f330                 !byte %00000000, %11110011, %00110000
+   716  210c 00fff0                 !byte %00000000, %11111111, %11110000
+   717  210f 003fc0                 !byte %00000000, %00111111, %11000000
+   718  2112 003fc0                 !byte %00000000, %00111111, %11000000
+   719  2115 003fc0                 !byte %00000000, %00111111, %11000000
+   720  2118 007fe0                 !byte %00000000, %01111111, %11100000
+   721  211b 00fff0                 !byte %00000000, %11111111, %11110000
+   722  211e 01fff8                 !byte %00000001, %11111111, %11111000
+   723  2121 03fffc                 !byte %00000011, %11111111, %11111100
+   724  2124 03999c                 !byte %00000011, %10011001, %10011100
+   725  2127 033330                 !byte %00000011, %00110011, %00110000
+   726  212a 0318cc                 !byte %00000011, %00011000, %11001100
+   727  212d 030018                 !byte %00000011, %00000000, %00011000
+   728  2130 030018                 !byte %00000011, %00000000, %00011000
+   729  2133 070038                 !byte %00000111, %00000000, %00111000
+   730  2136 060018                 !byte %00000110, %00000000, %00011000
+   731  2139 060018                 !byte %00000110, %00000000, %00011000
+   732  213c 07001c                 !byte %00000111, %00000000, %00011100
+   733                          
+   734                          * = SPRITE_DATA_ADDR5
+   735                          SPRITE_DATA4:
+   736  2140 000000                 !byte %00000000, %00000000, %00000000
+   737  2143 003fc0                 !byte %00000000, %00111111, %11000000
+   738  2146 00fff0                 !byte %00000000, %11111111, %11110000
+   739  2149 00f330                 !byte %00000000, %11110011, %00110000
+   740  214c 00fff0                 !byte %00000000, %11111111, %11110000
+   741  214f 003fc0                 !byte %00000000, %00111111, %11000000
+   742  2152 003fc0                 !byte %00000000, %00111111, %11000000
+   743  2155 003fc0                 !byte %00000000, %00111111, %11000000
+   744  2158 007fe0                 !byte %00000000, %01111111, %11100000
+   745  215b 00fff0                 !byte %00000000, %11111111, %11110000
+   746  215e 01fff8                 !byte %00000001, %11111111, %11111000
+   747  2161 03fffc                 !byte %00000011, %11111111, %11111100
+   748  2164 03999c                 !byte %00000011, %10011001, %10011100
+   749  2167 033330                 !byte %00000011, %00110011, %00110000
+   750  216a 0318cc                 !byte %00000011, %00011000, %11001100
+   751  216d 030018                 !byte %00000011, %00000000, %00011000
+   752  2170 030018                 !byte %00000011, %00000000, %00011000
+   753  2173 070038                 !byte %00000111, %00000000, %00111000
+   754  2176 070038                 !byte %00000111, %00000000, %00111000
+   755  2179 07c03e                 !byte %00000111, %11000000, %00111110
+   756  217c 07c03e                 !byte %00000111, %11000000, %00111110
+   757                          MOVE_COUNTER:
+   758  217f 00                     !byte 0
+   759                          MOVE_SPEED
+   760  2180 0003                   !byte $00, $03
+   761                          MOVE_FRACTION:
+   762  2182 0000                   !byte 0, 0
+   763                          FIRE_ONCE
+   764  2184 00                     !byte 0
+   765                          TIMEOUT_TRIPPED
+   766  2185 00                     !byte 0
+   767                          
+   768                          ; Reserve space for the 2nd screen memory
+   769                          * = $3C00
+   770                          SCREEN_PTR2:
+   771  3c00 0000                   !byte 0x00, 0x00
+   772                          
+   773                          
