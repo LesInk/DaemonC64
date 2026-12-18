@@ -108,11 +108,6 @@ START:
     STA $3C01
 
     ; Page flip the text screen being viewed for double buffering using the VIC chip
-    
-
-
-
-    
 PRESSED_FIRE:
 
 MAIN_LOOP:
@@ -756,14 +751,14 @@ SPRITE_DATA4:
     !byte %00000111, %11000000, %00111110
 MOVE_COUNTER:
     !byte 0
-MOVE_SPEED
+MOVE_SPEED:
     !byte $00, $03
 MOVE_FRACTION:
-    !byte 0, 0
+    !byte 0, 0 ; Move fraction
 FIRE_ONCE
-    !byte 0
+    !byte 0 ; Fire once flag  
 TIMEOUT_TRIPPED
-    !byte 0
+    !byte 0 ; Timeout tripped flag
 
 ; Reserve space for the 2nd screen memory
 * = $3C00
