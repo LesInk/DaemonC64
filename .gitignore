@@ -1,5 +1,6 @@
 # git ignores
 .local/
+__pycache__/
 *~
 build
 .vscode/c_cpp_properties.json

@@ -1,0 +1,335 @@
+{
+  "schema": 1,
+  "scenario_version": 1,
+  "model": "ntsc",
+  "profile": "quick",
+  "frames": 600,
+  "warmup": 120,
+  "tail_allowance_cycles": 1024,
+  "frame_cycles": 17095,
+  "prg_sha256": "e0e2b3d78efd9008d264ffe6f6e6d0df05c4399332ea9b11f7be96612ac780d7",
+  "vice_version": [
+    3,
+    8,
+    0,
+    0
+  ],
+  "scope": "block-out renderer, collision probes, eight sprites, incremental HUD, tiny SID tone; not full game AI/music",
+  "pass": true,
+  "commit": "550a30b0f8785258ab8f2aedd80f6d43bf6f4708",
+  "dirty": true,
+  "scenarios": [
+    {
+      "name": "stationary",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13828,
+      "budgeted_cycles": 14852,
+      "reserve_percent": 13.12,
+      "checksum": 63884,
+      "view_sha256": "9b13153054ce9a5676f6889b9e2bee6dd66ea4abdc5da6d9132c858916347b23",
+      "actor_sha256": "efb6712ba66edbfcea33d2b9e1971241b7228c6de244c362bd27bffb282695a1",
+      "max_ui_age_frames": 8,
+      "collisions": 290,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17063,
+        17125
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      }
+    },
+    {
+      "name": "rooms",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13837,
+      "budgeted_cycles": 14861,
+      "reserve_percent": 13.07,
+      "checksum": 63884,
+      "view_sha256": "9b13153054ce9a5676f6889b9e2bee6dd66ea4abdc5da6d9132c858916347b23",
+      "actor_sha256": "efb6712ba66edbfcea33d2b9e1971241b7228c6de244c362bd27bffb282695a1",
+      "max_ui_age_frames": 8,
+      "collisions": 290,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17063,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      }
+    },
+    {
+      "name": "horizontal",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13834,
+      "budgeted_cycles": 14858,
+      "reserve_percent": 13.09,
+      "checksum": 17728,
+      "view_sha256": "1660dff559157ae9af29d8944c28b4dc274b5efcd3f641dcbcb8b1dc1929c153",
+      "actor_sha256": "0d0bbc6fc3b104b6fa62facb65cf5ba0e55d16a07f78b18bbb2afe7ee407a202",
+      "max_ui_age_frames": 8,
+      "collisions": 476,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17064,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      }
+    },
+    {
+      "name": "vertical",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13839,
+      "budgeted_cycles": 14863,
+      "reserve_percent": 13.06,
+      "checksum": 60944,
+      "view_sha256": "7c51a0213ee54736a170b55719cf0cb17b093aeb6aafb0471b2af38c7f6481c6",
+      "actor_sha256": "ae46a6b03cda7b4f85f49d2fcf41aaf357fcf20eda4d409b35781ceef8bca415",
+      "max_ui_age_frames": 8,
+      "collisions": 608,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17063,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      }
+    },
+    {
+      "name": "diagonal",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13888,
+      "budgeted_cycles": 14912,
+      "reserve_percent": 12.77,
+      "checksum": 14788,
+      "view_sha256": "6d853a752f0d22f4ebaf1c59693fa7a401164c43b63555ba072ca1683b39f172",
+      "actor_sha256": "a69ef7ebde1903f61f2a390b0a98ce81fc104fbe65867869120f106dc340b68e",
+      "max_ui_age_frames": 8,
+      "collisions": 1112,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17063,
+        17126
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      }
+    },
+    {
+      "name": "combat",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13603,
+      "budgeted_cycles": 14627,
+      "reserve_percent": 14.44,
+      "checksum": 63884,
+      "view_sha256": "9b13153054ce9a5676f6889b9e2bee6dd66ea4abdc5da6d9132c858916347b23",
+      "actor_sha256": "f2bf6164b79a9713b0ce4e91a023fa2f83c9d28c7c9f7ad6640b3e8f3ddffcba",
+      "max_ui_age_frames": 8,
+      "collisions": 1,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17066,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      }
+    },
+    {
+      "name": "combined",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13771,
+      "budgeted_cycles": 14795,
+      "reserve_percent": 13.45,
+      "checksum": 30716,
+      "view_sha256": "53bf7fa7cf7a7f54741810c5bc2ccfc3f65f4d54e26a2dedf553d5f7efc9649f",
+      "actor_sha256": "1d7c8b8572185dba0c1672b8f6d545aed4062074d6aed29a56bd412c93c4e51d",
+      "max_ui_age_frames": 8,
+      "collisions": 966,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17065,
+        17126
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      }
+    },
+    {
+      "name": "sustained-ui",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13790,
+      "budgeted_cycles": 14814,
+      "reserve_percent": 13.34,
+      "checksum": 30716,
+      "view_sha256": "53bf7fa7cf7a7f54741810c5bc2ccfc3f65f4d54e26a2dedf553d5f7efc9649f",
+      "actor_sha256": "1d7c8b8572185dba0c1672b8f6d545aed4062074d6aed29a56bd412c93c4e51d",
+      "max_ui_age_frames": 8,
+      "collisions": 966,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17064,
+        17125
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      }
+    }
+  ]
+}

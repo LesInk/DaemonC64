@@ -1,39 +1,50 @@
 # Diablo64 Project Plan
 
-_Last updated: 2026-04-04_
+_Last updated: 2026-12-18_
 
 ## Purpose
 Use this document to capture project intent, current focus, and outstanding work. Review it at the start of each session and update the sections below with fresh status notes.
 
 ## Vision & Context
 - Target platform: Commodore 64 (C64)
-- Tooling goal: migrate build pipeline from ACME assembler flow to CC65 C toolchain
+- Development direction: stay with ACME assembly and stabilize the prototype before considering C programming.
 - Current artifacts: `src/main.c`, `src/main.asm`, auto-generated Ninja build under `build/`
 
 ## Active Goals
-1. Switch project configuration to CC65 (`project-config.json`, VS Code tasks/launch).
-2. Validate CC65 build produces runnable PRG and launches under VICE.
-3. Clean up legacy ACME pipeline artifacts once the CC65 flow is stable.
+1. Continue development in `src/main.asm` using the existing ACME build.
+2. Stabilize screen rendering, sprite movement, and joystick input.
+3. Keep the build and launch workflow reliable with VICE 3.8 and document verified behavior.
+4. Maintain movement at the video frame rate (approximately 60 Hz NTSC / 50 Hz PAL); schedule UI work around that requirement.
+5. Develop room-to-room play first and test smooth scrolling early against a representative frame budget. See [display and performance design](docs/display-and-performance.md).
 
 ## Immediate Next Actions
+- [x] Implement the separate [block-out stress-test PRG and runner](docs/running-stress-tests.md), with deterministic workloads and deadline/state checks.
+- [x] Save validated quick NTSC/PAL baselines with zero missed frames and at least 10% reserve; verify five deliberate-failure controls.
+- [ ] Run the long acceptance profile and add production features to the suite as they replace placeholders.
+- [ ] Mock up the 2-row top, 18-row playfield, and 5-row HUD; assess a 32-column dungeon and mini-map placement.
+- [ ] Clarify the future input scheme before replacing the current joystick controls.
+- [ ] Establish a stationary room with stable raster splits and frame-synchronized movement, then add room transitions and an early scrolling stress test.
 - [ ] Either finish true double buffering in `src/main.asm` or stop flipping `$D018` each frame until both screen pages are maintained.
-- [ ] Decide whether the next working build target is still ACME assembly or an actual CC65 migration, then align `project-config.json` and `.vscode/launch.json` to that decision.
-- [ ] Update `project-config.json` to use `cc65` toolkit and source `src/main.c`.
-- [ ] Adjust `.vscode/tasks.json` so the default build task runs `cl65` with required flags.
-- [ ] Verify CC65 availability via `cl65 --version`; install or adjust `PATH` if missing.
-- [ ] Trigger build (`Terminal → Run Build Task…`) and fix any compiler errors.
-- [ ] Launch "CC65 Vice Launch" configuration and confirm emulator boots the new build.
+- [x] Choose ACME assembly as the active development path; defer the C/CC65 migration.
+- [x] Compile the current prototype with `ninja -C build -v`.
+- [x] Launch the compiled PRG with VICE 3.8 and confirm program startup.
+- [x] Document current game controls in `docs/controls.md`.
+- [ ] Playtest movement, diagonal input, and held fire; record the user's host input mappings.
+- [ ] Align editor launch settings with the ACME build and preferred VICE 3.8 emulator.
 
 ## Blockers / Risks
 - Assembly path currently flips the visible VIC text page without maintaining both buffers, which is likely to cause blank/stale frames.
-- CC65 toolchain may not be installed or on `PATH`.
+- Movement and fire behavior still need explicit playtesting.
 - VS Code CC65 launch settings are out of sync with the checked-in build flow (`make` launch config, no `Makefile`, missing `compile_commands.json`).
-- Existing ACME-generated assets (Ninja file, `.prg`) could interfere if not regenerated.
+- Launching VICE inside the restricted sandbox can fail or hide its window; use a visible desktop launch outside the sandbox.
 
 ## Notes & Decisions
 - Keep `${defaultBuildTask}` label unchanged so launch configs continue to work.
-- Retain `src/main.asm` for reference, but remove from build after CC65 flow succeeds.
+- `src/main.asm` remains the active source. Keep `src/main.c` as a deferred experiment; do not switch toolchains until the user chooses to revisit C.
+- Use GTK3 VICE 3.8 (C64SC) and preserve the user's configured controls.
 - Use `build/` directory for all generated binaries and reports.
+- Single player, no companions. Prioritize movement over decorative UI updates; final viewport width and scrolling performance remain subject to validation.
+- Starting world map: 64 x 64 tiles of 16 x 16 pixels; mini-map: 32 x 32 pixels, one pixel per 2 x 2 tiles.
 
 ## Recent Activity Log
 | Date       | Update |
@@ -43,6 +54,8 @@ Use this document to capture project intent, current focus, and outstanding work
 | 2026-03-09 | Hardened `src/main.asm` with jump-table bounds checks and safer CIA keyboard scan setup. |
 | 2026-03-09 | Confirmed VICE launch command from WSL using PowerShell `Start-Process` with quoted PRG argument. |
 | 2026-04-04 | Static review found incomplete VIC page flipping in `src/main.asm`, stale CC65/editor config, and a dormant bounds bug in `src/main.c`. |
+| 2026-12-18 | Verified ACME build and VICE 3.8 startup, added controls documentation, and chose to continue assembly development before C. |
+| 2026-12-18 | Built a separate assembly block-out benchmark and automated runner. Quick suites passed NTSC/PAL with zero missed frames; minimum reserves were 12.77% / 24.35%. Saved initial baselines and verified overload, timer saturation, watchdog, scroll-seam, and baseline-mismatch rejection. Long acceptance remains pending. |
 
 ## Session Close Notes (2026-03-09)
 - Current playable path remains ACME + `src/main.asm` as defined in `project-config.json`.
@@ -63,5 +76,6 @@ Use this document to capture project intent, current focus, and outstanding work
   (2) Complete the CC65 switch and remove stale ACME-oriented editor/debug settings.
 
 ## Parking Lot
+- Revisit C/CC65 migration only after assembly work and a new user decision; earlier migration tasks above are historical context.
 - Assess whether sprite logic in `src/main.asm` should be ported to C or integrated via inline assembly.
 - Evaluate need for automated tests or regression checks (e.g., emulator scripting).
