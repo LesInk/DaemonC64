@@ -1,0 +1,528 @@
+{
+  "schema": 1,
+  "scenario_version": 1,
+  "tier": "characters",
+  "camera": "grid",
+  "configuration": {
+    "creatures": 8,
+    "effects": 16,
+    "items": 16,
+    "step_period": 8
+  },
+  "model": "pal",
+  "profile": "quick",
+  "frames": 600,
+  "warmup": 120,
+  "tail_allowance_cycles": 1280,
+  "frame_cycles": 19656,
+  "prg_sha256": "4c96ac9d0b3ed9175d4ca201b56e21aa518977a6351bb3a95b23e651e34fc1f8",
+  "vice_version": [
+    3,
+    8,
+    0,
+    0
+  ],
+  "scope": "character-grid actors, persistent ground items, frame-cycled sprite effects; prototype movement and pickup rules",
+  "pass": true,
+  "commit": "d6377e624b644b5346ff84c39438b542a6c6a5bd",
+  "dirty": true,
+  "loot_visibility_probes": [
+    {
+      "turn": 1,
+      "covered": true,
+      "character": 146,
+      "kind": 1,
+      "quantity": 7
+    },
+    {
+      "turn": 2,
+      "covered": false,
+      "character": 148,
+      "kind": 1,
+      "quantity": 7
+    }
+  ],
+  "profile_stages": false,
+  "scenarios": [
+    {
+      "name": "roaming",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13194,
+      "budgeted_cycles": 14474,
+      "reserve_percent": 26.36,
+      "checksum": 63884,
+      "view_sha256": "c279d355aafe4a3b88dad0f0ea0ca8a309b723e250fe22dc5f83e49d76ea8707",
+      "actor_sha256": "014c4829d5df02ccadc1f8bdfbaab5772f8aa8c170bd219b0f26f678b91b5f9f",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19621,
+        19691
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "actor_steps": 90,
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "covered_frames": 0,
+        "item_reappearances": 0,
+        "pickups": 0,
+        "drops": 0,
+        "effect_max_display_gap_frames": 2,
+        "effect_visible_rate_hz_ntsc": 29.91,
+        "board_presentation_latency_frames": 5,
+        "presented_actor_turn": 89,
+        "state_sha256": "c40ab5e656a3e9d9b2a4546d88790d3d6778f80a99d9d420b8535551e9e09b6c"
+      }
+    },
+    {
+      "name": "loot-cover",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 12908,
+      "budgeted_cycles": 14188,
+      "reserve_percent": 27.82,
+      "checksum": 63884,
+      "view_sha256": "a8eaab9e17579365be910b889d1f7815e05804a1f395d748c440b2fb1699a0f2",
+      "actor_sha256": "014c4829d5df02ccadc1f8bdfbaab5772f8aa8c170bd219b0f26f678b91b5f9f",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19623,
+        19689
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "actor_steps": 90,
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "covered_frames": 184,
+        "item_reappearances": 23,
+        "pickups": 0,
+        "drops": 0,
+        "effect_max_display_gap_frames": 2,
+        "effect_visible_rate_hz_ntsc": 29.91,
+        "board_presentation_latency_frames": 5,
+        "presented_actor_turn": 89,
+        "state_sha256": "ae786377b46de5b093b506d7f4234e096988b70db52cc75b92d272a247116c63"
+      }
+    },
+    {
+      "name": "pickup-drop",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13400,
+      "budgeted_cycles": 14680,
+      "reserve_percent": 25.32,
+      "checksum": 63884,
+      "view_sha256": "cd889c9faf5253a0c7625de1dfffbbb16672c1579881627e6d16ef08e29ad3c1",
+      "actor_sha256": "014c4829d5df02ccadc1f8bdfbaab5772f8aa8c170bd219b0f26f678b91b5f9f",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19623,
+        19689
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "actor_steps": 90,
+        "inventory": [
+          21,
+          3,
+          3,
+          2
+        ],
+        "covered_frames": 96,
+        "item_reappearances": 12,
+        "pickups": 11,
+        "drops": 11,
+        "effect_max_display_gap_frames": 2,
+        "effect_visible_rate_hz_ntsc": 29.91,
+        "board_presentation_latency_frames": 5,
+        "presented_actor_turn": 89,
+        "state_sha256": "4ff0a73028164567c77b7a3a98c903e0b3c1914ef6a42fb54308ed544e3be03e"
+      }
+    },
+    {
+      "name": "blocked-movement",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13194,
+      "budgeted_cycles": 14474,
+      "reserve_percent": 26.36,
+      "checksum": 63884,
+      "view_sha256": "c279d355aafe4a3b88dad0f0ea0ca8a309b723e250fe22dc5f83e49d76ea8707",
+      "actor_sha256": "014c4829d5df02ccadc1f8bdfbaab5772f8aa8c170bd219b0f26f678b91b5f9f",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19621,
+        19691
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "actor_steps": 90,
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "covered_frames": 0,
+        "item_reappearances": 0,
+        "pickups": 0,
+        "drops": 0,
+        "effect_max_display_gap_frames": 2,
+        "effect_visible_rate_hz_ntsc": 29.91,
+        "board_presentation_latency_frames": 5,
+        "presented_actor_turn": 89,
+        "state_sha256": "c40ab5e656a3e9d9b2a4546d88790d3d6778f80a99d9d420b8535551e9e09b6c"
+      }
+    },
+    {
+      "name": "same-band-effects",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 12900,
+      "budgeted_cycles": 14180,
+      "reserve_percent": 27.86,
+      "checksum": 63884,
+      "view_sha256": "c279d355aafe4a3b88dad0f0ea0ca8a309b723e250fe22dc5f83e49d76ea8707",
+      "actor_sha256": "60cb92920e3c37d357169fd8ca74eada9880b8a2e058bf05c54f51a86417bc0e",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19623,
+        19689
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "actor_steps": 90,
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "covered_frames": 0,
+        "item_reappearances": 0,
+        "pickups": 0,
+        "drops": 0,
+        "effect_max_display_gap_frames": 2,
+        "effect_visible_rate_hz_ntsc": 29.91,
+        "board_presentation_latency_frames": 5,
+        "presented_actor_turn": 89,
+        "state_sha256": "d29349c2cb3d255d146364a502e29489536c1bd060891a891a5b78ec72fe95ff"
+      }
+    },
+    {
+      "name": "crowded-grid",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13285,
+      "budgeted_cycles": 14565,
+      "reserve_percent": 25.9,
+      "checksum": 63884,
+      "view_sha256": "987fab30576bf7be9c0336a2790ae25c659b3a69c861bb9e6a006afdf9bdd4a2",
+      "actor_sha256": "014c4829d5df02ccadc1f8bdfbaab5772f8aa8c170bd219b0f26f678b91b5f9f",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19623,
+        19689
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "actor_steps": 90,
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "covered_frames": 0,
+        "item_reappearances": 0,
+        "pickups": 0,
+        "drops": 0,
+        "effect_max_display_gap_frames": 2,
+        "effect_visible_rate_hz_ntsc": 29.91,
+        "board_presentation_latency_frames": 5,
+        "presented_actor_turn": 89,
+        "state_sha256": "877d45d693662b3deb5aadc8aa6dd67c725349bb0689cca562ca87b47fe154bf"
+      }
+    },
+    {
+      "name": "horizontal-grid",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13206,
+      "budgeted_cycles": 14486,
+      "reserve_percent": 26.3,
+      "checksum": 17868,
+      "view_sha256": "a217d4d65131661ea6c48d1d7c95d1eb6f1f04e766e46ba9ddfb0e906dd0fefb",
+      "actor_sha256": "014c4829d5df02ccadc1f8bdfbaab5772f8aa8c170bd219b0f26f678b91b5f9f",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19623,
+        19689
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "actor_steps": 90,
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "covered_frames": 0,
+        "item_reappearances": 0,
+        "pickups": 0,
+        "drops": 0,
+        "effect_max_display_gap_frames": 2,
+        "effect_visible_rate_hz_ntsc": 29.91,
+        "board_presentation_latency_frames": 5,
+        "presented_actor_turn": 89,
+        "state_sha256": "c40ab5e656a3e9d9b2a4546d88790d3d6778f80a99d9d420b8535551e9e09b6c"
+      }
+    },
+    {
+      "name": "diagonal-grid",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 12964,
+      "budgeted_cycles": 14244,
+      "reserve_percent": 27.53,
+      "checksum": 14732,
+      "view_sha256": "f3920072507c7a597d28db3eb863cb920823a4df746a9d655a912206105ddfd8",
+      "actor_sha256": "60cb92920e3c37d357169fd8ca74eada9880b8a2e058bf05c54f51a86417bc0e",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19623,
+        19689
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "actor_steps": 90,
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "covered_frames": 0,
+        "item_reappearances": 0,
+        "pickups": 0,
+        "drops": 0,
+        "effect_max_display_gap_frames": 2,
+        "effect_visible_rate_hz_ntsc": 29.91,
+        "board_presentation_latency_frames": 5,
+        "presented_actor_turn": 89,
+        "state_sha256": "d29349c2cb3d255d146364a502e29489536c1bd060891a891a5b78ec72fe95ff"
+      }
+    }
+  ]
+}

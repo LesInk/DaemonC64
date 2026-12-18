@@ -2,6 +2,8 @@
 
 These controls describe the current ACME assembly prototype built from [`src/main.asm`](../src/main.asm).
 
+The [character-creature experiment](character-creatures.md) currently uses scripted movement, drops, and pickups in its automated tests.
+
 The future input scheme is still under discussion: WASD movement with 1-6 skills and a Commodore 1351 mouse were proposed, alongside a no-keyboard requirement that needs clarification. The joystick behavior below documents the current implementation, not a final control decision. See [design open decisions](display-and-performance.md#open-decisions).
 
 ## Movement and actions

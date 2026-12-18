@@ -14,10 +14,13 @@ import time
 import zlib
 
 from blockout_art import generate
+from grid_reference import verify as verify_grid
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = ('stationary', 'rooms', 'horizontal', 'vertical', 'diagonal',
              'combat', 'combined', 'sustained-ui')
+GRID_SCENARIOS = ('roaming', 'loot-cover', 'pickup-drop', 'blocked-movement',
+                  'same-band-effects', 'crowded-grid', 'horizontal-grid', 'diagonal-grid')
 PERIOD = {'ntsc': 65 * 263, 'pal': 63 * 312}
 TAIL_ALLOWANCE = 1024  # Conservative reserve for initiating IRQ, timer reads, and bookkeeping.
 
@@ -117,13 +120,18 @@ class Monitor:
         return {'width': width, 'height': height, 'inner': [xo, yo, iw, ih]}
 
 
-def expected_state(scenario, warmup, frames):
+def expected_state(scenario, warmup, frames, characters=False, camera='grid', period=8):
     x, y, checksum = 64, 128, 0
     speed = 2 if scenario >= 6 else 1
     for step in range(warmup + frames):
-        if scenario in (2, 4, 6, 7):
+        if characters:
+            if camera == 'grid' and scenario >= 6 and step % period == 0:
+                x = (x + (-8 if step & 64 else 8)) & 255
+                if scenario == 7:
+                    y = (y + (-8 if ((step << 1) ^ step) & 128 else 8)) & 255
+        elif scenario in (2, 4, 6, 7):
             x = (x + (-speed if step & 64 else speed)) & 255
-        if scenario in (3, 4, 6, 7):
+        if not characters and scenario in (3, 4, 6, 7):
             up = bool(((step << 1) ^ step) & 128)
             y = (y + (-speed if up else speed)) & 255
         if step >= warmup:
@@ -135,12 +143,26 @@ def world_tile(x, y):
     return int(((x & 7) == 0 and (y & 7) not in (4, 5)) or ((y & 7) == 0 and (x & 7) not in (4, 5)))
 
 
-def verify_view(monitor, state, scenario, steps, symbols):
+def verify_view(monitor, state, scenario, steps, symbols, config=None, camera='grid'):
     x, y = state
-    origin_x = (((steps - 1) >> 8) & 3) * 16 if scenario == 1 else 0
-    origin_y = (((steps - 1) >> 10) & 3) * 16 if scenario == 1 else 0
+    origin_x = (((steps - 1) >> 8) & 3) * 16 if scenario == 1 and config is None else 0
+    origin_y = (((steps - 1) >> 10) & 3) * 16 if scenario == 1 and config is None else 0
     front = monitor.memory(0x3c20 + scenario * 32 + 17, 1)[0]
-    base = 0x5400 if front == 0 else 0x4400  # Last completed back buffer.
+    present_turn=0
+    if config:
+        jobs=3+(config['items']+15)//16+(config['creatures']+16)//16
+        present_turn=max(0,(steps-jobs)//config['step_period'])
+        actual_turn=int.from_bytes(monitor.memory(symbols['g_front_turn'],2),'little')
+        if actual_turn!=present_turn:
+            raise AssertionError(f'Presented actor turn mismatch: {actual_turn} != {present_turn}')
+        px,py,_=expected_state(scenario,0,present_turn*config['step_period'],True,camera,config['step_period'])
+        x=monitor.memory(symbols['g_front_cx'],1)[0]*8
+        y=monitor.memory(symbols['g_front_cy'],1)[0]*8
+        if (x,y)!=(px,py):
+            raise AssertionError('Published board camera differs from its actor-turn snapshot')
+        base=0x4400 if front==0 else 0x5400
+    else:
+        base = 0x5400 if front == 0 else 0x4400
     screen = monitor.memory(base, 1024)
     expected = bytearray()
     actual = bytearray()
@@ -152,12 +174,16 @@ def verify_view(monitor, state, scenario, steps, symbols):
             b = world_tile(wx // 2, ((wy + 1) & 127) // 2)
             expected.append(128 + a * 2 + b)
             actual.append(screen[(row + 2) * 40 + col + 4])
-    if actual != expected:
-        raise AssertionError(f'{SCENARIOS[scenario]}: viewport differs from world map')
     patterns = (0, 0, 16, 0, 0, 0, 0, 0, 255, 129, 129, 129, 255, 24, 24, 24)
     glyphs = bytes(patterns[(pair // 2 if row + y % 8 < 8 else pair % 2) * 8 + (row + y % 8) % 8]
                    for pair in range(4) for row in range(8))
     font = 0x5c00 if front == 0 else 0x4c00
+    if config is not None:
+        font=0x4c00 if front==0 else 0x5c00
+        monitor.grid_result = verify_grid(monitor, symbols, scenario, steps, config, (x,y), expected, font, present_turn)
+    if actual != expected:
+        label=GRID_SCENARIOS[scenario] if config else SCENARIOS[scenario]
+        raise AssertionError(f'{label}: viewport differs from expected layers')
     if monitor.memory(font, 32) != glyphs:
         raise AssertionError('Vertical scrolling glyphs differ from expected phase')
     for guard in (0x3f00, 0x7800):
@@ -174,9 +200,9 @@ def verify_view(monitor, state, scenario, steps, symbols):
     marker = int.from_bytes(monitor.memory(symbols['map_previous'], 2), 'little')
     if steps >= 8:
         service_step = steps // 8 * 8
-        mx, my, _ = expected_state(scenario, 0, service_step)
-        ox = (((service_step - 1) >> 8) & 3) * 16 if scenario == 1 else 0
-        oy = (((service_step - 1) >> 10) & 3) * 16 if scenario == 1 else 0
+        mx, my, _ = expected_state(scenario, 0, service_step, config is not None, camera, config['step_period'] if config else 8)
+        ox = (((service_step - 1) >> 8) & 3) * 16 if scenario == 1 and config is None else 0
+        oy = (((service_step - 1) >> 10) & 3) * 16 if scenario == 1 and config is None else 0
         map_x, map_y = (mx // 8 + ox + 16) // 4, (my // 8 + oy + 9) // 4 + 4
         expected_marker = 0x7900 + map_y // 8 * 320 + 272 + (map_x // 8) * 8 + map_y % 8
         if marker != expected_marker:
@@ -234,6 +260,11 @@ def build(args, model, out):
                f'-DMEASURE_FRAMES={args.frames}', f'-DWARMUP_FRAMES={args.warmup}',
                f'-DFORCE_OVERLOAD={2 if args.long_stall else int(args.overload)}', f'-DPAL={int(model == "pal")}',
                f'-DFORCE_SEAM={int(args.scroll_seam)}',
+               f'-DGRID={int(args.tier == "characters")}', f'-DGRID_CAMERA={int(args.camera == "grid")}',
+               f'-DCREATURE_COUNT={args.creatures}', f'-DEFFECT_COUNT={args.effects}',
+               f'-DITEM_COUNT={args.items}', f'-DSTEP_PERIOD={args.step_period}',
+               f'-DERASE_LOOT={int(args.erase_loot)}', f'-DSTARVE_FX={int(args.starve_effects)}',
+               f'-DGRID_PROFILE={int(args.profile_stages)}',
                '-l', str(out / 'stress.labels'), '-r', str(out / 'stress.report'),
                '-o', str(out / 'stress.prg'), 'src/stress.asm']
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
@@ -248,7 +279,14 @@ def run_model(args, model, out):
     out.mkdir(parents=True, exist_ok=True)
     symbols = build(args, model, out)
     profile = 'full' if (args.frames, args.warmup) == (18000, 300) else 'quick' if (args.frames, args.warmup) == (600, 120) else 'custom'
+    names = GRID_SCENARIOS if args.tier == 'characters' else SCENARIOS
+    if args.tier == 'characters' and args.camera == 'fixed':
+        names = GRID_SCENARIOS[:6] + ('combined-fixed', 'effects-fixed')
+    config = dict(creatures=args.creatures, effects=args.effects, items=args.items, step_period=args.step_period) if args.tier == 'characters' else None
     report = {'schema': 1, 'scenario_version': 1, 'model': model, 'profile': profile,
+              'tier': args.tier, 'camera': args.camera, 'configuration': config,
+              'profile_stages': args.profile_stages,
+              'erased_loot_control': args.erase_loot, 'starved_effects_control': args.starve_effects,
               'frames': args.frames, 'warmup': args.warmup, 'forced_overload': args.overload or args.long_stall,
               'long_stall': args.long_stall,
               'forced_scroll_seam': args.scroll_seam,
@@ -256,15 +294,20 @@ def run_model(args, model, out):
               'prg_sha256': hashlib.sha256((out / 'stress.prg').read_bytes()).hexdigest(),
               'scope': 'block-out renderer, collision probes, eight sprites, incremental HUD, tiny SID tone; not full game AI/music',
               'scenarios': [], 'pass': False}
+    tail_allowance=1280 if config else TAIL_ALLOWANCE
+    report['tail_allowance_cycles']=tail_allowance
+    report['loot_visibility_probes']=[]
+    if config:
+        report['scope'] = 'character-grid actors, persistent ground items, frame-cycled sprite effects; prototype movement and pickup rules'
     report['commit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     report['dirty'] = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT))
     report['acme'] = subprocess.check_output([str(args.acme), '--version'], text=True).strip()
-    config = out / 'vice.ini'
-    config.write_text('[C64SC]\n')
+    vice_config = out / 'vice.ini'
+    vice_config.write_text('[C64SC]\n')
     with socket.socket() as reservation:
         reservation.bind(('127.0.0.1', 0))
         port = reservation.getsockname()[1]
-    command = [str(args.vice), '-config', str(config), '-default', '+saveres', '+confirmonexit',
+    command = [str(args.vice), '-config', str(vice_config), '-default', '+saveres', '+confirmonexit',
                '-model', 'ntsc' if model == 'ntsc' else 'c64', '-speed', '100', '+warp',
                '+autostart-warp', '-autostartprgmode', '1', '+sound', '-jamaction', '5',
                '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{port}',
@@ -279,6 +322,7 @@ def run_model(args, model, out):
         startup.wShowWindow = 0
     process = None
     monitor = None
+    print(f'{model}: tier={args.tier}, camera={args.camera}, configuration={config}', flush=True)
     try:
         with (out / 'process.log').open('w') as log:
             process = subprocess.Popen(command, cwd=args.vice.parent, startupinfo=startup,
@@ -305,22 +349,43 @@ def run_model(args, model, out):
             raise RuntimeError('VICE speed/initial-warp/autostart-warp settings are not stock')
         monitor.checkpoint(symbols['scenario_checkpoint'])
         monitor.checkpoint(symbols['benchmark_done'])
+        if config:
+            monitor.checkpoint(symbols['grid_loot_probe_checkpoint'])
         scenario_started = time.monotonic()
         monitor.command(0xaa)
-        for index, name in enumerate(SCENARIOS):
-            pc = monitor.wait_stop()
+        for index, name in enumerate(names):
+            while True:
+                pc = monitor.wait_stop()
+                if config and pc == symbols['grid_loot_probe_checkpoint']:
+                    turn=int.from_bytes(monitor.memory(symbols['g_front_turn'],2),'little')
+                    kind=monitor.memory(symbols['g_item_kind'],1)[0]
+                    quantity=monitor.memory(symbols['g_item_qty'],1)[0]
+                    if kind != 1 or quantity != 7:
+                        raise AssertionError('Persistent ground item disappeared under a creature')
+                    front=monitor.memory(symbols['front'],1)[0]
+                    cx=monitor.memory(symbols['g_front_cx'],1)[0]
+                    cy=monitor.memory(symbols['g_front_cy'],1)[0]
+                    addr=(0x4400 if front==0 else 0x5400)+(24-cy+2)*40+14-cx+4
+                    char=monitor.memory(addr,1)[0]
+                    expected_char=146 if turn==1 else 148
+                    if turn not in (1,2) or char!=expected_char:
+                        raise AssertionError('Ground item did not reappear after creature movement')
+                    report['loot_visibility_probes'].append(dict(turn=turn,covered=turn==1,character=char,kind=kind,quantity=quantity))
+                    monitor.command(0xaa)
+                    continue
+                break
             scenario_wall = time.monotonic() - scenario_started
             if pc != symbols['scenario_checkpoint']:
                 raise RuntimeError(f'Unexpected stop at ${pc:04x}; expected scenario checkpoint')
             data = monitor.memory(0x3c00, 288)
-            if data[:5] != b'D64B\x01' or data[13] != index or data[5] != int(model == 'pal'):
+            if data[:5] != b'D64B\x01' or data[13] != index or data[5] != int(model == 'pal') or data[14] != int(config is not None):
                 raise RuntimeError('Invalid or out-of-sequence benchmark result')
             raw = data[32 + index * 32:64 + index * 32]
             measured, misses, late, worst, checksum = struct.unpack_from('<5H', raw)
             elapsed, completed = struct.unpack_from('<HH', raw, 11)
             step, hud, collisions = struct.unpack_from('<HHH', raw, 18)
             min_interval, max_interval, rendered = struct.unpack_from('<HHH', raw, 24)
-            expected_x, expected_y, expected_sum = expected_state(index, args.warmup, args.frames)
+            expected_x, expected_y, expected_sum = expected_state(index, args.warmup, args.frames, config is not None, args.camera, args.step_period)
             errors = []
             if measured != args.frames or completed != args.frames or elapsed != args.frames:
                 errors.append(f'frame count mismatch: measured/completed/elapsed={measured}/{completed}/{elapsed}')
@@ -333,7 +398,7 @@ def run_model(args, model, out):
             stock_seconds = (args.frames + args.warmup) * PERIOD[model] / (985248 if model == 'pal' else 1022727)
             if scenario_wall < stock_seconds * .95 - .1:
                 errors.append('scenario completed faster than stock speed; possible warp')
-            budget = worst + TAIL_ALLOWANCE
+            budget = worst + tail_allowance
             if budget > PERIOD[model] * .9:
                 errors.append('less than 10% frame reserve')
             if (raw[15], raw[16], checksum) != (expected_x, expected_y, expected_sum):
@@ -342,7 +407,7 @@ def run_model(args, model, out):
             if step != args.frames + args.warmup or rendered != step or hud != expected_hud or raw[10] > 8:
                 errors.append('engine progress or HUD service latency mismatch')
             # Map service runs every eighth update, so its marker can lag seven frames.
-            view_hash = verify_view(monitor, (expected_x, expected_y), index, step, symbols)
+            view_hash = verify_view(monitor, (expected_x, expected_y), index, step, symbols, config, args.camera)
             actor_hash = hashlib.sha256(monitor.memory(symbols['actor_x'], 32)).hexdigest()
             display = monitor.screenshot(out / f'{index}-{name}.png')
             split_check = verify_split_pixels(monitor, symbols)
@@ -354,6 +419,13 @@ def run_model(args, model, out):
             item['video_frame_interval_cycles'] = [min_interval, max_interval]
             item['wall_seconds'] = round(scenario_wall, 3)
             item['split_pixel_check'] = split_check
+            if config:
+                item['characters'] = monitor.grid_result
+            if args.profile_stages:
+                times=struct.unpack('<5H',monitor.memory(symbols['g_stamps'],10))
+                item['stage_cycles']=dict(zip(('movement','effects','board-service','hud'),
+                                              ((times[i]-times[i+1])&65535 for i in range(4))))
+                print(item['stage_cycles'],flush=True)
             report['scenarios'].append(item)
             print(f'{model} {name}: {"PASS" if not errors else "FAIL"} | worst {worst} cycles | '
                   f'reserve {item["reserve_percent"]}% | misses {misses}, late splits {late}', flush=True)
@@ -363,16 +435,23 @@ def run_model(args, model, out):
         if monitor.wait_stop() != symbols['benchmark_done'] or monitor.memory(0x3c0c, 1) != b'\x02':
             raise RuntimeError('Missing final completion marker')
         report['pass'] = all(x['pass'] for x in report['scenarios'])
+        if config and [p['covered'] for p in report['loot_visibility_probes']] != [True,False]:
+            raise AssertionError('Missing covered/restored treasure publication checks')
         baseline_path = args.baseline
-        if not baseline_path and not args.no_baseline and args.frames == 600 and args.warmup == 120:
-            candidate = ROOT / 'tests' / 'baselines' / f'blockout-{model}-quick.json'
+        if not baseline_path and not args.no_baseline and not args.profile_stages and args.frames == 600 and args.warmup == 120:
+            prefix = f'characters-c{args.creatures}-e{args.effects}-i{args.items}-s{args.step_period}-{args.camera}' if config else 'blockout'
+            candidate = ROOT / 'tests' / 'baselines' / f'{prefix}-{model}-quick.json'
             if candidate.exists():
                 baseline_path = candidate
         if baseline_path:
             baseline = json.loads(baseline_path.read_text())
+            if baseline.get('tier', 'base') != args.tier or baseline.get('camera', 'scroll') != args.camera or baseline.get('configuration') != config:
+                raise ValueError('Baseline workload configuration differs from this run')
+            if baseline.get('profile_stages',False)!=args.profile_stages:
+                raise ValueError('Baseline timing instrumentation differs from this run')
             if (baseline['model'], baseline['frames'], baseline['warmup'], baseline['scenario_version']) != (model, args.frames, args.warmup, 1):
                 raise ValueError('Baseline configuration differs from this run')
-            if not baseline['pass'] or [x['name'] for x in baseline['scenarios']] != list(SCENARIOS):
+            if not baseline['pass'] or [x['name'] for x in baseline['scenarios']] != list(names):
                 raise ValueError('Baseline is incomplete or not passing')
             report['baseline_cycle_changes'] = {
                 current['name']: current['worst_work_cycles'] - previous['worst_work_cycles']
@@ -385,6 +464,10 @@ def run_model(args, model, out):
                     report['pass'] = False
                 if current['actor_sha256'] != previous.get('actor_sha256', current['actor_sha256']):
                     current['errors'].append('actor state differs from accepted baseline')
+                    current['pass'] = False
+                    report['pass'] = False
+                if config and current['characters']['state_sha256'] != previous['characters']['state_sha256']:
+                    current['errors'].append('character/item/effect state differs from baseline')
                     current['pass'] = False
                     report['pass'] = False
             print(f'{model} baseline cycle deltas: {report["baseline_cycle_changes"]}', flush=True)
@@ -415,6 +498,15 @@ def main():
     parser.add_argument('--acme', type=Path, default=Path(shutil.which('acme') or 'G:/Apps/acme0.97win/acme/acme.exe'))
     parser.add_argument('--vice', type=Path, default=Path('G:/Apps/GTK3VICE-3.8-win64/bin/x64sc.exe'))
     parser.add_argument('--model', choices=('ntsc', 'pal', 'both'), default='ntsc')
+    parser.add_argument('--tier', choices=('base','characters'), default='base')
+    parser.add_argument('--camera', choices=('fixed','grid','scroll'))
+    parser.add_argument('--creatures', type=int, default=8)
+    parser.add_argument('--effects', type=int, default=16)
+    parser.add_argument('--items', type=int, default=16)
+    parser.add_argument('--step-period', type=int, choices=(8,16,32), default=8)
+    parser.add_argument('--erase-loot', action='store_true', help='negative control: creatures delete covered treasure')
+    parser.add_argument('--starve-effects', action='store_true', help='negative control: never rotate effect sprite slots')
+    parser.add_argument('--profile-stages', action='store_true')
     parser.add_argument('--full', action='store_true', help='18,000 measured + 300 warmup frames per scenario')
     parser.add_argument('--frames', type=int)
     parser.add_argument('--warmup', type=int)
@@ -428,8 +520,23 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    args.camera = args.camera or ('grid' if args.tier == 'characters' else 'scroll')
+    if not (1 <= args.creatures <= 31 and 1 <= args.effects <= 32 and 4 <= args.items <= 32):
+        parser.error('Supported limits: 1..31 creatures, 1..32 effects, 4..32 item entries')
+    if args.tier == 'base' and (args.camera != 'scroll' or args.erase_loot or args.starve_effects or args.profile_stages or (args.creatures,args.effects,args.items,args.step_period)!=(8,16,16,8)):
+        parser.error('Grid configuration and controls require --tier characters')
+    if args.tier == 'characters' and args.camera == 'scroll':
+        parser.error('Characters support --camera fixed or grid (8-pixel steps)')
+    if args.tier == 'characters' and args.step_period < 8:
+        parser.error('Board preparation needs a step period of at least 8 frames')
+    if args.starve_effects and args.effects <= 8:
+        parser.error('Starvation control needs more than eight effects')
     args.frames = args.frames if args.frames is not None else (18000 if args.full else 600)
     args.warmup = args.warmup if args.warmup is not None else (300 if args.full else 120)
+    if args.tier == 'characters':
+        minimum=2*args.step_period+3+(args.items+15)//16+(args.creatures+16)//16
+        if args.frames+args.warmup < minimum:
+            parser.error(f'Character suite needs at least {minimum} total frames to check treasure cover/reveal')
     if not 1 <= args.frames <= 60000 or not 1 <= args.warmup <= 1000 or args.frames + args.warmup > 65535:
         parser.error('Frames must be 1..60000 and warmup 1..1000, totaling at most 65535')
     if args.baseline and args.model == 'both':

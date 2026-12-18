@@ -24,6 +24,8 @@ def main():
         ('long-stall', ['--long-stall', '--frames', '4', '--warmup', '4']),
         ('watchdog', ['--watchdog-seconds', '1']),
         ('scroll-seam', ['--scroll-seam', '--frames', '25', '--warmup', '8']),
+        ('erased-ground-item', ['--tier', 'characters', '--erase-loot', '--frames', '25', '--warmup', '8']),
+        ('starved-effects', ['--tier', 'characters', '--starve-effects', '--frames', '25', '--warmup', '8']),
         ('baseline-mismatch', ['--frames', '8', '--warmup', '8', '--baseline', str(bad_baseline)]),
     )
     summary = []
@@ -48,6 +50,10 @@ def main():
                 passed = passed and 'watchdog' in report.get('error', '').lower() and len(report['scenarios']) < 8
             elif name == 'scroll-seam':
                 passed = passed and 'possible scroll seam' in report.get('error', '')
+            elif name == 'erased-ground-item':
+                passed = passed and ('ground item' in report.get('error', '').lower() or 'g_item_kind' in report.get('error', ''))
+            elif name == 'starved-effects':
+                passed = passed and ('g_fx_age' in report.get('error', '') or 'g_fx_seen' in report.get('error', ''))
             else:
                 passed = passed and 'Baseline configuration differs' in report.get('error', '')
         except (OSError, ValueError, KeyError):

@@ -4,6 +4,15 @@
 !ifndef FORCE_OVERLOAD { FORCE_OVERLOAD = 0 }
 !ifndef PAL { PAL = 0 }
 !ifndef FORCE_SEAM { FORCE_SEAM = 0 }
+!ifndef GRID { GRID = 0 }
+!ifndef GRID_CAMERA { GRID_CAMERA = 1 }
+!ifndef CREATURE_COUNT { CREATURE_COUNT = 8 }
+!ifndef EFFECT_COUNT { EFFECT_COUNT = 16 }
+!ifndef ITEM_COUNT { ITEM_COUNT = 16 }
+!ifndef STEP_PERIOD { STEP_PERIOD = 8 }
+!ifndef ERASE_LOOT { ERASE_LOOT = 0 }
+!ifndef STARVE_FX { STARVE_FX = 0 }
+!ifndef GRID_PROFILE { GRID_PROFILE = 0 }
 BENCHMARK = 1
 * = $0801
 !byte $0c,$08,$0a,$00,$9e,$32,$30,$36,$31,$00,$00,$00
@@ -71,7 +80,9 @@ overload_inner:
     bne overload_outer
 }
     jsr timer_finish
+!if GRID = 0 {
     sei
+}
     lda measuring
     beq warming
     inc completed
@@ -101,6 +112,7 @@ cycle_recorded:
     lda measured
     cmp #<MEASURE_FRAMES
     bne finish_work
+!if GRID { sei }
     lda #0
     sta running
     jsr save_result
@@ -131,8 +143,10 @@ warming:
     lda #1
     sta measuring
 finish_work:
+!if GRID = 0 {
     lda #1
     sta ready
+}
     lda #0
     sta pending
     cli
@@ -226,6 +240,12 @@ elapsed_high: !byte 0
 
 ; Machine-readable ABI v1: 32-byte header, eight 32-byte records.
 !if * > $3c00 { !error "Code overlaps benchmark ABI" }
+!if GRID {
+    !if * > $3800 { !error "Code overlaps character-tier state" }
+    * = $3800
+    !source "src/engine/grid-data.asm"
+    !if * > $3c00 { !error "Character state overlaps benchmark ABI" }
+}
 * = $3c00
 stats:
 !text "D64B"
@@ -233,7 +253,8 @@ stats:
 !word MEASURE_FRAMES, WARMUP_FRAMES
 test_status: !byte 0
 scenario: !byte 0
-!fill 18,0
+!byte GRID
+!fill 17,0
 results:
 !fill 8*32,0
 

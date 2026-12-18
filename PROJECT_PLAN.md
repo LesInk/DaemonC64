@@ -11,6 +11,8 @@ Use this document to capture project intent, current focus, and outstanding work
 - Current artifacts: `src/main.c`, `src/main.asm`, auto-generated Ninja build under `build/`
 
 ## Active Goals
+Current experiment: `experiment/character-creatures`. The hybrid crowd renderer is saved independently on `experiment/hybrid-crowd` (`71b9211`). See [character-creature design and tests](docs/character-creatures.md).
+
 1. Continue development in `src/main.asm` using the existing ACME build.
 2. Stabilize screen rendering, sprite movement, and joystick input.
 3. Keep the build and launch workflow reliable with VICE 3.8 and document verified behavior.
@@ -18,6 +20,10 @@ Use this document to capture project intent, current focus, and outstanding work
 5. Develop room-to-room play first and test smooth scrolling early against a representative frame budget. See [display and performance design](docs/display-and-performance.md).
 
 ## Immediate Next Actions
+- [x] Preserve the hybrid experiment on its own branch before trying an alternate renderer.
+- [x] Prototype character-grid player/creatures, persistent layered ground items, and fair frame-cycled sprite effects.
+- [x] Validate the default character tier on NTSC/PAL, including grid-step camera movement, treasure cover/reveal, pickup/drop quantities, and effect fairness.
+- [ ] Evaluate interactive input feel and the five-frame board-presentation delay before choosing final movement cadence.
 - [x] Implement the separate [block-out stress-test PRG and runner](docs/running-stress-tests.md), with deterministic workloads and deadline/state checks.
 - [x] Save validated quick NTSC/PAL baselines with zero missed frames and at least 10% reserve; verify five deliberate-failure controls.
 - [ ] Run the long acceptance profile and add production features to the suite as they replace placeholders.
@@ -56,6 +62,7 @@ Use this document to capture project intent, current focus, and outstanding work
 | 2026-04-04 | Static review found incomplete VIC page flipping in `src/main.asm`, stale CC65/editor config, and a dormant bounds bug in `src/main.c`. |
 | 2026-12-18 | Verified ACME build and VICE 3.8 startup, added controls documentation, and chose to continue assembly development before C. |
 | 2026-12-18 | Built a separate assembly block-out benchmark and automated runner. Quick suites passed NTSC/PAL with zero missed frames; minimum reserves were 12.77% / 24.35%. Saved initial baselines and verified overload, timer saturation, watchdog, scroll-seam, and baseline-mismatch rejection. Long acceptance remains pending. |
+| 2026-12-18 | Saved hybrid crowd work as `71b9211` on `experiment/hybrid-crowd`; forked `experiment/character-creatures` from the shared baseline. Character actors, persistent loot, grid-step camera, and sixteen frame-cycled effects passed quick suites with zero misses/late splits and minimum reserves 14.13% NTSC / 25.32% PAL. Twenty-four effects held cadence but failed the NTSC 10% reserve guard. |
 
 ## Session Close Notes (2026-03-09)
 - Current playable path remains ACME + `src/main.asm` as defined in `project-config.json`.

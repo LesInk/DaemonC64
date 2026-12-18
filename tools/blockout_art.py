@@ -62,6 +62,25 @@ def generate(out: Path):
     glyphs = bytes(patterns[(pair // 2 if row + phase < 8 else pair % 2) * 8 + (row + phase) % 8]
                    for phase in range(8) for pair in range(4) for row in range(8))
     (out / 'glyphs.bin').write_bytes(glyphs)
+    # @ player, three creature shapes, then gold/key/potion/weapon.
+    chars = ((0x3c,0x42,0x5a,0x5a,0x5e,0x40,0x3c,0),
+             (0x42,0x66,0x5a,0x42,0x42,0x42,0,0),
+             (0x3c,0x66,0xff,0xdb,0xff,0x24,0x42,0),
+             (0x18,0x3c,0x7e,0xdb,0x7e,0x24,0x42,0),
+             (0,0x18,0x3c,0x7e,0x3c,0x18,0,0),
+             (0,0x60,0x90,0x68,0x14,0x0a,0x04,0),
+             (0x18,0x18,0x3c,0x24,0x7e,0x7e,0x3c,0),
+             (0x04,0x0c,0x18,0x30,0x68,0x44,0x80,0))
+    (out / 'grid-chars.bin').write_bytes(bytes(v for char in chars for v in char))
+    effects = bytearray()
+    for dx,dy in ((1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1)):
+        points={(12+dx*t,10+dy*t) for t in range(-5,6)}
+        points.update(((12,8),(12,12),(10,10),(14,10)))
+        for y in range(21):
+            bits=sum(1 << (23-x) for x in range(24) if (x,y) in points)
+            effects.extend(bits.to_bytes(3,'big'))
+        effects.append(0)
+    (out / 'effects.bin').write_bytes(effects)
 
 
 if __name__ == '__main__':

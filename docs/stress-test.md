@@ -2,6 +2,8 @@
 
 Status: the separate block-out PRG and automated runner are implemented. See [running the stress tests](running-stress-tests.md) for commands and scope. The suite exercises the initial display workload; future production features and the long acceptance profile require their own results before making a broader frame-rate commitment.
 
+The current branch also contains the [character-creature track](character-creatures.md): native video/effect updates, eight-pixel actor steps, persistent ground items under creatures, and fair frame-cycled effects. It has separate configuration-specific baselines. The earlier hybrid crowd approach is archived on `experiment/hybrid-crowd` at `71b9211`.
+
 ## Purpose
 
 Keep a deterministic stress scene that can be rerun after changes to rendering, gameplay, UI, assets, or audio. It must use the same engine routines as the playable build, with scripted inputs replacing human input. A separate simplified renderer would not protect the game from regressions.

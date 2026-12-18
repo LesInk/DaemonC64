@@ -2,6 +2,8 @@
 
 The benchmark is a separate ACME assembly PRG. It implements the proposed screen using programmer art, without changing the legacy `src/main.asm` target. Its reusable renderer lives in `src/engine/blockout.asm`; future gameplay should call those same routines if its performance is to be covered by this test. This does not certify the legacy prototype or future game features automatically.
 
+On `experiment/character-creatures`, use `--tier characters` for the [character movement and persistent-loot experiment](character-creatures.md). Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.
+
 ## Requirements and commands
 
 Use Python 3 (standard library only), ACME 0.97, and GTK3 VICE 3.8 C64SC. The runner has defaults for this workstation's installed assembler/emulator; pass `--acme PATH --vice PATH` elsewhere. Run from the project root. VICE needs a desktop-capable process outside the restricted sandbox on this workstation.
@@ -86,7 +88,7 @@ Automate all failure-control checks with:
 python tools/check_stress_harness.py
 ```
 
-This command expects the child benchmarks to fail and returns **0** only when overload, long-stall timer saturation, watchdog timeout, a deliberately reintroduced scroll seam, and an incompatible baseline are all correctly rejected. Its summary and individual failing reports are saved under `build/stress/`.
+This command expects the child benchmarks to fail and returns **0** only when overload, long-stall timer saturation, watchdog timeout, a deliberately reintroduced scroll seam, deleted ground treasure, starved sprite effects, and an incompatible baseline are all correctly rejected. Its summary and individual failing reports are saved under `build/stress/`.
 
 ## Remaining coverage
 

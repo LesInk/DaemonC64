@@ -16,3 +16,15 @@ These baselines cover the current two-pattern terrain renderer, map, eight-sprit
 Run `python tools/stress.py --model both` to compare against these files automatically. Cost changes are reported; insufficient headroom, missed deadlines, and unexpected deterministic state changes fail. Small cycle differences can arise from interrupt/instruction alignment.
 
 Update baselines only after reviewing the intended change, reports, and screenshots. Do not overwrite them automatically on regression. See [runner instructions](../../docs/running-stress-tests.md).
+
+## Character-creature track
+
+The `characters-c8-e16-i16-s8-grid-*` quick baselines cover one character player, eight character creatures, sixteen ground-item records, sixteen frame-cycled sprite effects, an eight-frame actor cadence, and an eight-pixel-step camera. Both models passed eight scenarios and 4,800 measured active frames with zero missed frames or late split entries. Worst work was 13,400 cycles, with minimum reserves of 14.13% NTSC and 25.32% PAL including a 1,280-cycle allowance.
+
+Two publication probes verified the same gold item before and after a creature uncovered it: the ground payload stayed kind 1, quantity 7, and the displayed character changed from creature to gold. The pickup/drop fixture verified all four inventory categories. Effect scheduling checked every logical effect's updates and appearances, with at most two frames between appearances for sixteen effects.
+
+Run `python tools/stress.py --tier characters --model both` to compare these baselines. Complete boards are prepared and published through a five-frame pipeline; actor poses step every eight frames. The video/effect loop is native 60/50 Hz, and sprite effects intentionally flash when more than eight are active.
+
+The hybrid crowd approach is saved separately on `experiment/hybrid-crowd` at `71b9211`. Its files are not part of this branch. The original default benchmark still reproduces its accepted binary hashes.
+
+All seven harness controls passed, including deleted treasure and starved effects. Twenty-four effects held frame cadence but failed the NTSC 10% reserve gate (8.66% minimum), so that larger configuration has no cross-standard baseline here. The long acceptance profile remains pending. See [character-creature details](../../docs/character-creatures.md).

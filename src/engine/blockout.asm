@@ -6,6 +6,16 @@ srcptr = $f7
 dstptr = $f9
 map_a = $fb
 map_b = $fd
+!macro grid_stamp .offset {
+.again:
+    lda $dd05
+    sta g_stamps+.offset+1
+    lda $dd04
+    sta g_stamps+.offset
+    lda $dd05
+    cmp g_stamps+.offset+1
+    bne .again
+}
 
 engine_init:
     sei
@@ -113,6 +123,7 @@ top_labels:
     sta $5428,x
     dex
     bpl top_labels
+!if GRID { jsr grid_init }
     ldx #0
 backup_hud:
 !for page,0,6 {
@@ -206,6 +217,7 @@ reset_actors:
     sta ui_age,x
     dex
     bpl reset_actors
+!if GRID { jsr grid_reset }
     lda #40
     sta $d012
     sta irq_lines
@@ -219,6 +231,50 @@ reset_actors:
 ; Deterministic inputs belong to the harness, not to the engine.
 !if BENCHMARK {
 engine_script:
+!if GRID {
+!if GRID_CAMERA {
+    lda scenario
+    cmp #6
+    bcc grid_camera_done
+    lda step_count
+    and #(STEP_PERIOD-1)
+    bne grid_camera_done
+    lda step_count
+    and #64
+    bne grid_camera_left
+    lda camera_x
+    clc
+    adc #8
+    sta camera_x
+    jmp grid_camera_y
+grid_camera_left:
+    lda camera_x
+    sec
+    sbc #8
+    sta camera_x
+grid_camera_y:
+    lda scenario
+    cmp #7
+    bne grid_camera_done
+    lda step_count
+    asl
+    eor step_count
+    and #128
+    bne grid_camera_up
+    lda camera_y
+    clc
+    adc #8
+    sta camera_y
+    rts
+grid_camera_up:
+    lda camera_y
+    sec
+    sbc #8
+    sta camera_y
+grid_camera_done:
+}
+    rts
+}
     lda #1
     sta camera_speed
     lda scenario
@@ -322,12 +378,27 @@ engine_step:
     lda camera_y
     and #7
     sta glyph_phase
+!if GRID {
+    lda #0
+    sta fine_back
+    sta glyph_phase
+!if GRID_PROFILE { +grid_stamp 0 }
+    jsr grid_move
+!if GRID_PROFILE { +grid_stamp 2 }
+    jsr grid_effects
+!if GRID_PROFILE { +grid_stamp 4 }
+    jsr grid_loot_tick
+    jsr grid_service
+!if GRID_PROFILE { +grid_stamp 6 }
+} else {
     jsr actors_step
     jsr render_view
     jsr render_glyphs
+}
     jsr hud_step
     jsr skill_step
     jsr top_step
+!if GRID_PROFILE { +grid_stamp 8 }
     ; A tiny SID tone models a real register update, not a future music driver.
     lda step_count
     sta $d400
@@ -748,6 +819,16 @@ irq_middle:
     sta front
     lda fine_back
     sta fine_front
+!if GRID {
+    lda g_build_turn
+    sta g_front_turn
+    lda g_build_turn+1
+    sta g_front_turn+1
+    lda g_build_cx
+    sta g_front_cx
+    lda g_build_cy
+    sta g_front_cy
+}
     lda #0
     sta ready
 no_swap:
@@ -774,8 +855,17 @@ wait_playfield:
     ora #8
     sta $d016
 !if BENCHMARK { jsr tick_clock }
+!if GRID { jsr grid_publication }
+!if GRID {
+    lda grid_fx_enable
+} else {
     lda #$ff
+}
     sta $d015
+!if GRID {
+    lda grid_fx_msb
+    sta $d010
+}
     ldx #7
 write_sprites:
     txa
@@ -785,6 +875,11 @@ write_sprites:
     sta $d000,y
     lda actor_y,x
     sta $d001,y
+!if GRID {
+    lda grid_fx_pointer,x
+    sta $47f8,x
+    sta $57f8,x
+}
     dex
     bpl write_sprites
     lda running

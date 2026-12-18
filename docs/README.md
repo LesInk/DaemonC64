@@ -4,3 +4,4 @@
 - [Display and performance design](display-and-performance.md): screen layout, HUD, frame-rate priorities, scrolling milestones, and open decisions.
 - [Repeatable stress test](stress-test.md): workloads, acceptance policy, and implementation progress.
 - [Running stress tests](running-stress-tests.md): build/run commands, automated checks, artifacts, and current coverage limits.
+- [Character-creature experiment](character-creatures.md): 8-pixel actor steps, persistent ground items, frame-cycled sprite effects, and branch comparison.
