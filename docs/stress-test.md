@@ -42,6 +42,8 @@ Use a camera-speed matrix of one and two pixels per frame as initial test cases.
 
 The suite grows with the game. Until scrolling, combat, or audio exists, its scenario is UNIMPLEMENTED, not PASS. Existing-only results are useful baselines but do not certify the complete design.
 
+The [crowd tier](crowd-stress-tests.md) now extends the envelope to one player, eight creatures, and sixteen independent point projectiles. Its fixed-room quick suites pass; scrolling at that population still fails. Keep its baselines and camera modes separate from the original eight-object scrolling tier.
+
 ## Timing instrumentation
 
 - Count elapsed video frames independently from completed movement/render frames. A single late-frame flag is insufficient if multiple frames are missed. Use counters large enough for the full run and handle wrap explicitly.

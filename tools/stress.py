@@ -14,10 +14,15 @@ import time
 import zlib
 
 from blockout_art import generate
+from crowd_reference import verify as verify_crowd
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = ('stationary', 'rooms', 'horizontal', 'vertical', 'diagonal',
              'combat', 'combined', 'sustained-ui')
+CROWD_SCENARIOS = ('spread', 'same-band-rooms', 'converging-horizontal', 'crossfire-vertical',
+                   'radial-diagonal', 'reversals', 'crowded-scroll', 'hit-storm-scroll')
+CROWD_FIXED_SCENARIOS = ('spread', 'same-band', 'converging', 'crossfire', 'radial-bursts',
+                         'reversals', 'crowded-room', 'hit-storm')
 PERIOD = {'ntsc': 65 * 263, 'pal': 63 * 312}
 TAIL_ALLOWANCE = 1024  # Conservative reserve for initiating IRQ, timer reads, and bookkeeping.
 
@@ -117,13 +122,13 @@ class Monitor:
         return {'width': width, 'height': height, 'inner': [xo, yo, iw, ih]}
 
 
-def expected_state(scenario, warmup, frames):
+def expected_state(scenario, warmup, frames, fixed=False):
     x, y, checksum = 64, 128, 0
     speed = 2 if scenario >= 6 else 1
     for step in range(warmup + frames):
-        if scenario in (2, 4, 6, 7):
+        if not fixed and scenario in (2, 4, 6, 7):
             x = (x + (-speed if step & 64 else speed)) & 255
-        if scenario in (3, 4, 6, 7):
+        if not fixed and scenario in (3, 4, 6, 7):
             up = bool(((step << 1) ^ step) & 128)
             y = (y + (-speed if up else speed)) & 255
         if step >= warmup:
@@ -135,10 +140,10 @@ def world_tile(x, y):
     return int(((x & 7) == 0 and (y & 7) not in (4, 5)) or ((y & 7) == 0 and (x & 7) not in (4, 5)))
 
 
-def verify_view(monitor, state, scenario, steps, symbols):
+def verify_view(monitor, state, scenario, steps, symbols, crowd=False, fixed=False):
     x, y = state
-    origin_x = (((steps - 1) >> 8) & 3) * 16 if scenario == 1 else 0
-    origin_y = (((steps - 1) >> 10) & 3) * 16 if scenario == 1 else 0
+    origin_x = (((steps - 1) >> 8) & 3) * 16 if scenario == 1 and not fixed else 0
+    origin_y = (((steps - 1) >> 10) & 3) * 16 if scenario == 1 and not fixed else 0
     front = monitor.memory(0x3c20 + scenario * 32 + 17, 1)[0]
     base = 0x5400 if front == 0 else 0x4400  # Last completed back buffer.
     screen = monitor.memory(base, 1024)
@@ -152,12 +157,16 @@ def verify_view(monitor, state, scenario, steps, symbols):
             b = world_tile(wx // 2, ((wy + 1) & 127) // 2)
             expected.append(128 + a * 2 + b)
             actual.append(screen[(row + 2) * 40 + col + 4])
-    if actual != expected:
-        raise AssertionError(f'{SCENARIOS[scenario]}: viewport differs from world map')
     patterns = (0, 0, 16, 0, 0, 0, 0, 0, 255, 129, 129, 129, 255, 24, 24, 24)
+    if crowd:
+        patterns = (0,) * 8 + patterns[8:]
     glyphs = bytes(patterns[(pair // 2 if row + y % 8 < 8 else pair % 2) * 8 + (row + y % 8) % 8]
                    for pair in range(4) for row in range(8))
     font = 0x5c00 if front == 0 else 0x4c00
+    if crowd:
+        monitor.crowd_result = verify_crowd(monitor, symbols, scenario, steps, expected, glyphs, 7 - x % 8, font, fixed)
+    if actual != expected:
+        raise AssertionError(f'{SCENARIOS[scenario]}: viewport differs from world map')
     if monitor.memory(font, 32) != glyphs:
         raise AssertionError('Vertical scrolling glyphs differ from expected phase')
     for guard in (0x3f00, 0x7800):
@@ -174,9 +183,9 @@ def verify_view(monitor, state, scenario, steps, symbols):
     marker = int.from_bytes(monitor.memory(symbols['map_previous'], 2), 'little')
     if steps >= 8:
         service_step = steps // 8 * 8
-        mx, my, _ = expected_state(scenario, 0, service_step)
-        ox = (((service_step - 1) >> 8) & 3) * 16 if scenario == 1 else 0
-        oy = (((service_step - 1) >> 10) & 3) * 16 if scenario == 1 else 0
+        mx, my, _ = expected_state(scenario, 0, service_step, fixed)
+        ox = (((service_step - 1) >> 8) & 3) * 16 if scenario == 1 and not fixed else 0
+        oy = (((service_step - 1) >> 10) & 3) * 16 if scenario == 1 and not fixed else 0
         map_x, map_y = (mx // 8 + ox + 16) // 4, (my // 8 + oy + 9) // 4 + 4
         expected_marker = 0x7900 + map_y // 8 * 320 + 272 + (map_x // 8) * 8 + map_y % 8
         if marker != expected_marker:
@@ -234,6 +243,10 @@ def build(args, model, out):
                f'-DMEASURE_FRAMES={args.frames}', f'-DWARMUP_FRAMES={args.warmup}',
                f'-DFORCE_OVERLOAD={2 if args.long_stall else int(args.overload)}', f'-DPAL={int(model == "pal")}',
                f'-DFORCE_SEAM={int(args.scroll_seam)}',
+               f'-DCROWD={int(args.tier == "crowd")}',
+               f'-DCROWD_PROFILE={int(args.profile_stages)}',
+               f'-DFIXED_CAMERA={int(args.camera == "fixed")}',
+               f'-DFREEZE_SHOT={int(args.freeze_shot)}',
                '-l', str(out / 'stress.labels'), '-r', str(out / 'stress.report'),
                '-o', str(out / 'stress.prg'), 'src/stress.asm']
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
@@ -248,7 +261,12 @@ def run_model(args, model, out):
     out.mkdir(parents=True, exist_ok=True)
     symbols = build(args, model, out)
     profile = 'full' if (args.frames, args.warmup) == (18000, 300) else 'quick' if (args.frames, args.warmup) == (600, 120) else 'custom'
-    report = {'schema': 1, 'scenario_version': 1, 'model': model, 'profile': profile,
+    names = CROWD_SCENARIOS if args.tier == 'crowd' else SCENARIOS
+    if args.tier == 'crowd' and args.camera == 'fixed':
+        names = CROWD_FIXED_SCENARIOS
+    report = {'schema': 1, 'scenario_version': 1, 'tier': args.tier, 'model': model, 'profile': profile,
+              'camera': args.camera,
+              'profile_stages': args.profile_stages, 'frozen_projectile': args.freeze_shot,
               'frames': args.frames, 'warmup': args.warmup, 'forced_overload': args.overload or args.long_stall,
               'long_stall': args.long_stall,
               'forced_scroll_seam': args.scroll_seam,
@@ -256,6 +274,8 @@ def run_model(args, model, out):
               'prg_sha256': hashlib.sha256((out / 'stress.prg').read_bytes()).hexdigest(),
               'scope': 'block-out renderer, collision probes, eight sprites, incremental HUD, tiny SID tone; not full game AI/music',
               'scenarios': [], 'pass': False}
+    if args.tier == 'crowd':
+        report['scope'] = 'one player, eight creatures (seven hardware/one software), sixteen independent software projectiles; simplified collision/AI'
     report['commit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     report['dirty'] = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT))
     report['acme'] = subprocess.check_output([str(args.acme), '--version'], text=True).strip()
@@ -279,6 +299,7 @@ def run_model(args, model, out):
         startup.wShowWindow = 0
     process = None
     monitor = None
+    print(f'{model}: tier={args.tier}, camera={args.camera}, {args.frames} measured frames per scenario', flush=True)
     try:
         with (out / 'process.log').open('w') as log:
             process = subprocess.Popen(command, cwd=args.vice.parent, startupinfo=startup,
@@ -307,20 +328,20 @@ def run_model(args, model, out):
         monitor.checkpoint(symbols['benchmark_done'])
         scenario_started = time.monotonic()
         monitor.command(0xaa)
-        for index, name in enumerate(SCENARIOS):
+        for index, name in enumerate(names):
             pc = monitor.wait_stop()
             scenario_wall = time.monotonic() - scenario_started
             if pc != symbols['scenario_checkpoint']:
                 raise RuntimeError(f'Unexpected stop at ${pc:04x}; expected scenario checkpoint')
             data = monitor.memory(0x3c00, 288)
-            if data[:5] != b'D64B\x01' or data[13] != index or data[5] != int(model == 'pal'):
+            if data[:5] != b'D64B\x01' or data[13] != index or data[5] != int(model == 'pal') or data[14] != int(args.tier == 'crowd'):
                 raise RuntimeError('Invalid or out-of-sequence benchmark result')
             raw = data[32 + index * 32:64 + index * 32]
             measured, misses, late, worst, checksum = struct.unpack_from('<5H', raw)
             elapsed, completed = struct.unpack_from('<HH', raw, 11)
             step, hud, collisions = struct.unpack_from('<HHH', raw, 18)
             min_interval, max_interval, rendered = struct.unpack_from('<HHH', raw, 24)
-            expected_x, expected_y, expected_sum = expected_state(index, args.warmup, args.frames)
+            expected_x, expected_y, expected_sum = expected_state(index, args.warmup, args.frames, args.camera == 'fixed')
             errors = []
             if measured != args.frames or completed != args.frames or elapsed != args.frames:
                 errors.append(f'frame count mismatch: measured/completed/elapsed={measured}/{completed}/{elapsed}')
@@ -342,7 +363,7 @@ def run_model(args, model, out):
             if step != args.frames + args.warmup or rendered != step or hud != expected_hud or raw[10] > 8:
                 errors.append('engine progress or HUD service latency mismatch')
             # Map service runs every eighth update, so its marker can lag seven frames.
-            view_hash = verify_view(monitor, (expected_x, expected_y), index, step, symbols)
+            view_hash = verify_view(monitor, (expected_x, expected_y), index, step, symbols, args.tier == 'crowd', args.camera == 'fixed')
             actor_hash = hashlib.sha256(monitor.memory(symbols['actor_x'], 32)).hexdigest()
             display = monitor.screenshot(out / f'{index}-{name}.png')
             split_check = verify_split_pixels(monitor, symbols)
@@ -354,6 +375,15 @@ def run_model(args, model, out):
             item['video_frame_interval_cycles'] = [min_interval, max_interval]
             item['wall_seconds'] = round(scenario_wall, 3)
             item['split_pixel_check'] = split_check
+            if args.tier == 'crowd':
+                item['crowd'] = monitor.crowd_result
+            if args.profile_stages:
+                stamps = struct.unpack('<7H', monitor.memory(symbols['prof_stamps'], 14))
+                item['stage_cycles'] = dict(zip(('movement', 'background', 'terrain-glyphs', 'software-objects', 'hud'),
+                                                ((stamps[i] - stamps[i + 1]) & 65535 for i in range(5))))
+                item['stage_cycles']['software-creature'] = (stamps[3] - stamps[6]) & 65535
+                item['stage_cycles']['projectiles'] = (stamps[6] - stamps[4]) & 65535
+                print(item['stage_cycles'], flush=True)
             report['scenarios'].append(item)
             print(f'{model} {name}: {"PASS" if not errors else "FAIL"} | worst {worst} cycles | '
                   f'reserve {item["reserve_percent"]}% | misses {misses}, late splits {late}', flush=True)
@@ -364,15 +394,22 @@ def run_model(args, model, out):
             raise RuntimeError('Missing final completion marker')
         report['pass'] = all(x['pass'] for x in report['scenarios'])
         baseline_path = args.baseline
-        if not baseline_path and not args.no_baseline and args.frames == 600 and args.warmup == 120:
-            candidate = ROOT / 'tests' / 'baselines' / f'blockout-{model}-quick.json'
+        if not baseline_path and not args.no_baseline and not args.profile_stages and args.frames == 600 and args.warmup == 120:
+            prefix = f'crowd-{args.camera}' if args.tier == 'crowd' else 'blockout' if args.camera == 'scroll' else 'blockout-fixed'
+            candidate = ROOT / 'tests' / 'baselines' / f'{prefix}-{model}-quick.json'
             if candidate.exists():
                 baseline_path = candidate
         if baseline_path:
             baseline = json.loads(baseline_path.read_text())
+            if baseline.get('tier', 'base') != args.tier:
+                raise ValueError('Baseline workload tier differs from this run')
+            if baseline.get('camera', 'scroll') != args.camera:
+                raise ValueError('Baseline camera mode differs from this run')
+            if baseline.get('profile_stages', False) != args.profile_stages:
+                raise ValueError('Baseline timing instrumentation differs from this run')
             if (baseline['model'], baseline['frames'], baseline['warmup'], baseline['scenario_version']) != (model, args.frames, args.warmup, 1):
                 raise ValueError('Baseline configuration differs from this run')
-            if not baseline['pass'] or [x['name'] for x in baseline['scenarios']] != list(SCENARIOS):
+            if not baseline['pass'] or [x['name'] for x in baseline['scenarios']] != list(names):
                 raise ValueError('Baseline is incomplete or not passing')
             report['baseline_cycle_changes'] = {
                 current['name']: current['worst_work_cycles'] - previous['worst_work_cycles']
@@ -381,6 +418,10 @@ def run_model(args, model, out):
             for current, previous in zip(report['scenarios'], baseline['scenarios']):
                 if (current['checksum'], current['view_sha256']) != (previous['checksum'], previous['view_sha256']):
                     current['errors'].append('deterministic state differs from accepted baseline')
+                    current['pass'] = False
+                    report['pass'] = False
+                if args.tier == 'crowd' and current['crowd']['state_sha256'] != previous['crowd']['state_sha256']:
+                    current['errors'].append('crowd state differs from accepted baseline')
                     current['pass'] = False
                     report['pass'] = False
                 if current['actor_sha256'] != previous.get('actor_sha256', current['actor_sha256']):
@@ -415,6 +456,10 @@ def main():
     parser.add_argument('--acme', type=Path, default=Path(shutil.which('acme') or 'G:/Apps/acme0.97win/acme/acme.exe'))
     parser.add_argument('--vice', type=Path, default=Path('G:/Apps/GTK3VICE-3.8-win64/bin/x64sc.exe'))
     parser.add_argument('--model', choices=('ntsc', 'pal', 'both'), default='ntsc')
+    parser.add_argument('--tier', choices=('base', 'crowd'), default='base', help='original eight-object or larger hybrid workload')
+    parser.add_argument('--camera', choices=('fixed', 'scroll'), help='default: fixed for crowd, scroll for base')
+    parser.add_argument('--profile-stages', action='store_true', help='diagnostic stage timestamps, crowd tier only')
+    parser.add_argument('--freeze-shot', action='store_true', help='negative control: skip one crowd projectile update')
     parser.add_argument('--full', action='store_true', help='18,000 measured + 300 warmup frames per scenario')
     parser.add_argument('--frames', type=int)
     parser.add_argument('--warmup', type=int)
@@ -428,6 +473,7 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    args.camera = args.camera or ('fixed' if args.tier == 'crowd' else 'scroll')
     args.frames = args.frames if args.frames is not None else (18000 if args.full else 600)
     args.warmup = args.warmup if args.warmup is not None else (300 if args.full else 120)
     if not 1 <= args.frames <= 60000 or not 1 <= args.warmup <= 1000 or args.frames + args.warmup > 65535:
@@ -436,6 +482,10 @@ def main():
         parser.error('Compare one model per baseline')
     if args.baseline and args.no_baseline:
         parser.error('Choose baseline or no-baseline, not both')
+    if args.profile_stages and args.tier != 'crowd':
+        parser.error('Stage profiling requires the crowd tier')
+    if args.freeze_shot and args.tier != 'crowd':
+        parser.error('Frozen-projectile control requires the crowd tier')
     if args.watchdog_seconds is not None and args.watchdog_seconds <= 0:
         parser.error('Watchdog must be positive')
     args.acme, args.vice = args.acme.resolve(), args.vice.resolve()

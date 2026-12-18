@@ -24,6 +24,7 @@ def main():
         ('long-stall', ['--long-stall', '--frames', '4', '--warmup', '4']),
         ('watchdog', ['--watchdog-seconds', '1']),
         ('scroll-seam', ['--scroll-seam', '--frames', '25', '--warmup', '8']),
+        ('frozen-projectile', ['--tier', 'crowd', '--freeze-shot', '--frames', '25', '--warmup', '8']),
         ('baseline-mismatch', ['--frames', '8', '--warmup', '8', '--baseline', str(bad_baseline)]),
     )
     summary = []
@@ -48,6 +49,8 @@ def main():
                 passed = passed and 'watchdog' in report.get('error', '').lower() and len(report['scenarios']) < 8
             elif name == 'scroll-seam':
                 passed = passed and 'possible scroll seam' in report.get('error', '')
+            elif name == 'frozen-projectile':
+                passed = passed and 'shot_ticks' in report.get('error', '')
             else:
                 passed = passed and 'Baseline configuration differs' in report.get('error', '')
         except (OSError, ValueError, KeyError):

@@ -62,6 +62,30 @@ def generate(out: Path):
     glyphs = bytes(patterns[(pair // 2 if row + phase < 8 else pair % 2) * 8 + (row + phase) % 8]
                    for phase in range(8) for pair in range(4) for row in range(8))
     (out / 'glyphs.bin').write_bytes(glyphs)
+    crowd_patterns = (0,) * 8 + patterns[8:]
+    (out / 'glyphs-crowd.bin').write_bytes(bytes(
+        crowd_patterns[(pair // 2 if row + phase < 8 else pair % 2) * 8 + (row + phase) % 8]
+        for phase in range(8) for pair in range(4) for row in range(8)))
+    # All hardware slots are bodies in the crowd tier. The ninth body uses
+    # a distinct small-monster shape in the character layer.
+    crowd_sprites = bytearray(sprites)
+    for index in range(5, 8):
+        crowd_sprites[index * 64:(index + 1) * 64] = sprites[(index % 4 + 1) * 64:(index % 4 + 2) * 64]
+    (out / 'sprites-crowd.bin').write_bytes(crowd_sprites)
+    masks = bytearray()
+    shape = (0x3c, 0x7e, 0xdb, 0xff, 0xff, 0x5a, 0xa5, 0x42)
+    for fy in range(8):
+        for fx in range(8):
+            for cell in range(4):
+                for row in range(8):
+                    value = 0
+                    sy = (cell // 2) * 8 + row - fy
+                    for bit in range(8):
+                        sx = (cell % 2) * 8 + bit - fx
+                        if 0 <= sx < 8 and 0 <= sy < 8 and shape[sy] & (128 >> sx):
+                            value |= 128 >> bit
+                    masks.append(value)
+    (out / 'soft-creature.bin').write_bytes(masks)
 
 
 if __name__ == '__main__':

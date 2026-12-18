@@ -21,6 +21,8 @@ Use this document to capture project intent, current focus, and outstanding work
 - [x] Implement the separate [block-out stress-test PRG and runner](docs/running-stress-tests.md), with deterministic workloads and deadline/state checks.
 - [x] Save validated quick NTSC/PAL baselines with zero missed frames and at least 10% reserve; verify five deliberate-failure controls.
 - [ ] Run the long acceptance profile and add production features to the suite as they replace placeholders.
+- [x] Test one player, eight creatures, and sixteen independent point projectiles in fixed rooms, with differential state/pixel checks and a frozen-projectile failure control.
+- [ ] Reduce coarse terrain-copy cost before accepting the larger population with scrolling; preserve the passing fixed-room and original scrolling baselines separately.
 - [ ] Mock up the 2-row top, 18-row playfield, and 5-row HUD; assess a 32-column dungeon and mini-map placement.
 - [ ] Clarify the future input scheme before replacing the current joystick controls.
 - [ ] Establish a stationary room with stable raster splits and frame-synchronized movement, then add room transitions and an early scrolling stress test.
@@ -56,6 +58,7 @@ Use this document to capture project intent, current focus, and outstanding work
 | 2026-04-04 | Static review found incomplete VIC page flipping in `src/main.asm`, stale CC65/editor config, and a dormant bounds bug in `src/main.c`. |
 | 2026-12-18 | Verified ACME build and VICE 3.8 startup, added controls documentation, and chose to continue assembly development before C. |
 | 2026-12-18 | Built a separate assembly block-out benchmark and automated runner. Quick suites passed NTSC/PAL with zero missed frames; minimum reserves were 12.77% / 24.35%. Saved initial baselines and verified overload, timer saturation, watchdog, scroll-seam, and baseline-mismatch rejection. Long acceptance remains pending. |
+| 2026-12-18 | Added a 25-object hybrid tier: one player, eight creatures, and sixteen independent point projectiles. Fixed-room quick suites passed NTSC/PAL with minimum reserves 14.81% / 25.92%; coarse scrolling still exceeded budget. Kept original binary hashes/baselines unchanged and added a frozen-projectile rejection check. |
 
 ## Session Close Notes (2026-03-09)
 - Current playable path remains ACME + `src/main.asm` as defined in `project-config.json`.

@@ -1,9 +1,13 @@
-; Separate benchmark binary. Engine is also included by blockout.asm.
+; Separate benchmark binary with reusable modules in src/engine/.
 !ifndef MEASURE_FRAMES { MEASURE_FRAMES = 18000 }
 !ifndef WARMUP_FRAMES { WARMUP_FRAMES = 300 }
 !ifndef FORCE_OVERLOAD { FORCE_OVERLOAD = 0 }
 !ifndef PAL { PAL = 0 }
 !ifndef FORCE_SEAM { FORCE_SEAM = 0 }
+!ifndef CROWD { CROWD = 0 }
+!ifndef CROWD_PROFILE { CROWD_PROFILE = 0 }
+!ifndef FIXED_CAMERA { FIXED_CAMERA = 0 }
+!ifndef FREEZE_SHOT { FREEZE_SHOT = 0 }
 BENCHMARK = 1
 * = $0801
 !byte $0c,$08,$0a,$00,$9e,$32,$30,$36,$31,$00,$00,$00
@@ -226,6 +230,12 @@ elapsed_high: !byte 0
 
 ; Machine-readable ABI v1: 32-byte header, eight 32-byte records.
 !if * > $3c00 { !error "Code overlaps benchmark ABI" }
+!if CROWD {
+    !if * > $3800 { !error "Code overlaps crowd state" }
+    * = $3800
+    !source "src/engine/crowd-data.asm"
+    !if * > $3c00 { !error "Crowd state overlaps benchmark ABI" }
+}
 * = $3c00
 stats:
 !text "D64B"
@@ -233,7 +243,8 @@ stats:
 !word MEASURE_FRAMES, WARMUP_FRAMES
 test_status: !byte 0
 scenario: !byte 0
-!fill 18,0
+!byte CROWD
+!fill 17,0
 results:
 !fill 8*32,0
 

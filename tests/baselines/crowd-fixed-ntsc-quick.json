@@ -1,0 +1,426 @@
+{
+  "schema": 1,
+  "scenario_version": 1,
+  "tier": "crowd",
+  "camera": "fixed",
+  "model": "ntsc",
+  "profile": "quick",
+  "frames": 600,
+  "warmup": 120,
+  "tail_allowance_cycles": 1024,
+  "frame_cycles": 17095,
+  "prg_sha256": "5b9288073d387b859cb0ec94f781576be74d1b5ad2f05ebb8b8c2edeb47b70f3",
+  "vice_version": [
+    3,
+    8,
+    0,
+    0
+  ],
+  "scope": "one player, eight creatures (seven hardware/one software), sixteen independent software projectiles; simplified collision/AI",
+  "pass": true,
+  "commit": "d6377e624b644b5346ff84c39438b542a6c6a5bd",
+  "dirty": true,
+  "profile_stages": false,
+  "scenarios": [
+    {
+      "name": "spread",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13268,
+      "budgeted_cycles": 14292,
+      "reserve_percent": 16.4,
+      "checksum": 63884,
+      "view_sha256": "abb09fed752f19ab2a21c940a05ee5086f01652a38100b88f55b4aa9c34746f4",
+      "actor_sha256": "64662da32424de60d3c2d103c9cf8e328f19dd1aef27240e3307fd4ce9fff8be",
+      "max_ui_age_frames": 8,
+      "collisions": 2286,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17064,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      },
+      "crowd": {
+        "logical_objects": 25,
+        "creatures": 8,
+        "projectiles": 16,
+        "state_sha256": "901ef1bb867b08f35a9a19efd6b80f5100ae109b50a3ad85f6fee153c6683e15",
+        "peak_particles_drawn": 16,
+        "peak_particle_cells": 15,
+        "merged_particle_cells": 190,
+        "contacts": 2286,
+        "respawns": 2629
+      }
+    },
+    {
+      "name": "same-band",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 12960,
+      "budgeted_cycles": 13984,
+      "reserve_percent": 18.2,
+      "checksum": 63884,
+      "view_sha256": "62bf6b4558e7920e56078ea9fbfdc02a8b84b0b15a8a0ebf9f92422be831d4dd",
+      "actor_sha256": "9782f8bc52679d5cbea77efbb7a66eed43bb325c1270caf2c48b9e846bc4ff79",
+      "max_ui_age_frames": 8,
+      "collisions": 2047,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17063,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      },
+      "crowd": {
+        "logical_objects": 25,
+        "creatures": 8,
+        "projectiles": 16,
+        "state_sha256": "359902baf1b80541621719025a8ac5725735a5cae04d64e7ac79ef99c1e9325a",
+        "peak_particles_drawn": 16,
+        "peak_particle_cells": 15,
+        "merged_particle_cells": 251,
+        "contacts": 2047,
+        "respawns": 2368
+      }
+    },
+    {
+      "name": "converging",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 12597,
+      "budgeted_cycles": 13621,
+      "reserve_percent": 20.32,
+      "checksum": 63884,
+      "view_sha256": "efc33e7abbdb3b90492464e6f0ca30e0f8a1d20163323ef1331d97708f30752a",
+      "actor_sha256": "fd6e22c32c0a219b7060399f629e839ad49fd4cc3a6e557440d983368bfa0278",
+      "max_ui_age_frames": 8,
+      "collisions": 5218,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17064,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      },
+      "crowd": {
+        "logical_objects": 25,
+        "creatures": 8,
+        "projectiles": 16,
+        "state_sha256": "fc50e5637453d6e35ba65d19a8d7bb3154ed756624bf87c5985c9a25533c21a0",
+        "peak_particles_drawn": 16,
+        "peak_particle_cells": 14,
+        "merged_particle_cells": 646,
+        "contacts": 5218,
+        "respawns": 5456
+      }
+    },
+    {
+      "name": "crossfire",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13260,
+      "budgeted_cycles": 14284,
+      "reserve_percent": 16.44,
+      "checksum": 63884,
+      "view_sha256": "abb09fed752f19ab2a21c940a05ee5086f01652a38100b88f55b4aa9c34746f4",
+      "actor_sha256": "64662da32424de60d3c2d103c9cf8e328f19dd1aef27240e3307fd4ce9fff8be",
+      "max_ui_age_frames": 8,
+      "collisions": 2286,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17064,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      },
+      "crowd": {
+        "logical_objects": 25,
+        "creatures": 8,
+        "projectiles": 16,
+        "state_sha256": "901ef1bb867b08f35a9a19efd6b80f5100ae109b50a3ad85f6fee153c6683e15",
+        "peak_particles_drawn": 16,
+        "peak_particle_cells": 15,
+        "merged_particle_cells": 190,
+        "contacts": 2286,
+        "respawns": 2629
+      }
+    },
+    {
+      "name": "radial-bursts",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13115,
+      "budgeted_cycles": 14139,
+      "reserve_percent": 17.29,
+      "checksum": 63884,
+      "view_sha256": "142c261037ff0736986acce37088d143b94eb13d4dc78c67c0c3eec4a02b0343",
+      "actor_sha256": "64662da32424de60d3c2d103c9cf8e328f19dd1aef27240e3307fd4ce9fff8be",
+      "max_ui_age_frames": 8,
+      "collisions": 1861,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17063,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      },
+      "crowd": {
+        "logical_objects": 25,
+        "creatures": 8,
+        "projectiles": 16,
+        "state_sha256": "96b602fc73320b0f3202c5afb2988894e509efed20a50e4c834d6eaf16225309",
+        "peak_particles_drawn": 16,
+        "peak_particle_cells": 15,
+        "merged_particle_cells": 913,
+        "contacts": 1861,
+        "respawns": 2145
+      }
+    },
+    {
+      "name": "reversals",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13539,
+      "budgeted_cycles": 14563,
+      "reserve_percent": 14.81,
+      "checksum": 63884,
+      "view_sha256": "b6dc4c91bdd5ded7c64f548b4535488f61076965c7acf888c256b7fb40a74083",
+      "actor_sha256": "11d2718efdd876793593731b1b8e40aa8e5d31c498c7bd185f93e0fdb4492524",
+      "max_ui_age_frames": 8,
+      "collisions": 1993,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17065,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      },
+      "crowd": {
+        "logical_objects": 25,
+        "creatures": 8,
+        "projectiles": 16,
+        "state_sha256": "2dc7331b94f1abd933445479cbdf445d8bc8aee6d173210894b3bde894344bf8",
+        "peak_particles_drawn": 16,
+        "peak_particle_cells": 15,
+        "merged_particle_cells": 190,
+        "contacts": 1993,
+        "respawns": 2371
+      }
+    },
+    {
+      "name": "crowded-room",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 12411,
+      "budgeted_cycles": 13435,
+      "reserve_percent": 21.41,
+      "checksum": 63884,
+      "view_sha256": "2d77e11a97cc126ef61c6858d0ae94934e8098d6484c5256107b36e5705196a0",
+      "actor_sha256": "8bb418d5c0831c64ddea4e3bba819ed2a794fdc33e057cb61408135d285fd0b9",
+      "max_ui_age_frames": 8,
+      "collisions": 5552,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17064,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      },
+      "crowd": {
+        "logical_objects": 25,
+        "creatures": 8,
+        "projectiles": 16,
+        "state_sha256": "8527e5e21356c550c238570a6041fd998eeb3941af68f2a9e650d4b4cb10ce80",
+        "peak_particles_drawn": 16,
+        "peak_particle_cells": 14,
+        "merged_particle_cells": 455,
+        "contacts": 5552,
+        "respawns": 5766
+      }
+    },
+    {
+      "name": "hit-storm",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 12764,
+      "budgeted_cycles": 13788,
+      "reserve_percent": 19.34,
+      "checksum": 63884,
+      "view_sha256": "b510ccf0de01490957751a5cfff6ee407b8c21e8ea85a6569c98de6a9c09ea6c",
+      "actor_sha256": "9782f8bc52679d5cbea77efbb7a66eed43bb325c1270caf2c48b9e846bc4ff79",
+      "max_ui_age_frames": 8,
+      "collisions": 2699,
+      "display": {
+        "width": 520,
+        "height": 263,
+        "inner": [
+          136,
+          31,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        17063,
+        17127
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          31
+        ],
+        "scanlines_checked": 8
+      },
+      "crowd": {
+        "logical_objects": 25,
+        "creatures": 8,
+        "projectiles": 16,
+        "state_sha256": "5d5034dfa7bc05b6e27022225cd9d581704a81d3563c83bfc986ee4e393065e4",
+        "peak_particles_drawn": 16,
+        "peak_particle_cells": 15,
+        "merged_particle_cells": 1635,
+        "contacts": 2699,
+        "respawns": 2816
+      }
+    }
+  ]
+}

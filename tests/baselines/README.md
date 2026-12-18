@@ -16,3 +16,11 @@ These baselines cover the current two-pattern terrain renderer, map, eight-sprit
 Run `python tools/stress.py --model both` to compare against these files automatically. Cost changes are reported; insufficient headroom, missed deadlines, and unexpected deterministic state changes fail. Small cycle differences can arise from interrupt/instruction alignment.
 
 Update baselines only after reviewing the intended change, reports, and screenshots. Do not overwrite them automatically on regression. See [runner instructions](../../docs/running-stress-tests.md).
+
+## Larger fixed-room tier
+
+The `crowd-fixed-*` quick baselines cover one player, eight creatures, and sixteen independent one-pixel projectiles. Both models passed eight scenarios and 4,800 measured active frames with zero missed frames or late split entries. The minimum reserves were 14.81% NTSC and 25.92% PAL, including the same 1,024-cycle allowance. Every scenario exercised sixteen drawn particles in a frame and shared-cell particle composition. The independent reference checks every object's coordinates, velocities, update count, collision/respawn events, and software glyph pixels.
+
+Run `python tools/stress.py --tier crowd --model both` to compare this tier. Its default camera is fixed, with rooms prepared before active measurement. `--camera scroll` remains experimental: the probe exceeded the frame budget during coarse terrain copies and has no accepted baseline. The original scrolling tier and its binary hashes remain unchanged.
+
+The larger tier includes one small 8x8 software creature alongside seven hardware creature sprites. It does not establish capacity for arbitrary art sizes, full AI/combat, production audio, or uninterrupted room loading. All six harness failure controls passed, including deliberate freezing of one crowd projectile. See [larger population tests](../../docs/crowd-stress-tests.md).

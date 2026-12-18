@@ -6,6 +6,16 @@ srcptr = $f7
 dstptr = $f9
 map_a = $fb
 map_b = $fd
+!macro cp_stamp .offset {
+.again:
+    lda $dd05
+    sta prof_stamps+.offset+1
+    lda $dd04
+    sta prof_stamps+.offset
+    lda $dd05
+    cmp prof_stamps+.offset+1
+    bne .again
+}
 
 engine_init:
     sei
@@ -206,6 +216,7 @@ reset_actors:
     sta ui_age,x
     dex
     bpl reset_actors
+!if CROWD { jsr crowd_reset }
     lda #40
     sta $d012
     sta irq_lines
@@ -219,6 +230,7 @@ reset_actors:
 ; Deterministic inputs belong to the harness, not to the engine.
 !if BENCHMARK {
 engine_script:
+!if FIXED_CAMERA { rts }
     lda #1
     sta camera_speed
     lda scenario
@@ -322,12 +334,23 @@ engine_step:
     lda camera_y
     and #7
     sta glyph_phase
+!if CROWD {
+!if CROWD_PROFILE { +cp_stamp 0 }
+    jsr crowd_move
+!if CROWD_PROFILE { +cp_stamp 2 }
+} else {
     jsr actors_step
+}
     jsr render_view
+!if CROWD_PROFILE { +cp_stamp 4 }
     jsr render_glyphs
+!if CROWD_PROFILE { +cp_stamp 6 }
+!if CROWD { jsr crowd_overlay }
+!if CROWD_PROFILE { +cp_stamp 8 }
     jsr hud_step
     jsr skill_step
     jsr top_step
+!if CROWD_PROFILE { +cp_stamp 10 }
     ; A tiny SID tone models a real register update, not a future music driver.
     lda step_count
     sta $d400
@@ -360,6 +383,59 @@ engine_step:
     rts
 
 render_view:
+!if CROWD {
+    jsr crowd_restore
+    bcs +
+    jmp crowd_copy_finished
++
+    ; Fixed destination stores save two cycles per cell. Keep the legacy
+    ; copy routine unchanged for direct comparison with the original tier.
+    lda front
+    bne +
+    jmp crowd_copy_b
++
+!for row,0,17 {
+    lda coarse_y
+    clc
+    adc #row
+    and #127
+    tax
+    lda cache_lo,x
+    clc
+    adc coarse_x
+    sta srcptr
+    lda cache_hi,x
+    sta srcptr+1
+    ldy #0
+!for col,0,31 {
+    lda (srcptr),y
+    sta $4400+(row+2)*40+col+4
+    iny
+}
+}
+    jmp crowd_copy_finished
+crowd_copy_b:
+!for row,0,17 {
+    lda coarse_y
+    clc
+    adc #row
+    and #127
+    tax
+    lda cache_lo,x
+    clc
+    adc coarse_x
+    sta srcptr
+    lda cache_hi,x
+    sta srcptr+1
+    ldy #0
+!for col,0,31 {
+    lda (srcptr),y
+    sta $5400+(row+2)*40+col+4
+    iny
+}
+}
+crowd_copy_finished:
+} else {
     lda #0
     sta row_index
 render_row:
@@ -399,6 +475,7 @@ render_row:
     beq +
     jmp render_row
 +
+}
     inc render_count
     bne +
     inc render_count+1
@@ -776,6 +853,10 @@ wait_playfield:
 !if BENCHMARK { jsr tick_clock }
     lda #$ff
     sta $d015
+!if CROWD {
+    lda crowd_hw_msb
+    sta $d010
+}
     ldx #7
 write_sprites:
     txa
@@ -1075,4 +1156,9 @@ pixel_bits: !byte 128,64,32,16,8,4,2,1
 bitmap_row_lo: !for row,0,39 { !byte <($7900+(row >> 3)*320+(row & 7)) }
 bitmap_row_hi: !for row,0,39 { !byte >($7900+(row >> 3)*320+(row & 7)) }
 !align 255,0
-glyph_table: !binary "build/stress/assets/glyphs.bin"
+glyph_table:
+!if CROWD {
+    !binary "build/stress/assets/glyphs-crowd.bin"
+} else {
+    !binary "build/stress/assets/glyphs.bin"
+}
