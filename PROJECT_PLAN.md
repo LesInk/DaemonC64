@@ -11,7 +11,7 @@ Use this document to capture project intent, current focus, and outstanding work
 - Current artifacts: ACME stress targets in `src/stress.asm` / `src/engine/`, legacy playable `src/main.asm`, deferred `src/main.c`, and generated builds under `build/`.
 
 ## Active Goals
-Current experiment: `experiment/sized-creatures`. The approved character-grid demo is preserved at `c7253cb` on `checkpoint/character-grid-demo` and `experiment/character-creatures`. The earlier hybrid crowd renderer remains on `experiment/hybrid-crowd` (`71b9211`). See [sized creatures and smooth scrolling](docs/sized-creatures-and-scrolling.md).
+Current experiment: `experiment/composite-art` (requirements captured; runtime changes pending). The approved sized demo is saved at `577ce2a` on `checkpoint/sized-creatures-demo` and `experiment/sized-creatures`. The approved character-grid demo is preserved at `c7253cb` on `checkpoint/character-grid-demo` and `experiment/character-creatures`. The earlier hybrid crowd renderer remains on `experiment/hybrid-crowd` (`71b9211`). See [sized creatures and smooth scrolling](docs/sized-creatures-and-scrolling.md).
 
 1. Continue engine development in ACME assembly, with a separate stress PRG; integrate the validated engine into the playable target later.
 2. Stabilize screen rendering, sprite movement, and joystick input.
@@ -20,6 +20,10 @@ Current experiment: `experiment/sized-creatures`. The approved character-grid de
 5. Develop room-to-room play first and test smooth scrolling early against a representative frame budget. See [display and performance design](docs/display-and-performance.md).
 
 ## Immediate Next Actions
+- [x] Preserve the approved sized-creature demo at `577ce2a` before changing its artwork.
+- [x] Record the corrected [composite artwork and per-object color requirements](docs/composite-art.md).
+- [ ] Replace repeated placeholders with complete multi-tile knight, creature, sword, and shield pictures, with per-object colors.
+- [ ] Reassess the charset/scrolling memory layout and validate the actual composite-art/color workload on NTSC/PAL.
 - [x] Preserve the approved one-cell demo before the new track.
 - [x] Prototype mixed 1?1 / 2?2 / 3?3 creatures, a 2?2 player, and 1?1 / 2?2 layered treasure.
 - [x] Implement native-frame horizontal and vertical pixel scrolling with fixed header/HUD splits.
