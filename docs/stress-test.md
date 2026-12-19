@@ -4,6 +4,8 @@ Status: the separate block-out PRG and automated runner are implemented. See [ru
 
 The current branch also contains the [character-creature track](character-creatures.md): native video/effect updates, eight-pixel actor steps, persistent ground items under creatures, and fair frame-cycled effects. It has separate configuration-specific baselines. The earlier hybrid crowd approach is archived on `experiment/hybrid-crowd` at `71b9211`.
 
+The next track adds [mixed creature footprints and smooth scrolling](sized-creatures-and-scrolling.md) with `--tier sized`. The approved one-cell demo is preserved on `checkpoint/character-grid-demo`; the original default and character-tier PRGs remain byte-identical to their earlier baselines.
+
 ## Purpose
 
 Keep a deterministic stress scene that can be rerun after changes to rendering, gameplay, UI, assets, or audio. It must use the same engine routines as the playable build, with scripted inputs replacing human input. A separate simplified renderer would not protect the game from regressions.

@@ -1,6 +1,6 @@
 # Diablo64 Project Plan
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
 
 ## Purpose
 Use this document to capture project intent, current focus, and outstanding work. Review it at the start of each session and update the sections below with fresh status notes.
@@ -8,26 +8,30 @@ Use this document to capture project intent, current focus, and outstanding work
 ## Vision & Context
 - Target platform: Commodore 64 (C64)
 - Development direction: stay with ACME assembly and stabilize the prototype before considering C programming.
-- Current artifacts: `src/main.c`, `src/main.asm`, auto-generated Ninja build under `build/`
+- Current artifacts: ACME stress targets in `src/stress.asm` / `src/engine/`, legacy playable `src/main.asm`, deferred `src/main.c`, and generated builds under `build/`.
 
 ## Active Goals
-Current experiment: `experiment/character-creatures`. The hybrid crowd renderer is saved independently on `experiment/hybrid-crowd` (`71b9211`). See [character-creature design and tests](docs/character-creatures.md).
+Current experiment: `experiment/sized-creatures`. The approved character-grid demo is preserved at `c7253cb` on `checkpoint/character-grid-demo` and `experiment/character-creatures`. The earlier hybrid crowd renderer remains on `experiment/hybrid-crowd` (`71b9211`). See [sized creatures and smooth scrolling](docs/sized-creatures-and-scrolling.md).
 
-1. Continue development in `src/main.asm` using the existing ACME build.
+1. Continue engine development in ACME assembly, with a separate stress PRG; integrate the validated engine into the playable target later.
 2. Stabilize screen rendering, sprite movement, and joystick input.
 3. Keep the build and launch workflow reliable with VICE 3.8 and document verified behavior.
 4. Maintain movement at the video frame rate (approximately 60 Hz NTSC / 50 Hz PAL); schedule UI work around that requirement.
 5. Develop room-to-room play first and test smooth scrolling early against a representative frame budget. See [display and performance design](docs/display-and-performance.md).
 
 ## Immediate Next Actions
+- [x] Preserve the approved one-cell demo before the new track.
+- [x] Prototype mixed 1?1 / 2?2 / 3?3 creatures, a 2?2 player, and 1?1 / 2?2 layered treasure.
+- [x] Implement native-frame horizontal and vertical pixel scrolling with fixed header/HUD splits.
+- [x] Validate and record sized-tier quick timing baselines on both video standards.
 - [x] Preserve the hybrid experiment on its own branch before trying an alternate renderer.
 - [x] Prototype character-grid player/creatures, persistent layered ground items, and fair frame-cycled sprite effects.
 - [x] Validate the default character tier on NTSC/PAL, including grid-step camera movement, treasure cover/reveal, pickup/drop quantities, and effect fairness.
-- [ ] Evaluate interactive input feel and the five-frame board-presentation delay before choosing final movement cadence.
+- [ ] Evaluate interactive input feel: the older tier has five-frame board latency; the sized tier targets two-frame actor presentation latency and preserves an eight-frame player cadence.
 - [x] Implement the separate [block-out stress-test PRG and runner](docs/running-stress-tests.md), with deterministic workloads and deadline/state checks.
 - [x] Save validated quick NTSC/PAL baselines with zero missed frames and at least 10% reserve; verify five deliberate-failure controls.
 - [ ] Run the long acceptance profile and add production features to the suite as they replace placeholders.
-- [ ] Mock up the 2-row top, 18-row playfield, and 5-row HUD; assess a 32-column dungeon and mini-map placement.
+- [x] Mock up the 2-row top, 18-row playfield, and 5-row HUD; assess a 32-column dungeon and mini-map placement.
 - [ ] Clarify the future input scheme before replacing the current joystick controls.
 - [ ] Establish a stationary room with stable raster splits and frame-synchronized movement, then add room transitions and an early scrolling stress test.
 - [ ] Either finish true double buffering in `src/main.asm` or stop flipping `$D018` each frame until both screen pages are maintained.
@@ -63,6 +67,7 @@ Current experiment: `experiment/character-creatures`. The hybrid crowd renderer 
 | 2026-12-18 | Verified ACME build and VICE 3.8 startup, added controls documentation, and chose to continue assembly development before C. |
 | 2026-12-18 | Built a separate assembly block-out benchmark and automated runner. Quick suites passed NTSC/PAL with zero missed frames; minimum reserves were 12.77% / 24.35%. Saved initial baselines and verified overload, timer saturation, watchdog, scroll-seam, and baseline-mismatch rejection. Long acceptance remains pending. |
 | 2026-12-18 | Saved hybrid crowd work as `71b9211` on `experiment/hybrid-crowd`; forked `experiment/character-creatures` from the shared baseline. Character actors, persistent loot, grid-step camera, and sixteen frame-cycled effects passed quick suites with zero misses/late splits and minimum reserves 14.13% NTSC / 25.32% PAL. Twenty-four effects held cadence but failed the NTSC 10% reserve guard. |
+| 2026-12-19 | Preserved the approved demo on `checkpoint/character-grid-demo`; implemented mixed actor/item footprints and native-frame pixel scrolling on `experiment/sized-creatures`. Quick suites passed both models with zero misses/late splits and minimum reserves 10.97% NTSC / 22.51% PAL. Fixed the bank-switch header seam and added full-playfield pixel checks. Original benchmark binaries remain unchanged. |
 
 ## Session Close Notes (2026-03-09)
 - Current playable path remains ACME + `src/main.asm` as defined in `project-config.json`.

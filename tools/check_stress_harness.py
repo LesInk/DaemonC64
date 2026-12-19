@@ -26,6 +26,8 @@ def main():
         ('scroll-seam', ['--scroll-seam', '--frames', '25', '--warmup', '8']),
         ('erased-ground-item', ['--tier', 'characters', '--erase-loot', '--frames', '25', '--warmup', '8']),
         ('starved-effects', ['--tier', 'characters', '--starve-effects', '--frames', '25', '--warmup', '8']),
+        ('point-footprint', ['--tier','sized','--point-collision','--frames','70','--warmup','8']),
+        ('frozen-smooth-scroll', ['--tier','sized','--freeze-scroll','--frames','70','--warmup','8']),
         ('baseline-mismatch', ['--frames', '8', '--warmup', '8', '--baseline', str(bad_baseline)]),
     )
     summary = []
@@ -54,6 +56,10 @@ def main():
                 passed = passed and ('ground item' in report.get('error', '').lower() or 'g_item_kind' in report.get('error', ''))
             elif name == 'starved-effects':
                 passed = passed and ('g_fx_age' in report.get('error', '') or 'g_fx_seen' in report.get('error', ''))
+            elif name == 'point-footprint':
+                passed = passed and ('sized reference mismatch' in report.get('error','') or 'Footprint occupancy' in report.get('error',''))
+            elif name == 'frozen-smooth-scroll':
+                passed = passed and 'Vertical camera phase' in report.get('error','')
             else:
                 passed = passed and 'Baseline configuration differs' in report.get('error', '')
         except (OSError, ValueError, KeyError):

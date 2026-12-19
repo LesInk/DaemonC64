@@ -15,6 +15,7 @@ import zlib
 
 from blockout_art import generate
 from grid_reference import verify as verify_grid
+from sized_reference import verify as verify_sized
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIOS = ('stationary', 'rooms', 'horizontal', 'vertical', 'diagonal',
@@ -66,8 +67,8 @@ class Monitor:
             if request == self.request:
                 return data
 
-    def memory(self, start, size):
-        data = self.command(1, struct.pack('<BHHBH', 0, start, start + size - 1, 0, 0))
+    def memory(self, start, size, bank=0):
+        data = self.command(1, struct.pack('<BHHBH', 0, start, start + size - 1, 0, bank))
         if len(data) != size + 2 or struct.unpack_from('<H', data)[0] != size:
             raise RuntimeError('Short memory response')
         return data[2:]
@@ -125,7 +126,11 @@ def expected_state(scenario, warmup, frames, characters=False, camera='grid', pe
     speed = 2 if scenario >= 6 else 1
     for step in range(warmup + frames):
         if characters:
-            if camera == 'grid' and scenario >= 6 and step % period == 0:
+            if camera == 'scroll' and scenario >= 6:
+                x = (x + (-1 if step & 64 else 1)) & 255
+                if scenario == 7:
+                    y = (y + (-1 if ((step << 1) ^ step) & 128 else 1)) & 255
+            elif camera == 'grid' and scenario >= 6 and step % period == 0:
                 x = (x + (-8 if step & 64 else 8)) & 255
                 if scenario == 7:
                     y = (y + (-8 if ((step << 1) ^ step) & 128 else 8)) & 255
@@ -144,6 +149,10 @@ def world_tile(x, y):
 
 
 def verify_view(monitor, state, scenario, steps, symbols, config=None, camera='grid'):
+    if config and config.get('footprints'):
+        digest=verify_sized(monitor,symbols,scenario,steps,config)
+        verify_hud(monitor,steps,symbols,scenario,config,camera)
+        return digest
     x, y = state
     origin_x = (((steps - 1) >> 8) & 3) * 16 if scenario == 1 and config is None else 0
     origin_y = (((steps - 1) >> 10) & 3) * 16 if scenario == 1 and config is None else 0
@@ -186,10 +195,17 @@ def verify_view(monitor, state, scenario, steps, symbols, config=None, camera='g
         raise AssertionError(f'{label}: viewport differs from expected layers')
     if monitor.memory(font, 32) != glyphs:
         raise AssertionError('Vertical scrolling glyphs differ from expected phase')
+    verify_hud(monitor,steps,symbols,scenario,config,camera)
+    return hashlib.sha256(actual + glyphs).hexdigest()
+
+
+def verify_hud(monitor,steps,symbols,scenario,config,camera):
     for guard in (0x3f00, 0x7800):
         if monitor.memory(guard, 256) != b'\xa5' * 256:
             raise AssertionError(f'Memory guard ${guard:04x} corrupted')
-    selected = (steps & 255) >> 5
+    sized=config and config.get('footprints')
+    serviced=max(0,steps-(steps-3)%8) if sized else steps
+    selected = (serviced & 255) >> 5
     selected = selected if selected < 6 else 0
     hud_matrix = monitor.memory(0x4320, 200)
     for skill in range(6):
@@ -198,8 +214,8 @@ def verify_view(monitor, state, scenario, steps, symbols, config=None, camera='g
                 if hud_matrix[row * 40 + col] != (0x70 if skill == selected else 0xb0):
                     raise AssertionError('Selected-skill highlight mismatch')
     marker = int.from_bytes(monitor.memory(symbols['map_previous'], 2), 'little')
-    if steps >= 8:
-        service_step = steps // 8 * 8
+    if steps >= (3 if sized else 8):
+        service_step = serviced if sized else steps // 8 * 8
         mx, my, _ = expected_state(scenario, 0, service_step, config is not None, camera, config['step_period'] if config else 8)
         ox = (((service_step - 1) >> 8) & 3) * 16 if scenario == 1 and config is None else 0
         oy = (((service_step - 1) >> 10) & 3) * 16 if scenario == 1 and config is None else 0
@@ -212,8 +228,6 @@ def verify_view(monitor, state, scenario, steps, symbols, config=None, camera='g
             raise AssertionError('Mini-map marker mismatch')
     elif marker:
         raise AssertionError('Unexpected early map marker')
-    return hashlib.sha256(actual + glyphs).hexdigest()
-
 
 def labels(path):
     return {name: int(value, 16) for name, value in re.findall(r'^\s*(\w+)\s*=\s*\$([0-9a-fA-F]+)', path.read_text(), re.M)}
@@ -243,15 +257,36 @@ def verify_split_pixels(monitor, symbols):
     origin_x, origin_y = origins[0]
     front = monitor.memory(symbols['front'], 1)[0]
     fine = monitor.memory(symbols['fine_front'], 1)[0]
-    screen = monitor.memory(0x5450 if front else 0x4450, 40)
-    font = monitor.memory(0x5800 if front else 0x4800, 2048)
-    for row in range(8):
-        unshifted = char_row(screen, font, row)
+    sized='s_phase_front' in symbols
+    if sized:
+        subtitle=monitor.memory(0x4428,32)
+        for row in range(8):
+            expected=char_row(subtitle,font_a,row)
+            start=(origin_y+8+row)*width+origin_x
+            if pixels[start:start+256]!=expected:
+                raise AssertionError(f'Fixed subtitle scanline {row} corrupted during graphics-bank switch')
+    screen = monitor.memory((0xc850 if front else 0xc050) if sized else (0x5450 if front else 0x4450), 40)
+    font = monitor.memory(0xc000+monitor.memory(symbols['s_phase_front'],1)[0]*1024 if sized else (0x5800 if front else 0x4800), 2048, bank=1 if sized else 0)
+    rows=144 if sized else 8
+    if sized:
+        screen=monitor.memory(0xc050+front*2048,720)
+        # Sprites are viewport effects, written from the previous completed
+        # update. Ignore their bounding boxes while checking every tile pixel.
+        from sized_reference import model as sized_model
+        fx=sized_model(monitor.current_scenario,monitor.current_step-1,
+                       monitor.current_config['creatures'],monitor.current_config['effects'],monitor.current_config['items'])
+        boxes=[(fx['fx'][i]+32,fx['fy'][i]+16,24,21) for i in fx['ids'] if i!=255]
+    else:
+        boxes=[]
+    for row in range(rows):
+        codes=screen[(row//8)*40:(row//8+1)*40] if sized else screen
+        unshifted = char_row(codes, font, row&7)
         expected = (bytes(fine) + unshifted)[:320]
         start = (origin_y + 16 + row) * width + origin_x
-        if pixels[start + 32:start + 288] != expected[32:288]:
+        if any(pixels[start+x]!=expected[x] for x in range(32,288)
+               if not any(bx<=x<bx+bw and by<=16+row<by+bh for bx,by,bw,bh in boxes)):
             raise AssertionError(f'Text/playfield split pixel mismatch on scanline {row}; possible scroll seam')
-    return {'origin': [origin_x, origin_y], 'scanlines_checked': 8}
+    return {'origin': [origin_x, origin_y], 'scanlines_checked': rows, 'sprite_boxes_excluded':len(boxes)}
 
 
 def build(args, model, out):
@@ -260,11 +295,12 @@ def build(args, model, out):
                f'-DMEASURE_FRAMES={args.frames}', f'-DWARMUP_FRAMES={args.warmup}',
                f'-DFORCE_OVERLOAD={2 if args.long_stall else int(args.overload)}', f'-DPAL={int(model == "pal")}',
                f'-DFORCE_SEAM={int(args.scroll_seam)}',
-               f'-DGRID={int(args.tier == "characters")}', f'-DGRID_CAMERA={int(args.camera == "grid")}',
+               f'-DSIZED={int(args.tier == "sized")}', f'-DGRID={int(args.tier != "base")}', f'-DGRID_CAMERA={int(args.camera == "grid")}',
                f'-DCREATURE_COUNT={args.creatures}', f'-DEFFECT_COUNT={args.effects}',
                f'-DITEM_COUNT={args.items}', f'-DSTEP_PERIOD={args.step_period}',
                f'-DERASE_LOOT={int(args.erase_loot)}', f'-DSTARVE_FX={int(args.starve_effects)}',
                f'-DGRID_PROFILE={int(args.profile_stages)}',
+               f'-DPOINT_COLLISION={int(args.point_collision)}', f'-DFREEZE_SCROLL={int(args.freeze_scroll)}',
                '-l', str(out / 'stress.labels'), '-r', str(out / 'stress.report'),
                '-o', str(out / 'stress.prg'), 'src/stress.asm']
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
@@ -279,13 +315,18 @@ def run_model(args, model, out):
     out.mkdir(parents=True, exist_ok=True)
     symbols = build(args, model, out)
     profile = 'full' if (args.frames, args.warmup) == (18000, 300) else 'quick' if (args.frames, args.warmup) == (600, 120) else 'custom'
-    names = GRID_SCENARIOS if args.tier == 'characters' else SCENARIOS
-    if args.tier == 'characters' and args.camera == 'fixed':
+    names = GRID_SCENARIOS if args.tier != 'base' else SCENARIOS
+    if args.tier == 'sized':
+        names=GRID_SCENARIOS[:6]+('horizontal-scroll','diagonal-scroll')
+    if args.tier != 'base' and args.camera == 'fixed':
         names = GRID_SCENARIOS[:6] + ('combined-fixed', 'effects-fixed')
-    config = dict(creatures=args.creatures, effects=args.effects, items=args.items, step_period=args.step_period) if args.tier == 'characters' else None
+    config = dict(creatures=args.creatures, effects=args.effects, items=args.items, step_period=args.step_period) if args.tier != 'base' else None
+    if args.tier == 'sized':
+        config['footprints'] = True
     report = {'schema': 1, 'scenario_version': 1, 'model': model, 'profile': profile,
               'tier': args.tier, 'camera': args.camera, 'configuration': config,
               'profile_stages': args.profile_stages,
+              'point_collision_control':args.point_collision, 'frozen_scroll_control':args.freeze_scroll,
               'erased_loot_control': args.erase_loot, 'starved_effects_control': args.starve_effects,
               'frames': args.frames, 'warmup': args.warmup, 'forced_overload': args.overload or args.long_stall,
               'long_stall': args.long_stall,
@@ -299,6 +340,8 @@ def run_model(args, model, out):
     report['loot_visibility_probes']=[]
     if config:
         report['scope'] = 'character-grid actors, persistent ground items, frame-cycled sprite effects; prototype movement and pickup rules'
+    if args.tier == 'sized':
+        report['scope'] = 'mixed character footprints, 2x2 player, persistent 1x1/2x2 treasure, per-pixel X/Y camera, frame-cycled effects; scripted block-out'
     report['commit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     report['dirty'] = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT))
     report['acme'] = subprocess.check_output([str(args.acme), '--version'], text=True).strip()
@@ -365,9 +408,12 @@ def run_model(args, model, out):
                     front=monitor.memory(symbols['front'],1)[0]
                     cx=monitor.memory(symbols['g_front_cx'],1)[0]
                     cy=monitor.memory(symbols['g_front_cy'],1)[0]
-                    addr=(0x4400 if front==0 else 0x5400)+(24-cy+2)*40+14-cx+4
+                    addr=((0xc000 if front==0 else 0xc800) if config.get('footprints') else (0x4400 if front==0 else 0x5400))+(24-cy+2)*40+14-cx+(3 if config.get('footprints') else 4)
                     char=monitor.memory(addr,1)[0]
                     expected_char=146 if turn==1 else 148
+                    if config.get('footprints'):
+                        expected_char=3 if turn==1 else 6
+                        char=(char-128)//9
                     if turn not in (1,2) or char!=expected_char:
                         raise AssertionError('Ground item did not reappear after creature movement')
                     report['loot_visibility_probes'].append(dict(turn=turn,covered=turn==1,character=char,kind=kind,quantity=quantity))
@@ -407,9 +453,18 @@ def run_model(args, model, out):
             if step != args.frames + args.warmup or rendered != step or hud != expected_hud or raw[10] > 8:
                 errors.append('engine progress or HUD service latency mismatch')
             # Map service runs every eighth update, so its marker can lag seven frames.
+            if args.profile_stages:
+                times=struct.unpack('<5H',monitor.memory(symbols['g_stamps'],10))
+                print('stage diagnostic',[(times[i]-times[i+1])&65535 for i in range(4)],flush=True)
+                if config.get('footprints'):
+                    times=struct.unpack('<5H',monitor.memory(symbols['s_peak_stamps'],10))
+                    print('peak step',monitor.memory(symbols['s_peak_step'],1)[0],[(times[i]-times[i+1])&65535 for i in range(4)],flush=True)
             view_hash = verify_view(monitor, (expected_x, expected_y), index, step, symbols, config, args.camera)
             actor_hash = hashlib.sha256(monitor.memory(symbols['actor_x'], 32)).hexdigest()
             display = monitor.screenshot(out / f'{index}-{name}.png')
+            monitor.current_scenario=index
+            monitor.current_step=step
+            monitor.current_config=config
             split_check = verify_split_pixels(monitor, symbols)
             item = {'name': name, 'frames': measured, 'elapsed_frames': elapsed, 'completed_frames': completed,
                     'missed_frames': misses, 'late_splits': late, 'worst_work_cycles': worst,
@@ -439,7 +494,7 @@ def run_model(args, model, out):
             raise AssertionError('Missing covered/restored treasure publication checks')
         baseline_path = args.baseline
         if not baseline_path and not args.no_baseline and not args.profile_stages and args.frames == 600 and args.warmup == 120:
-            prefix = f'characters-c{args.creatures}-e{args.effects}-i{args.items}-s{args.step_period}-{args.camera}' if config else 'blockout'
+            prefix = f'{args.tier}-c{args.creatures}-e{args.effects}-i{args.items}-s{args.step_period}-{args.camera}' if config else 'blockout'
             candidate = ROOT / 'tests' / 'baselines' / f'{prefix}-{model}-quick.json'
             if candidate.exists():
                 baseline_path = candidate
@@ -498,7 +553,7 @@ def main():
     parser.add_argument('--acme', type=Path, default=Path(shutil.which('acme') or 'G:/Apps/acme0.97win/acme/acme.exe'))
     parser.add_argument('--vice', type=Path, default=Path('G:/Apps/GTK3VICE-3.8-win64/bin/x64sc.exe'))
     parser.add_argument('--model', choices=('ntsc', 'pal', 'both'), default='ntsc')
-    parser.add_argument('--tier', choices=('base','characters'), default='base')
+    parser.add_argument('--tier', choices=('base','characters','sized'), default='base')
     parser.add_argument('--camera', choices=('fixed','grid','scroll'))
     parser.add_argument('--creatures', type=int, default=8)
     parser.add_argument('--effects', type=int, default=16)
@@ -507,6 +562,8 @@ def main():
     parser.add_argument('--erase-loot', action='store_true', help='negative control: creatures delete covered treasure')
     parser.add_argument('--starve-effects', action='store_true', help='negative control: never rotate effect sprite slots')
     parser.add_argument('--profile-stages', action='store_true')
+    parser.add_argument('--point-collision', action='store_true', help='negative control: check only the footprint anchor')
+    parser.add_argument('--freeze-scroll', action='store_true', help='negative control: freeze vertical pixel phase')
     parser.add_argument('--full', action='store_true', help='18,000 measured + 300 warmup frames per scenario')
     parser.add_argument('--frames', type=int)
     parser.add_argument('--warmup', type=int)
@@ -521,6 +578,18 @@ def main():
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     args.camera = args.camera or ('grid' if args.tier == 'characters' else 'scroll')
+    if (args.point_collision or args.freeze_scroll) and args.tier != 'sized':
+        parser.error('Footprint/scroll fault controls require --tier sized')
+    if args.tier == 'sized':
+        if args.erase_loot:
+            parser.error('Use the character tier for the erased-loot control')
+        if args.step_period not in (8,32):
+            parser.error('Sized tier uses staggered actor turns over 32 frames')
+        args.step_period = 32
+        if args.creatures > 8:
+            parser.error('Sized tier currently supports at most 8 creatures')
+        if args.camera != 'scroll':
+            parser.error('Sized tier currently uses the smooth scroll camera')
     if not (1 <= args.creatures <= 31 and 1 <= args.effects <= 32 and 4 <= args.items <= 32):
         parser.error('Supported limits: 1..31 creatures, 1..32 effects, 4..32 item entries')
     if args.tier == 'base' and (args.camera != 'scroll' or args.erase_loot or args.starve_effects or args.profile_stages or (args.creatures,args.effects,args.items,args.step_period)!=(8,16,16,8)):
@@ -533,7 +602,7 @@ def main():
         parser.error('Starvation control needs more than eight effects')
     args.frames = args.frames if args.frames is not None else (18000 if args.full else 600)
     args.warmup = args.warmup if args.warmup is not None else (300 if args.full else 120)
-    if args.tier == 'characters':
+    if args.tier != 'base':
         minimum=2*args.step_period+3+(args.items+15)//16+(args.creatures+16)//16
         if args.frames+args.warmup < minimum:
             parser.error(f'Character suite needs at least {minimum} total frames to check treasure cover/reveal')

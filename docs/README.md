@@ -5,3 +5,5 @@
 - [Repeatable stress test](stress-test.md): workloads, acceptance policy, and implementation progress.
 - [Running stress tests](running-stress-tests.md): build/run commands, automated checks, artifacts, and current coverage limits.
 - [Character-creature experiment](character-creatures.md): 8-pixel actor steps, persistent ground items, frame-cycled sprite effects, and branch comparison.
+
+- [Sized creatures and smooth scrolling](sized-creatures-and-scrolling.md): mixed footprints, 2?2 player, larger treasure, and per-pixel camera movement.

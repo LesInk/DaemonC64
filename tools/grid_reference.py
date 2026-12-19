@@ -21,7 +21,7 @@ def wall(x,y):
 
 
 @lru_cache(maxsize=32)
-def simulate(scenario, frames, creatures, effects, items, period):
+def simulate(scenario, frames, creatures, effects, items, period, stagger_fx=False):
     x=[12,13]+[20+((i-2)&7) for i in range(2,creatures+1)]
     y=[22,24]+[26+((i-2)>>3) for i in range(2,creatures+1)]
     directions=[i&7 for i in range(creatures+1)]
@@ -82,7 +82,7 @@ def simulate(scenario, frames, creatures, effects, items, period):
                     drops+=1
         for i in reversed(range(effects)):
             age[i]=(age[i]+1)&255
-            if step%32==0:
+            if step%32==(i if stagger_fx else 0):
                 fd[i]=(fd[i]+1)&7
             nx,ny=(fx[i]+FXDX[fd[i]])&255,(fy[i]+FXDY[fd[i]])&255
             if 8<=nx<233 and 24<=ny<121:

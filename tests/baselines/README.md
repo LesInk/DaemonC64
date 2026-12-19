@@ -28,3 +28,14 @@ Run `python tools/stress.py --tier characters --model both` to compare these bas
 The hybrid crowd approach is saved separately on `experiment/hybrid-crowd` at `71b9211`. Its files are not part of this branch. The original default benchmark still reproduces its accepted binary hashes.
 
 All seven harness controls passed, including deleted treasure and starved effects. Twenty-four effects held frame cadence but failed the NTSC 10% reserve gate (8.66% minimum), so that larger configuration has no cross-standard baseline here. The long acceptance profile remains pending. See [character-creature details](../../docs/character-creatures.md).
+
+
+## Sized-creature / smooth-camera track
+
+The `sized-c8-e16-i16-s32-scroll-*` baselines cover a 2?2 player, eight creatures with mixed 1?1/2?2/3?3 footprints, sixteen 1?1/2?2 ground records, and sixteen rotating logical effects. The player steps every eight video frames; creatures take staggered turns over 32 frames. Camera motion is one pixel per video frame in both axes.
+
+Both quick suites passed all eight scenarios and 4,800 measured frames with zero missed frames or late split entries. Worst work was 13,939 cycles on NTSC and 13,951 on PAL; minimum reserves were 10.97% / 22.51%, including the 1,280-cycle allowance. The fixed header bank-switch scanline and all 144 playfield scanlines outside sprite bounds are checked, alongside full-world layers, occupancy, all eight font phases, and logical effects.
+
+Run `python tools/stress.py --tier sized --model both` to compare these files. The earlier default and character-tier binaries remain byte-identical. The approved one-cell demo is preserved at `c7253cb` on `checkpoint/character-grid-demo`. See [sized-creature details](../../docs/sized-creatures-and-scrolling.md). Long acceptance remains pending.
+
+All nine harness failure controls passed, including anchor-only collision and frozen vertical pixel phase.

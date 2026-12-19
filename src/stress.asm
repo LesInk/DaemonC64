@@ -4,6 +4,9 @@
 !ifndef FORCE_OVERLOAD { FORCE_OVERLOAD = 0 }
 !ifndef PAL { PAL = 0 }
 !ifndef FORCE_SEAM { FORCE_SEAM = 0 }
+!ifndef SIZED { SIZED = 0 }
+!ifndef POINT_COLLISION { POINT_COLLISION = 0 }
+!ifndef FREEZE_SCROLL { FREEZE_SCROLL = 0 }
 !ifndef GRID { GRID = 0 }
 !ifndef GRID_CAMERA { GRID_CAMERA = 1 }
 !ifndef CREATURE_COUNT { CREATURE_COUNT = 8 }
@@ -97,6 +100,16 @@ overload_inner:
     cmp max_cycles
     bcc cycle_recorded
 new_max:
+!if SIZED & GRID_PROFILE {
+    ldx #9
+s_peak_copy:
+    lda g_stamps,x
+    sta s_peak_stamps,x
+    dex
+    bpl s_peak_copy
+    lda step_count
+    sta s_peak_step
+}
     lda last_cycles
     sta max_cycles
     lda last_cycles+1
@@ -237,6 +250,12 @@ timer_finish:
 +
     rts
 elapsed_high: !byte 0
+
+!if SIZED {
+    * = $2000
+    !source "src/engine/sized.asm"
+    !if * > $3800 { !error "Sized engine overlaps state" }
+}
 
 ; Machine-readable ABI v1: 32-byte header, eight 32-byte records.
 !if * > $3c00 { !error "Code overlaps benchmark ABI" }

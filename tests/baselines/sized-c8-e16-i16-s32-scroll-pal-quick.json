@@ -1,0 +1,713 @@
+{
+  "schema": 1,
+  "scenario_version": 1,
+  "tier": "sized",
+  "camera": "scroll",
+  "configuration": {
+    "creatures": 8,
+    "effects": 16,
+    "items": 16,
+    "step_period": 32,
+    "footprints": true
+  },
+  "model": "pal",
+  "profile": "quick",
+  "frames": 600,
+  "warmup": 120,
+  "tail_allowance_cycles": 1280,
+  "frame_cycles": 19656,
+  "prg_sha256": "2581b2dfac31a059e22e831c50f3bf1275ed467b51838ebd8ed696eaf09db8dc",
+  "vice_version": [
+    3,
+    8,
+    0,
+    0
+  ],
+  "scope": "mixed character footprints, 2x2 player, persistent 1x1/2x2 treasure, per-pixel X/Y camera, frame-cycled effects; scripted block-out",
+  "pass": true,
+  "commit": "c7253cb039d4ac2741b55cdc76d38d1ee50a58e1",
+  "dirty": true,
+  "loot_visibility_probes": [
+    {
+      "turn": 1,
+      "covered": true,
+      "character": 3,
+      "kind": 1,
+      "quantity": 7
+    },
+    {
+      "turn": 2,
+      "covered": false,
+      "character": 6,
+      "kind": 1,
+      "quantity": 7
+    }
+  ],
+  "profile_stages": false,
+  "scenarios": [
+    {
+      "name": "roaming",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13842,
+      "budgeted_cycles": 15122,
+      "reserve_percent": 23.07,
+      "checksum": 63884,
+      "view_sha256": "dc6c38a1a9872c01043501a768414e782c4b923ae740b882868de63678728e54",
+      "actor_sha256": "0982191ce3b02c1fc237702e0ece7003780fbe5fb812d540c054b65bb41c2894",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19539,
+        19772
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 144,
+        "sprite_boxes_excluded": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "player_footprint": [
+          2,
+          2
+        ],
+        "creature_sizes": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "actor_steps": [
+          90,
+          23,
+          23,
+          23,
+          23,
+          22,
+          22,
+          22,
+          22
+        ],
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pickups": 0,
+        "drops": 0,
+        "item_reappearances": 2,
+        "covered_frames": 48,
+        "presented_world_step": 718,
+        "smooth_camera_phase": 0,
+        "state_sha256": "b1d716653761e8a5341bbc11abba28ecb11adff652a628cfd404ad287de730ef"
+      }
+    },
+    {
+      "name": "loot-cover",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13857,
+      "budgeted_cycles": 15137,
+      "reserve_percent": 22.99,
+      "checksum": 63884,
+      "view_sha256": "284658a9a02e9cbe67c61ec0906b9a4fa4a453faeada82573c247c54b256a875",
+      "actor_sha256": "0982191ce3b02c1fc237702e0ece7003780fbe5fb812d540c054b65bb41c2894",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19541,
+        19772
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 144,
+        "sprite_boxes_excluded": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "player_footprint": [
+          2,
+          2
+        ],
+        "creature_sizes": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "actor_steps": [
+          90,
+          23,
+          23,
+          23,
+          23,
+          22,
+          22,
+          22,
+          22
+        ],
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pickups": 0,
+        "drops": 0,
+        "item_reappearances": 6,
+        "covered_frames": 192,
+        "presented_world_step": 718,
+        "smooth_camera_phase": 0,
+        "state_sha256": "93bd7558dc6305270a7eeb5daebd7e7997357b42105fde62fdc71d7b6534b0af"
+      }
+    },
+    {
+      "name": "pickup-drop",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13838,
+      "budgeted_cycles": 15118,
+      "reserve_percent": 23.09,
+      "checksum": 63884,
+      "view_sha256": "7b7026ab5a72d6a4886820201be9586ff5ac8ed91b70ab46864467348d102ee4",
+      "actor_sha256": "0982191ce3b02c1fc237702e0ece7003780fbe5fb812d540c054b65bb41c2894",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19539,
+        19772
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 144,
+        "sprite_boxes_excluded": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "player_footprint": [
+          2,
+          2
+        ],
+        "creature_sizes": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "actor_steps": [
+          90,
+          23,
+          23,
+          23,
+          23,
+          22,
+          22,
+          22,
+          22
+        ],
+        "inventory": [
+          35,
+          0,
+          0,
+          0
+        ],
+        "pickups": 5,
+        "drops": 5,
+        "item_reappearances": 12,
+        "covered_frames": 326,
+        "presented_world_step": 718,
+        "smooth_camera_phase": 0,
+        "state_sha256": "c1f70388cef46ac0984e894f94afeca58091ad001e4bc4738d370172d83ab1e3"
+      }
+    },
+    {
+      "name": "blocked-movement",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13843,
+      "budgeted_cycles": 15123,
+      "reserve_percent": 23.06,
+      "checksum": 63884,
+      "view_sha256": "dc6c38a1a9872c01043501a768414e782c4b923ae740b882868de63678728e54",
+      "actor_sha256": "0982191ce3b02c1fc237702e0ece7003780fbe5fb812d540c054b65bb41c2894",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19541,
+        19773
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 144,
+        "sprite_boxes_excluded": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "player_footprint": [
+          2,
+          2
+        ],
+        "creature_sizes": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "actor_steps": [
+          90,
+          23,
+          23,
+          23,
+          23,
+          22,
+          22,
+          22,
+          22
+        ],
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pickups": 0,
+        "drops": 0,
+        "item_reappearances": 2,
+        "covered_frames": 48,
+        "presented_world_step": 718,
+        "smooth_camera_phase": 0,
+        "state_sha256": "b1d716653761e8a5341bbc11abba28ecb11adff652a628cfd404ad287de730ef"
+      }
+    },
+    {
+      "name": "same-band-effects",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13551,
+      "budgeted_cycles": 14831,
+      "reserve_percent": 24.55,
+      "checksum": 63884,
+      "view_sha256": "60ef66c2923d9b2547115e771ccc5d3a24599eb05b68d896bfb21983eab7f34f",
+      "actor_sha256": "20285927148bae361da709f1e9927ee13b3ecc1f44dc5e45e4122c30d8d4510a",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19539,
+        19772
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 144,
+        "sprite_boxes_excluded": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "player_footprint": [
+          2,
+          2
+        ],
+        "creature_sizes": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "actor_steps": [
+          90,
+          23,
+          23,
+          23,
+          23,
+          22,
+          22,
+          22,
+          22
+        ],
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pickups": 0,
+        "drops": 0,
+        "item_reappearances": 2,
+        "covered_frames": 48,
+        "presented_world_step": 718,
+        "smooth_camera_phase": 0,
+        "state_sha256": "b1d716653761e8a5341bbc11abba28ecb11adff652a628cfd404ad287de730ef"
+      }
+    },
+    {
+      "name": "crowded-grid",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13842,
+      "budgeted_cycles": 15122,
+      "reserve_percent": 23.07,
+      "checksum": 63884,
+      "view_sha256": "dc6c38a1a9872c01043501a768414e782c4b923ae740b882868de63678728e54",
+      "actor_sha256": "0982191ce3b02c1fc237702e0ece7003780fbe5fb812d540c054b65bb41c2894",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19540,
+        19772
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 144,
+        "sprite_boxes_excluded": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "player_footprint": [
+          2,
+          2
+        ],
+        "creature_sizes": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "actor_steps": [
+          90,
+          23,
+          23,
+          23,
+          23,
+          22,
+          22,
+          22,
+          22
+        ],
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pickups": 0,
+        "drops": 0,
+        "item_reappearances": 2,
+        "covered_frames": 48,
+        "presented_world_step": 718,
+        "smooth_camera_phase": 0,
+        "state_sha256": "b1d716653761e8a5341bbc11abba28ecb11adff652a628cfd404ad287de730ef"
+      }
+    },
+    {
+      "name": "horizontal-scroll",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13951,
+      "budgeted_cycles": 15231,
+      "reserve_percent": 22.51,
+      "checksum": 17728,
+      "view_sha256": "b340e149b3b8f4ae62a47b57589043b0a3a1082337231faa2a6215a53f8e2b42",
+      "actor_sha256": "0982191ce3b02c1fc237702e0ece7003780fbe5fb812d540c054b65bb41c2894",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19539,
+        19772
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 144,
+        "sprite_boxes_excluded": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "player_footprint": [
+          2,
+          2
+        ],
+        "creature_sizes": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "actor_steps": [
+          90,
+          23,
+          23,
+          23,
+          23,
+          22,
+          22,
+          22,
+          22
+        ],
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pickups": 0,
+        "drops": 0,
+        "item_reappearances": 2,
+        "covered_frames": 48,
+        "presented_world_step": 718,
+        "smooth_camera_phase": 0,
+        "state_sha256": "b1d716653761e8a5341bbc11abba28ecb11adff652a628cfd404ad287de730ef"
+      }
+    },
+    {
+      "name": "diagonal-scroll",
+      "frames": 600,
+      "elapsed_frames": 600,
+      "completed_frames": 600,
+      "missed_frames": 0,
+      "late_splits": 0,
+      "worst_work_cycles": 13684,
+      "budgeted_cycles": 14964,
+      "reserve_percent": 23.87,
+      "checksum": 14788,
+      "view_sha256": "cb486b17516ba22caa2ee847a34aa5e2a947bff45c81800a689fbeef766e1724",
+      "actor_sha256": "20285927148bae361da709f1e9927ee13b3ecc1f44dc5e45e4122c30d8d4510a",
+      "max_ui_age_frames": 8,
+      "collisions": 0,
+      "display": {
+        "width": 504,
+        "height": 312,
+        "inner": [
+          136,
+          51,
+          320,
+          200
+        ]
+      },
+      "pass": true,
+      "errors": [],
+      "video_frame_interval_cycles": [
+        19539,
+        19773
+      ],
+      "split_pixel_check": {
+        "origin": [
+          140,
+          50
+        ],
+        "scanlines_checked": 144,
+        "sprite_boxes_excluded": 8
+      },
+      "characters": {
+        "creatures": 8,
+        "effects": 16,
+        "items": 16,
+        "player_footprint": [
+          2,
+          2
+        ],
+        "creature_sizes": [
+          1,
+          2,
+          3,
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "actor_steps": [
+          90,
+          23,
+          23,
+          23,
+          23,
+          22,
+          22,
+          22,
+          22
+        ],
+        "inventory": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "pickups": 0,
+        "drops": 0,
+        "item_reappearances": 2,
+        "covered_frames": 48,
+        "presented_world_step": 718,
+        "smooth_camera_phase": 7,
+        "state_sha256": "b1d716653761e8a5341bbc11abba28ecb11adff652a628cfd404ad287de730ef"
+      }
+    }
+  ]
+}

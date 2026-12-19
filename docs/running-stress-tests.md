@@ -4,6 +4,8 @@ The benchmark is a separate ACME assembly PRG. It implements the proposed screen
 
 On `experiment/character-creatures`, use `--tier characters` for the [character movement and persistent-loot experiment](character-creatures.md). Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.
 
+For mixed footprints and per-pixel camera movement, use `--tier sized`; see [sized creatures and smooth scrolling](sized-creatures-and-scrolling.md). The approved single-cell demo remains on `checkpoint/character-grid-demo`.
+
 ## Requirements and commands
 
 Use Python 3 (standard library only), ACME 0.97, and GTK3 VICE 3.8 C64SC. The runner has defaults for this workstation's installed assembler/emulator; pass `--acme PATH --vice PATH` elsewhere. Run from the project root. VICE needs a desktop-capable process outside the restricted sandbox on this workstation.
@@ -47,6 +49,8 @@ The renderer deliberately redraws all 576 visible character cells into the back 
 The map uses 4 KB of logical tiles and a 16 KB expanded character-pair cache. VIC assets/buffers occupy bank `$4000-$7fff`; code and benchmark records are below that. The HUD uses only the last 40 bitmap lines, allowing unused bitmap space to hold its static backup. This fits stock C64 RAM but is a prototype allocation, not the final game's memory budget. No REU or accelerated CPU is required.
 
 ## Automated gate and artifacts
+
+The checks below describe the original tier. The sized tier adds full footprint/layer checks, all eight font phases, the bank-switch header scanline, and all 144 playfield scanlines outside sprite bounds; it retains the frame/deadline/headroom gates. See its design document for the revised memory layout.
 
 The runner checks every scenario for:
 

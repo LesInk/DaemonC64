@@ -36,9 +36,11 @@ engine_init:
     ldx #0
 copy_font:
 !for page,0,7 {
+!if (SIZED = 0) | (page < 4) {
     lda $d000+page*256,x
     sta $4800+page*256,x
-    sta $5800+page*256,x
+!if SIZED = 0 { sta $5800+page*256,x }
+}
 }
     inx
     bne copy_font
@@ -76,7 +78,7 @@ clear_screens:
     lda #32
 !for page,0,3 {
     sta $4400+page*256,x
-    sta $5400+page*256,x
+!if SIZED = 0 { sta $5400+page*256,x }
 }
     lda #12
 !for page,0,3 { sta $d800+page*256,x }
@@ -108,7 +110,7 @@ sprite_setup:
     clc
     adc #$40
     sta $47f8,x
-    sta $57f8,x
+!if SIZED = 0 { sta $57f8,x }
     lda actor_colors,x
     sta $d027,x
     dex
@@ -117,10 +119,10 @@ sprite_setup:
 top_labels:
     lda title,x
     sta $4400,x
-    sta $5400,x
+!if SIZED = 0 { sta $5400,x }
     lda subtitle,x
     sta $4428,x
-    sta $5428,x
+!if SIZED = 0 { sta $5428,x }
     dex
     bpl top_labels
 !if GRID { jsr grid_init }
@@ -132,7 +134,7 @@ backup_hud:
 }
     inx
     bne backup_hud
-    jsr create_world
+!if SIZED = 0 { jsr create_world }
     lda #$ff
     sta $dd04
     sta $dd05
@@ -232,6 +234,32 @@ reset_actors:
 !if BENCHMARK {
 engine_script:
 !if GRID {
+!if SIZED {
+    lda scenario
+    cmp #6
+    bcc sized_camera_done
+    lda step_count
+    and #64
+    bne sized_camera_left
+    inc camera_x
+    jmp sized_camera_y
+sized_camera_left:
+    dec camera_x
+sized_camera_y:
+    lda scenario
+    cmp #7
+    bne sized_camera_done
+    lda step_count
+    asl
+    eor step_count
+    and #128
+    bne sized_camera_up
+    inc camera_y
+    rts
+sized_camera_up:
+    dec camera_y
+sized_camera_done:
+} else {
 !if GRID_CAMERA {
     lda scenario
     cmp #6
@@ -272,6 +300,7 @@ grid_camera_up:
     sbc #8
     sta camera_y
 grid_camera_done:
+}
 }
     rts
 }
@@ -379,9 +408,11 @@ engine_step:
     and #7
     sta glyph_phase
 !if GRID {
+!if SIZED = 0 {
     lda #0
     sta fine_back
     sta glyph_phase
+}
 !if GRID_PROFILE { +grid_stamp 0 }
     jsr grid_move
 !if GRID_PROFILE { +grid_stamp 2 }
@@ -396,7 +427,14 @@ engine_step:
     jsr render_glyphs
 }
     jsr hud_step
+!if SIZED {
+    lda step_count
+    and #7
+    cmp #3
+    bne +
     jsr skill_step
++
+} else { jsr skill_step }
     jsr top_step
 !if GRID_PROFILE { +grid_stamp 8 }
     ; A tiny SID tone models a real register update, not a future music driver.
@@ -648,7 +686,7 @@ hud_advance:
     lda ui_cursor
     and #7
     sta ui_cursor
-    bne +
+!if SIZED { cmp #3 : bne + } else { bne + }
     jsr minimap_step
 +
     rts
@@ -755,7 +793,7 @@ top_step:
     tax
     lda hex_digits,x
     sta $4425
-    sta $5425
+!if SIZED = 0 { sta $5425 }
     lda step_count
     lsr
     lsr
@@ -764,13 +802,13 @@ top_step:
     tax
     lda hex_digits,x
     sta $4424
-    sta $5424
+!if SIZED = 0 { sta $5424 }
 !if BENCHMARK {
     lda scenario
     clc
-    adc #48
+!if SIZED { adc #212 } else { adc #48 }
     sta $4431
-    sta $5431
+!if SIZED = 0 { sta $5431 }
 }
     rts
 
@@ -805,6 +843,7 @@ irq_top:
     sta $d016
     lda #$12
     sta $d018
+!if SIZED { lda #2 : sta $dd00 }
     lda #0
     sta $d015
     lda #1
@@ -828,10 +867,30 @@ irq_middle:
     sta g_front_cx
     lda g_build_cy
     sta g_front_cy
+!if SIZED {
+    lda g_build_step
+    sta g_front_step
+    lda g_build_step+1
+    sta g_front_step+1
+}
 }
     lda #0
     sta ready
 no_swap:
+!if SIZED {
+    lda fine_back
+    sta fine_front
+    lda s_phase_back
+    sta s_phase_front
+    lda front
+    asl
+    asl
+    asl
+    asl
+    asl
+    ora s_phase_front
+    sta s_vic_back
+} else {
     lda front
     beq page_a
     lda #$56
@@ -840,6 +899,7 @@ page_a:
     lda #$12
 page_selected:
     sta $d018
+}
     ; Font/screen pointers can change early: both buffers have identical
     ; top text. Set fine X on the blank final scanline of the uppercase
     ; header, BEFORE line 67's badline stalls the CPU and fetches tiles.
@@ -851,6 +911,12 @@ page_selected:
 wait_playfield:
     cmp $d012
     bne wait_playfield
+!if SIZED {
+    lda #0
+    sta $dd00
+    lda s_vic_back
+    sta $d018
+}
     lda fine_front
     ora #8
     sta $d016
@@ -877,8 +943,17 @@ write_sprites:
     sta $d001,y
 !if GRID {
     lda grid_fx_pointer,x
+!if SIZED {
+    sec
+    sbc #64
+    tay
+    lda s_sprite_ptrs,y
+    sta $c3f8,x
+    sta $cbf8,x
+} else {
     sta $47f8,x
     sta $57f8,x
+}
 }
     dex
     bpl write_sprites
@@ -906,6 +981,7 @@ middle_done:
     lda #210
     jmp irq_schedule
 irq_hud:
+!if SIZED { lda #2 : sta $dd00 }
     lda #$3b
     sta $d011
     lda #$08
@@ -1155,7 +1231,8 @@ actor_colors: !byte 1,2,5,7,8,3,3,3
 bit_masks: !byte 1,2,4,8,16,32,64,128
 fill_masks: !byte 0,128,192,224,240,248,252,255
 terrain_patterns: !byte 0,0,16,0,0,0,0,0,255,129,129,129,255,24,24,24
-hex_digits: !scr "0123456789abcdef"
+hex_digits:
+!if SIZED { !binary "build/stress/assets/header-hex.bin" } else { !scr "0123456789abcdef" }
 title: !scr "diablo64 block out   64x64 tiles      00  "
 subtitle: !scr "scenario 0    frame-sync test            "
 cache_lo: !for row,0,127 { !byte (row & 1)*128 }
