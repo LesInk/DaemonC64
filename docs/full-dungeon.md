@@ -1,6 +1,7 @@
-# Full dungeon stress test
+# Mixed room sizes in the full dungeon
 
-This is the assembly benchmark on `experiment/full-dungeon`. It uses the
+This is the assembly benchmark on `experiment/mixed-room-sizes`. The original
+144-room benchmark remains at `a291a61` on `experiment/full-dungeon`. Both use the
 same 32 by 18 playfield, fixed header, minimap and HUD as the smaller
 [anchor tour](camera-anchors.md). The 64 by 64 tile world holds 128 by 128
 character cells. The 2 by 2 knight moves one cell per step.
@@ -16,7 +17,8 @@ python tools/dungeon_map.py
 The first command shows the NTSC tour in VICE 3.8. The second validates
 both models. Each model writes its own PRG, labels, screenshot and
 `results.json` in the reported build directory. The third command draws
-the actual starting positions and route in `build/stress/dungeon.svg`.
+the actual starting positions and route in `build/stress/dungeon.svg` and
+the numbered rooms and doors in `build/stress/room-plan.svg`.
 
 The default includes 32 warmup frames and a complete 16,274-frame circuit.
 Expect around five to seven minutes per model, including monitor checks.
@@ -26,26 +28,44 @@ test with longer diagonal pans.
 
 ## Level and route
 
-The level has 144 rooms in twelve rows. Chambers have clipped corners,
-alcoves or pillars. Each starts with at least one monster and one treasure
-drop. Gold and potion icons occupy one cell, swords and shields four.
-There are 36 drops of each kind. The map generator checks that the knight
-fits through all 192 passages in both directions.
+The map has 57 rooms on a 12 by 12 grid. One unit is the footprint of
+one room in the original benchmark. It spans several world tiles. The
+header shows the room number and its width by height in these units.
+The two 3 by 3 halls are rooms 004 and 035. The knight enters room 004
+on the top row. Use `--frames 533` to capture the view below.
 
-The scripted walk snakes through the dungeon, then returns north along the
-western edge. It takes 1,524 steps. Its 144 direction and distance records
-replace a per-step script. Doors check player position, direction and room.
-Direct indexing keeps exit lookup independent of the number of doors.
-The 48 additional shortcuts receive geometry checks. The tour exercises
-the other 144 passages in VICE.
+![The knight in Room 004 in VICE 3.8](images/dungeon-hall.png)
 
-Room centers and cameras use separate coordinates. Near the edges the
-camera stays within the level while the knight can enter the outer rooms.
-Each crossing pauses simulation and hides the projectiles. The renderer
-prepares two rows per video frame from a frozen snapshot. It then pans
-horizontally or vertically by four pixels per frame. Only the swept area
-is read, including the extra horizontal cell and lower glyph needed by the
-scroll renderer.
+[Open the numbered floor plan with all 109 doors](images/room-plan.svg)
+
+| Height / width | 1 wide | 2 wide | 3 wide |
+| --- | ---: | ---: | ---: |
+| 1 high | 27 | 6 | 3 |
+| 2 high | 4 | 4 | 4 |
+| 3 high | 4 | 3 | 2 |
+
+The generator in `tools/dungeon_level.py` carves one open floor per room.
+Each entry in `MERGES` gives the left column, top row, width and height
+in grid units, starting at zero. Unclaimed units become 1 by 1 rooms.
+The generator checks for overlapping rooms and leftover internal walls
+before it cuts the doors. Each unit starts with at least one monster and
+one treasure drop, so a 3 by 3 hall has nine drops. Gold and potions take
+one cell each, swords and shields four. There are 36 drops of each kind.
+
+The knight follows a 1,524-step loop through 144 camera positions, returning
+north along the western edge. Of 192 camera connections, 109 pass through
+doors and 83 lie inside rooms. The generator checks clearance for the 2 by 2
+knight in both directions along all 192. The automated tour uses 144 of
+these connections, including 83 doors and 61 pans inside rooms. Each leg
+stores a direction and distance. Camera triggers check the knight's
+position, direction and current camera index.
+
+Camera positions stay within the level at the edges. A pan inside a hall
+keeps the same room number. Every pan pauses simulation and hides the
+projectiles. The renderer prepares two rows per video frame from a frozen
+snapshot. It then pans horizontally or vertically by four pixels per frame.
+Only the swept area is read, including the extra horizontal cell and lower
+glyph needed by the scroll renderer.
 
 ## Population and timing
 
@@ -72,28 +92,30 @@ through `--effects 32` to compare loads.
 ## Checks and memory
 
 The Python model tracks the whole level, all actors, their footprints,
-projectile scheduling, the camera and the minimap marker. It checks the
-first gold cover/reveal, departures, sampled pan phases, arrivals and the
-final frame against VICE. Timing checks require zero misses and late
-splits, the expected frame period, and 10% free after a 1,280-cycle tail.
+projectile scheduling, the camera, the room number and dimensions in the
+header and the minimap marker. It checks the first gold cover/reveal,
+departures, sampled pan phases, arrivals and the final frame against VICE.
+Timing checks require zero misses and late splits, the expected frame
+period, and 10% free after a 1,280-cycle tail.
 
-The C64 stores five actor arrays at $5200 through $56ff, 16-bit turn counts
-at $c800 through $c9ff and nine saved ground cells per actor at $f400
-through $fcff. Navigation tables begin at $e900. Four sprite-independent
-character fonts, the world map and the screen copy kernel are shared with
-the anchor renderer. The 6510 runs with the KERNAL banked out.
+The C64 stores five actor arrays at $5200 through $56ff. The table at
+$5700 maps cameras to rooms. The 16-bit turn counts occupy $c800 through
+$c9ff, followed by the room dimensions at $ca00. Each actor has nine
+saved ground cells in $f400 through $fcff. Navigation tables begin at $e900.
+The dungeon shares four character fonts, the world map and the screen
+copy kernel with the anchor renderer. The 6510 runs with the KERNAL banked out.
 
 ## VICE 3.8 circuit results
 
 | Model | Measured frames | Worst work cycles | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 16,274 | 13,231 | 15.12% | 0 | 0 |
-| PAL | 16,274 | 13,224 | 26.21% | 0 | 0 |
+| NTSC | 16,274 | 13,329 | 14.54% | 0 | 0 |
+| PAL | 16,274 | 13,296 | 25.84% | 0 | 0 |
 
 Including warmup, each run contained 12,224 gameplay ticks and 4,082
-transition frames. All 255 monsters appeared across the 851 probes. Each
-received 382 turns. The totals were 70,271 successful moves (67,565 ending
-offscreen) and 27,139 blocked attempts. A dragon in a tight space managed
-just two steps. The regular turn schedule does not guarantee progress in
-traffic. The longest gap between projectile appearances was four gameplay
-ticks.
+transition frames. All 255 monsters moved and each received 382 turns.
+The 851 probes checked the positions of all 255 monsters, with 254
+appearing on screen at least once at those checkpoints. The totals were
+82,291 successful moves (79,189 ending offscreen) and 15,119 blocked
+attempts. The longest gap between projectile appearances was four
+gameplay ticks.

@@ -11,7 +11,7 @@ Use this document to capture project intent, current focus, and outstanding work
 - Current artifacts: ACME stress targets in `src/stress.asm` / `src/engine/`, legacy playable `src/main.asm`, deferred `src/main.c`, and generated builds under `build/`.
 
 ## Active Goals
-Current experiment: [full dungeon](docs/full-dungeon.md) on `experiment/full-dungeon`. The larger tour visits 144 rooms with 255 persistent monsters and 32 projectiles. The smaller [camera anchors](docs/camera-anchors.md) workload is preserved at `4433556` and remains available as `--tier anchors`. The continuous composite-art renderer is preserved at `e50a672` on `experiment/composite-art` with its known timing failures. The approved sized demo is saved at `577ce2a` on `checkpoint/sized-creatures-demo` and `experiment/sized-creatures`. The approved character-grid demo is preserved at `c7253cb` on `checkpoint/character-grid-demo` and `experiment/character-creatures`. The earlier hybrid crowd renderer remains on `experiment/hybrid-crowd` (`71b9211`). See [sized creatures and smooth scrolling](docs/sized-creatures-and-scrolling.md).
+Current experiment: [full dungeon](docs/full-dungeon.md) on `experiment/mixed-room-sizes`. The tour visits 57 rooms of nine sizes with 255 persistent monsters and 32 projectiles. The original 144-room layout remains at `a291a61` on `experiment/full-dungeon`. The smaller [camera anchors](docs/camera-anchors.md) workload is preserved at `4433556` and remains available as `--tier anchors`. The continuous composite-art renderer is preserved at `e50a672` on `experiment/composite-art` with its known timing failures. The approved sized demo is saved at `577ce2a` on `checkpoint/sized-creatures-demo` and `experiment/sized-creatures`. The approved character-grid demo is preserved at `c7253cb` on `checkpoint/character-grid-demo` and `experiment/character-creatures`. The earlier hybrid crowd renderer remains on `experiment/hybrid-crowd` (`71b9211`). See [sized creatures and smooth scrolling](docs/sized-creatures-and-scrolling.md).
 
 1. Continue engine development in ACME assembly, with a separate stress PRG; integrate the validated engine into the playable target later.
 2. Stabilize screen rendering, sprite movement, and joystick input.
@@ -23,6 +23,7 @@ Current experiment: [full dungeon](docs/full-dungeon.md) on `experiment/full-dun
 ## Immediate Next Actions
 - Current stress command: `python tools/stress.py --tier dungeon --model both`. Add `--visible` to watch the scripted tour.
 - [x] Populate the full level and check all 144 camera positions, including the outer corridors.
+- [x] Merge rooms in all nine sizes from 1 by 1 to 3 by 3 and check room labels across internal pans.
 - [x] Exercise 100 persistent mixed-size monsters, 32 projectiles and a 2?2 player crossing between three camera anchors.
 - [ ] Extend the anchor test with free navigation, denser encounters and projectile hits before treating it as a combat budget.
 - Earlier continuous artwork review command: `python tools/stress.py --tier sized --composite-art --model ntsc --visible`. Without the flag, the demo still uses repeated placeholders.

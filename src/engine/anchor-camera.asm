@@ -264,6 +264,7 @@ a_arrive:
     sta coarse_x
     lda a_anchor_y,x
     sta coarse_y
+!if DUNGEON { jsr a_room_number }
     lda #0
     sta a_mode
     inc a_transitions

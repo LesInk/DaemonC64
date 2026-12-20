@@ -9,3 +9,5 @@
 - [Sized creatures and smooth scrolling](sized-creatures-and-scrolling.md): mixed footprints, 2?2 player, larger treasure, and per-pixel camera movement.
 
 - [Composite artwork and object colors](composite-art.md): corrected multi-tile knight/dragon/item artwork requirements and the preserved demo checkpoint.
+
+- [Mixed room sizes in the full dungeon](full-dungeon.md) includes the room plan and stress test results for 255 monsters.

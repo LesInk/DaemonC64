@@ -17,6 +17,8 @@ class Tour:
         self.groups=level.GROUPS
         self.centers=level.CENTERS
         self.visited={0}
+        self.room_ids=level.ROOM_ID if dungeon else list(range(len(self.centers)))
+        self.room_changes=0
         self.gold=(4+4*128) if dungeon else (45*128+24)
         self.ground,self.shapes,self.pos,self.direction=level.fixture()
         self.occupied=set()
@@ -114,6 +116,8 @@ class Tour:
                 self.cx=x+(tx-x)*offset//length
                 self.cy=y+(ty-y)*offset//length
                 if offset==length:
+                    if self.room_ids[self.anchor]!=self.room_ids[self.target]:
+                        self.room_changes+=1
                     self.anchor=self.target
                     self.visited.add(self.anchor)
                     self.pan=0
@@ -160,6 +164,13 @@ class Tour:
         self.visible.update(i for i in range(1,len(self.pos)) if self.in_view(i))
         expect('a_fault',[0])
         expect('a_anchor',[self.anchor])
+        if self.dungeon:
+            number=self.room_ids[self.anchor]
+            room=self.level.ROOMS[number]
+            header=m.memory(0x4428,22)
+            if (header[7:10]!=f'{number+1:03}'.encode() or header[19]!=48+room.width
+                    or header[21]!=48+room.height):
+                raise AssertionError(f'Frame {self.frame}: incorrect room ID or dimensions')
         expect('fine_front',[7-self.cx%8])
         expect('s_phase_front',[self.cy%8//2])
         expect('a_x',[x for x,y in self.pos])
@@ -250,7 +261,9 @@ class Tour:
         m.anchor_boxes=[(self.fx[i]+32,self.fy[i]+16,24,21) for i in self.ids] if self.enabled else []
         pixels=verify_split_pixels(m,s)
         return dict(gameplay_frames=self.play,frozen_frames=self.frozen,transitions=self.transitions,
-                    probes=self.checked,treasure_restored=self.restored,monsters=len(self.pos)-1,rooms_visited=len(self.visited),
+                    probes=self.checked,treasure_restored=self.restored,monsters=len(self.pos)-1,rooms_visited=len({self.room_ids[i] for i in self.visited}),
+                    anchors_visited=len(self.visited),room_crossings=self.room_changes,
+                    within_room_pans=self.transitions-self.room_changes,
                     size_counts=[self.sizes[1:].count(i) for i in (1,2,3)],
                     monster_turn_range=[min(self.turns[1:]),max(self.turns[1:])],
                     offscreen_moves=self.offscreen_moves,distinct_monsters_at_probes=len(self.visible),

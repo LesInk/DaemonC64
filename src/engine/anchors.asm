@@ -58,6 +58,7 @@ a_queue: !byte 0
 a_probe: !byte 0
 a_tick: !byte 0
 grid_reset:
+!if DUNGEON { jsr a_room_number }
     lda #7
     sta fine_back
     sta fine_front
@@ -242,8 +243,16 @@ a_probe_now:
     rts
 
 !if DUNGEON {
-; Render a one-based room number in the fixed header. Return units in A.
+; The camera anchor can change within a single chamber. Translate it to
+; a physical room ID before displaying the one-based number and footprint.
 a_room_number:
+    ldx a_anchor
+    ldy a_room_id,x
+    lda a_room_width,y
+    sta $443b
+    lda a_room_height,y
+    sta $443d
+    tya
     clc
     adc #1
     ldx #48
@@ -264,6 +273,8 @@ a_room_number:
     bne -
 +
     stx $4430
+    adc #48
+    sta $4431
     rts
 }
 !if * > $2000 { !error "Anchor front overlaps copy kernel" }

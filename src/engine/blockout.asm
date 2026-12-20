@@ -854,11 +854,10 @@ top_step:
     lda scenario
     clc
 !if ANCHORS { lda a_anchor }
-!if DUNGEON {
-    jsr a_room_number
-}
+!if DUNGEON = 0 {
 !if SIZED & (COMPOSITE = 0) { adc #212 } else { adc #48 }
     sta $4431
+}
 !if SIZED = 0 { sta $5431 }
 }
     rts
@@ -1371,7 +1370,7 @@ hex_digits:
 !if ANCHORS {
 !if DUNGEON {
 title: !scr "full dungeon   255 monsters   tick      "
-subtitle: !scr "room   000    144 rooms    64x64        "
+subtitle: !scr "room   001    size 1x1    64x64 dungeon "
 } else {
 title: !scr "anchor test    100 monsters   tick      "
 subtitle: !scr "camera   0    64x64 dungeon             "

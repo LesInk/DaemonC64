@@ -42,4 +42,4 @@ For the implemented composite artwork and colors, launch with `--tier sized --co
 
 The [camera-anchor tour](camera-anchors.md) runs with `python tools/stress.py --tier anchors --visible`. The scripted knight walks through four directional triggers. Simulation pauses while the camera moves. This benchmark takes no controller input.
 
-The [full dungeon test](full-dungeon.md) runs with `python tools/stress.py --tier dungeon --visible`. The knight follows a closed route through 144 rooms. Its movement and camera crossings are automatic.
+The [full dungeon test](full-dungeon.md) runs with `python tools/stress.py --tier dungeon --visible`. The knight follows a closed route through 57 rooms. The header shows the current room number and its width by height. Its movement and camera crossings are automatic.

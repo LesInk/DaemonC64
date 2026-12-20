@@ -10,7 +10,7 @@ For actual multi-tile silhouettes and per-instance colors, add `--composite-art`
 
 For the [camera-anchor tour](camera-anchors.md), use `python tools/stress.py --tier anchors --model both`. This separate profile runs one 1,000-frame tour after 32 warmup frames. It checks 100 persistent monsters, 32 logical projectiles and four paused diagonal transitions. Use `--effects 16` for a shorter sprite rotation. The general eight-scenario timing below applies to the earlier tiers.
 
-For the [full dungeon](full-dungeon.md), use `python tools/stress.py --tier dungeon --model both`. The standard profile visits all 144 rooms. Use `--frames 350` to sample the start of the route, or `--visible` to watch the tour. Run `python tools/dungeon_map.py` for the level diagram.
+For the [full dungeon](full-dungeon.md), use `python tools/stress.py --tier dungeon --model both`. The standard profile visits 144 camera positions across all 57 rooms. Use `--frames 350` to sample the start of the route, or `--visible` to watch the tour. Run `python tools/dungeon_map.py` for the numbered room plan and the level diagram.
 
 ## Requirements and commands
 

@@ -478,7 +478,7 @@ def run_model(args, model, out):
                     tour.probe(monitor,symbols)
                     if args.tier=='dungeon' and tour.transitions!=previous and tour.transitions%12==0:
                         print(f'{model}: {tour.transitions} pans at frame {tour.frame}, '
-                              f'{len(tour.visited)} rooms checked',flush=True)
+                              f'{len(tour.visited)} anchors checked',flush=True)
                     monitor.command(0xaa)
                     continue
                 if args.tier not in ('anchors','dungeon') and config and pc == symbols['grid_loot_probe_checkpoint']:
