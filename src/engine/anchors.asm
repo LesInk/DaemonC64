@@ -45,6 +45,12 @@ a_anchor: !byte 0
 a_target: !byte 0
 a_mode: !byte 0
 a_path: !byte 0
+!if DUNGEON {
+a_leg_step: !byte 0
+A_SAVED = $f400
+} else {
+A_SAVED = $c800
+}
 a_fault: !byte 0
 a_cursor: !byte 1
 a_next: !byte 0
@@ -74,14 +80,15 @@ a_init_fx:
     lda #0
     tax
 -
-!for page,0,3 { sta $c800+256*page,x }
+!if DUNGEON {
+!for page,0,8 { sta A_SAVED+256*page,x }
+} else {
+!for page,0,3 { sta A_SAVED+256*page,x }
+}
     inx
     bne -
     lda #27
-    sta $c800
-    sta $c800+101
-    sta $c800+202
-    sta $c800+303
+!for plane,0,3 { sta A_SAVED+plane*(CREATURE_COUNT+1) }
     ; Boot-time full redraw. Subsequent stationary updates patch dirty cells.
     ldx #0
 a_initial_row:
@@ -165,7 +172,9 @@ a_group:
     lda a_cursor
     cmp a_next
     bne a_group
-    cmp #101
+    ; The dungeon uses every nonzero byte ID. Advancing after ID 255
+    ; wraps the cursor and the exclusive group end to zero together.
+    cmp #<(CREATURE_COUNT+1)
     bne +
     lda #1
     sta a_cursor
@@ -179,6 +188,16 @@ a_group:
     ldx #0
     jsr a_move
     jsr a_check_doors
+!if DUNGEON {
+    ; A 1,524-step circuit fits in 144 direction/run-length records.
+    ldx a_path
+    inc a_leg_step
+    lda a_leg_step
+    cmp a_walk_len,x
+    bne a_publish
+    lda #0
+    sta a_leg_step
+}
     inc a_path
     lda a_path
     cmp #A_PATH_LEN
@@ -222,6 +241,31 @@ a_probe_now:
 +
     rts
 
+!if DUNGEON {
+; Render a one-based room number in the fixed header. Return units in A.
+a_room_number:
+    clc
+    adc #1
+    ldx #48
+-
+    cmp #100
+    bcc +
+    sbc #100
+    inx
+    bne -
++
+    stx $442f
+    ldx #48
+-
+    cmp #10
+    bcc +
+    sbc #10
+    inx
+    bne -
++
+    stx $4430
+    rts
+}
 !if * > $2000 { !error "Anchor front overlaps copy kernel" }
 * = $2000
 ; One 6510 LAX loads the pair code into A for the matrix and X for color.

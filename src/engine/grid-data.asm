@@ -21,6 +21,8 @@ g_phase = $ce
 g_loop = $cf
 g_fx_nx = $d0
 g_fx_ny = $d1
+!ifndef DUNGEON { DUNGEON = 0 }
+!if DUNGEON = 0 {
 g_steps: !fill CREATURE_COUNT+1,0
 g_item_x: !fill ITEM_COUNT,0
 g_item_y: !fill ITEM_COUNT,0
@@ -39,6 +41,7 @@ g_recovered: !word 0
 g_exposed: !word 0
 g_was_covered: !byte 0
 g_zero_end:
+}
 g_fx_ticks: !fill EFFECT_COUNT,0
 g_fx_age: !fill EFFECT_COUNT,0
 g_fx_seen_lo: !fill EFFECT_COUNT,0
@@ -79,7 +82,7 @@ g_fx_start_x: !for i,0,EFFECT_COUNT-1 { !byte 16+((i*13) % 216) }
 g_fx_start_y: !for i,0,EFFECT_COUNT-1 { !byte 24+((i*7) % 88) }
 
 !if SIZED {
-!if COMPOSITE {
+!if COMPOSITE & (DUNGEON = 0) {
 g_actor_color: !fill CREATURE_COUNT+1,1
 g_item_color: !fill ITEM_COUNT,7
 }
@@ -102,9 +105,11 @@ s_clear: !byte 0
 s_old_cx: !byte 8
 s_old_cy: !byte 16
 s_saved_kind: !byte 0
+!if DUNGEON = 0 {
 g_size: !fill CREATURE_COUNT+1,1
 s_schedule:
 !if COMPOSITE { !byte 3,5,13,29 } else { !byte 3,5,7,13,15,21,23,29,31 }
 s_start_x: !byte 12,13,20,24,28,20,24,28,20,24,28,20
 s_start_y: !byte 22,24,20,20,20,24,24,24,28,28,28,36
+}
 }

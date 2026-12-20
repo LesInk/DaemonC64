@@ -6,9 +6,17 @@
 !binary "build/stress/assets/effects.bin"
 * = $5200
 !source "build/stress/assets/anchor-data.asm"
+!if DUNGEON {
+; Generated actor planes start at $5200, navigation data at $e900.
+    !if * > $f400 { !error "Dungeon navigation tables overflow" }
+    * = $c800
+a_turns: !fill 256,0
+a_turns_hi: !fill 256,0
+} else {
 a_turns: !fill 101,0
 a_turns_hi: !fill 101,0
 !if * > $5800 { !error "Actor records overflow" }
+}
 * = $5800
 !binary "build/stress/assets/composite-high-fonts.bin",2048,0
 !binary "build/stress/assets/composite-high-fonts.bin",2048,4096
@@ -19,11 +27,16 @@ a_palette: !binary "build/stress/assets/anchor-colors.bin"
 !binary "build/stress/assets/anchor-hud.bin"
 * = $8000
 !binary "build/stress/assets/anchor-world.bin"
-; $c000..$c7ff frozen strip, $c800..$cbff actor underlays
+; Both profiles freeze rows at $c000..$c7ff. The small tour stores actor
+; underlays at $c800. The dungeon stores 16-bit turn counters there and
+; places nine full 256-byte underlay planes at $f400..$fcff.
 * = $cc00
 !binary "build/stress/assets/anchor-pairs.bin"
 * = $e000
 !source "src/engine/anchor-movement.asm"
 !source "src/engine/anchor-camera.asm"
 !source "src/engine/grid-effects.asm"
+!if DUNGEON {
+    !if * > $e900 { !error "Dungeon engine overlaps navigation" }
+}
 !if * > $fffa { !error "Anchor engine overlaps interrupt vectors" }

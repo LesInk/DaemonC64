@@ -854,6 +854,9 @@ top_step:
     lda scenario
     clc
 !if ANCHORS { lda a_anchor }
+!if DUNGEON {
+    jsr a_room_number
+}
 !if SIZED & (COMPOSITE = 0) { adc #212 } else { adc #48 }
     sta $4431
 !if SIZED = 0 { sta $5431 }
@@ -1366,8 +1369,13 @@ terrain_patterns: !byte 0,0,16,0,0,0,0,0,255,129,129,129,255,24,24,24
 hex_digits:
 !if SIZED & (COMPOSITE = 0) { !binary "build/stress/assets/header-hex.bin" } else { !scr "0123456789abcdef" }
 !if ANCHORS {
+!if DUNGEON {
+title: !scr "full dungeon   255 monsters   tick      "
+subtitle: !scr "room   000    144 rooms    64x64        "
+} else {
 title: !scr "anchor test    100 monsters   tick      "
 subtitle: !scr "camera   0    64x64 dungeon             "
+}
 } else {
 title: !scr "diablo64 block out   64x64 tiles      00  "
 subtitle: !scr "scenario 0    frame-sync test            "

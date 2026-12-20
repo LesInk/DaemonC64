@@ -1,7 +1,7 @@
-; Four directed edges. The trigger is reached by a successful player step.
+; Directed edges. The trigger is reached by a successful player step.
 ; Each pan reads the frozen world, including creatures that moved off screen.
-; Local strip coordinates let the second pair of anchors have a different
-; distance and vertical direction without changing the screen kernel.
+; The original anchor tour pans diagonally. The dungeon pans along the
+; corridor axis at four pixels per frame. Both use one frozen-row kernel.
 a_min_x: !byte 0
 a_min_y: !byte 0
 a_len: !byte 0
@@ -19,6 +19,56 @@ a_group_lo: !for i,0,27 { !byte (i & 7)*32 }
 ; The input script supplies a direction only. Test the resulting world
 ; position against exits for this anchor, never a frame number or path index.
 a_check_doors:
+!if DUNGEON {
+    ; Index by facing and current room. No linear scan of all 384 exits.
+    ldx a_anchor
+    lda a_dir
+    beq a_east
+    cmp #1
+    beq a_south
+    cmp #2
+    beq a_west
+    lda a_door_x_3,x
+    cmp a_x
+    bne a_no_exit
+    lda a_door_y_3,x
+    cmp a_y
+    bne a_no_exit
+    lda a_door_to_3,x
+    jmp a_start_pan
+a_east:
+    lda a_door_x_0,x
+    cmp a_x
+    bne a_no_exit
+    lda a_door_y_0,x
+    cmp a_y
+    bne a_no_exit
+    lda a_door_to_0,x
+    jmp a_start_pan
+a_south:
+    lda a_door_x_1,x
+    cmp a_x
+    bne a_no_exit
+    lda a_door_y_1,x
+    cmp a_y
+    bne a_no_exit
+    lda a_door_to_1,x
+    jmp a_start_pan
+a_west:
+    lda a_door_x_2,x
+    cmp a_x
+    bne a_no_exit
+    lda a_door_y_2,x
+    cmp a_y
+    bne a_no_exit
+    lda a_door_to_2,x
+    jmp a_start_pan
+a_no_exit:
+    rts
+a_pan_width: !byte 0
+a_pan_height: !byte 0
+a_vertical_pan: !byte 0
+} else {
     ldx #A_DOORS-1
 a_check_door:
     lda a_anchor
@@ -40,6 +90,7 @@ a_next_door:
     bpl a_check_door
     rts
 
+}
 a_start_pan:
     sta a_target
     tax
@@ -55,6 +106,35 @@ a_start_pan:
     lda a_anchor_y,x
 +
     sta a_min_y
+!if DUNGEON {
+    ; Pack only the swept rectangle. Leave room for the extra column
+    ; used by D016 and one lower glyph for vertical font pairs.
+    lda #32
+    sta a_pan_width
+    lda #18
+    sta a_pan_height
+    lda #0
+    sta a_vertical_pan
+    lda coarse_x
+    cmp a_anchor_x,x
+    bne a_horizontal_distance
+    inc a_vertical_pan
+    lda coarse_y
+    sec
+    sbc a_anchor_y,x
+    bcs +
+    eor #255
+    clc
+    adc #1
++
+    pha
+    clc
+    adc #18
+    sta a_pan_height
+    pla
+    jmp a_distance
+a_horizontal_distance:
+}
     lda coarse_x
     sec
     sbc a_anchor_x,x
@@ -63,6 +143,14 @@ a_start_pan:
     clc
     adc #1
 +
+!if DUNGEON {
+    pha
+    clc
+    adc #32
+    sta a_pan_width
+    pla
+a_distance:
+}
     asl
     sta a_len
     lda #0
@@ -77,12 +165,23 @@ a_camera_step:
     lda a_mode
     cmp #1
     bne a_scroll
+!if DUNGEON {
+    jsr a_pack_row
+    lda a_prep_row
+    cmp a_pan_height
+    beq a_ready_pan
+    jsr a_pack_row
+    lda a_prep_row
+    cmp a_pan_height
+a_ready_pan:
+} else {
     ; Compile two rows per frozen frame. 53 by 28 includes the extra
     ; horizontal cell and the longest diagonal's complete swept rectangle.
     jsr a_pack_row
     jsr a_pack_row
     lda a_prep_row
     cmp #28
+}
     bne +
     inc a_mode
 +
@@ -90,6 +189,16 @@ a_camera_step:
 
 a_scroll:
     inc a_progress
+!if DUNGEON {
+    lda #0
+    sta a_strip_x
+    sta a_strip_y
+    sta s_phase_back
+    lda #7
+    sta fine_back
+    lda a_vertical_pan
+    bne a_vertical_offset
+}
     ldx a_target
     lda a_progress
     ldy coarse_x
@@ -106,6 +215,10 @@ a_scroll:
     lda #3
 +
     sta fine_back
+!if DUNGEON {
+    jmp a_aligned
+a_vertical_offset:
+}
     lda a_progress
     ldy coarse_y
     cpy a_min_y
@@ -114,6 +227,7 @@ a_scroll:
     sec
     sbc a_progress
 +
+!if DUNGEON { asl }
     pha
     and #3
     sta s_phase_back
@@ -180,7 +294,7 @@ a_pack_row:
     sta a_strip
     lda a_strip_hi,x
     sta a_strip+1
-    ldy #52
+!if DUNGEON { ldy a_pan_width } else { ldy #52 }
 a_pack_cell:
     lda (a_first),y
     tax

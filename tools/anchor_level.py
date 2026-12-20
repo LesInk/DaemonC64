@@ -103,11 +103,10 @@ def fixture():
     return ground,shapes,positions,directions
 
 
-def generate(out: Path):
-    glyphs,maps,pairs=definition()
-    ground,shapes,positions,directions=fixture()
+def write_assets(out,ground,shapes,positions,sizes):
+    _,_,pairs=definition()
     world=ground.copy()
-    for i,((x,y),n) in enumerate(zip(positions,SIZES)):
+    for i,((x,y),n) in enumerate(zip(positions,sizes)):
         for cell,v in zip(cells(x,y,n),shapes[n if i else 0]):
             world[cell]=v
     (out/'anchor-world.bin').write_bytes(world)
@@ -135,6 +134,12 @@ def generate(out: Path):
             if sum(ground[p]==1 for p in cells(x*4,y*4,4))>=8:
                 hud[off]|=mask
     (out/'anchor-hud.bin').write_bytes(hud)
+    return single
+
+
+def generate(out: Path):
+    ground,shapes,positions,directions=fixture()
+    single=write_assets(out,ground,shapes,positions,SIZES)
     lines=[]
     def table(name,values):
         lines.append(name+': !byte '+','.join(map(str,values)))

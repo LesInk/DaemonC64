@@ -1,4 +1,4 @@
-; Stable world IDs 1..100. Cell codes 1..16 and 25 are solid, 17..24/26
+; Stable world IDs 1..CREATURE_COUNT. Cell codes 1..16 and 25 are solid, 17..24/26
 ; are treasure, 27 is reserved for the scripted hero. Check only the leading
 ; edge of a cardinal step: the rest overlaps the actor's own legal footprint.
 a_dx: !byte 1,0,255,0
@@ -142,7 +142,7 @@ a_allowed:
 
 ; Save the actual ground beneath every occupied cell. Restore the complete
 ; old rectangle before capturing the new one, including overlapping steps.
-; X remains the actor ID. The nine underlay planes have 101 entries each.
+; X remains the actor ID. The nine underlay planes have one entry per ID.
 !macro a_stamp .n {
 !for pass,0,1 {
 !for row,0,.n-1 {
@@ -155,11 +155,11 @@ a_allowed:
 !for col,0,.n-1 {
 !if col { iny }
 !if pass = 0 {
-    lda $c800+(row*.n+col)*101,x
+    lda A_SAVED+(row*.n+col)*(CREATURE_COUNT+1),x
     sta (srcptr),y
 } else {
     lda (srcptr),y
-    sta $c800+(row*.n+col)*101,x
+    sta A_SAVED+(row*.n+col)*(CREATURE_COUNT+1),x
     ldx a_art_index
     lda a_art+row*.n+col,x
     sta (srcptr),y
