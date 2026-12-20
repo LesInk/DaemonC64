@@ -42,7 +42,6 @@ skip_turn:
 turns_done:
     rts
 turns_left: !byte 0
-rounds: !byte 0
 hit_used: !byte 0
 
 try_cast:
@@ -51,14 +50,14 @@ try_cast:
     lda #0
     sta walk_cast
     dex
-    lda skill_delay,x
-    bne cast_done
     lda mana
     sec
     sbc mana_cost,x
     bcs cast_space
-    jmp hud_empty
+    jmp try_melee
 cast_space:
+    ldy skill_delay,x
+    bne cast_done
     ; Don't replace existing missiles, including those from enemies.
     ; Wait for enough slots to emit the complete chosen formation.
     sta mana_after
@@ -180,7 +179,7 @@ advance_bolt:
     cmp #1
     beq bolt_stop
     cmp #31
-    bcs bolt_stop
+    beq bolt_stop
     cmp #25
     beq bolt_actor
     cmp #17
@@ -367,9 +366,12 @@ unlink_middle:
 hurt_enemy:
     ldy shot_x,x
     sty impact_x
+    lda shot_y,x
+    sta impact_y
+find_impact:
     lda (srcptr),y
     tay
-    lda shot_y,x
+    lda impact_y
     sec
     sbc tile_offset,y
     tay
@@ -389,13 +391,20 @@ bad_impact:
     inc a_fault
     rts
 impact:
+    lda melee_flag
+    beq +
+    jmp melee_hit_target
++
     ldy bolt_index
     lda shot_type,y
     tay
+    lda skill_damage,y
+    sta damage
+take_hit:
     lda enemy_hp,x
     beq impact_done
     sec
-    sbc skill_damage,y
+    sbc damage
     bcs +
     lda #0
 +
@@ -503,10 +512,7 @@ drop_coin:
     bpl -
     ; A surrounded goblin standing on treasure has no free square.
     ; Credit the coin directly rather than erasing a protected drop.
-    inc gold
-    bne +
-    inc gold+1
-+
+    jsr add_coin
     lda #23
     jmp hud_notice
 nearby_coin:

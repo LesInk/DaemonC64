@@ -101,8 +101,8 @@ hud_digits:
     rts
 
 ; Labels are screen codes in a fixed-width table. Digits start at column 8.
-hud_text_lo: !for i,0,25 { !byte <(hud_messages+20*i) }
-hud_text_hi: !for i,0,25 { !byte >(hud_messages+20*i) }
+hud_text_lo: !for i,0,26 { !byte <(hud_messages+20*i) }
+hud_text_hi: !for i,0,26 { !byte >(hud_messages+20*i) }
 hud_messages:
     !scr "wasd move   1-6 pick"
     !scr "bolt        mana    "
@@ -130,7 +130,8 @@ hud_messages:
     !scr "+1 gold             "
     !scr "fallen  return: rise"
     !scr "map   m to close    "
-!if * != hud_messages+520 { !error "Unexpected tooltip width" }
+    !scr "equipment           "
+!if * != hud_messages+540 { !error "Unexpected tooltip width" }
 
 ; Keep values and presentation independent. Each update paints at most
 ; one scanline of each bulb. The outline and other HUD pixels stay intact.

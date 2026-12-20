@@ -170,18 +170,42 @@ mouse_ui:
     sta mouse_fire
 +
     lda mouse_click
-    beq check_map
-    lda in_field
+    bne +
+    jmp check_map
++
+    lda #0
     sta mouse_fire
     ldx mouse_target
     cpx #9
     beq toggle_map
     lda map_mode
     bne check_map
+    lda in_field
+    beq check_slot
+    cpx #12
+    bcc click_walk
+    cpx #15
+    bcs click_walk
+    lda #1
+    sta mouse_fire
+    lda #0
+    sta walk_auto
+    jmp click_field
+click_walk:
+    lda mouse_cell_x
+    sta dest_x
+    lda mouse_cell_y
+    sta dest_y
+    lda #0
+    sta walk_retry
+    lda #1
+    sta walk_auto
+    jmp mouse_finish
+check_slot:
     cpx #1
-    bcc click_field
+    bcc mouse_finish
     cpx #7
-    bcs click_field
+    bcs mouse_finish
     jsr mouse_select
     jmp mouse_finish
 toggle_map:
@@ -356,15 +380,12 @@ mouse_field:
     clc
     adc coarse_y
     tax
+    stx mouse_cell_y
     lda mouse_right
     beq +
-    cmp last_right
-    beq +
-    sty dest_x
-    stx dest_y
-    lda #1
-    sta walk_auto
+    ; Left click now chooses attack or movement. Right click cancels.
     lda #0
+    sta walk_auto
     sta walk_retry
 +
     jsr mouse_identify
@@ -450,6 +471,16 @@ mouse_identify:
     sta srcptr+1
     sty identify_x
     lda (srcptr),y
+    cmp #32
+    bcc +
+    cmp #40
+    beq mouse_sword
+    lda #26
+    rts
+mouse_sword:
+    lda #18
+    rts
++
     tay
     ; The knight and skeleton share their two lower tiles. Check the
     ; knight's actual rectangle before resolving the shared glyphs.

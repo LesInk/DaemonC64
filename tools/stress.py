@@ -414,8 +414,9 @@ def run_model(args, model, out):
         # The monitor drives repeatable POT changes and PB4 clicks. Keep
         # the host pointer free throughout the automated run.
         command += ['-controlport1device', '3', '+mouse']
-        config.update(items=146, logical_projectiles=16)
-        report.update(profile='cavern-combat', frames=None, scope='1351, combat, pickups, maps, SID and camera')
+        # 143 room rolls, two starting coins and two starting bottles.
+        config.update(items=147, logical_projectiles=16)
+        report.update(profile='cavern-combat', frames=None, scope='town, inventory, procedural levels, 1351, combat, maps, SID and camera')
     if args.visible:
         command += ['-windowxpos', '100', '-windowypos', '100']
     report['vice_command'] = command
@@ -433,7 +434,8 @@ def run_model(args, model, out):
                                        stdout=log, stderr=log)
         deadline = time.monotonic() + (args.frames + args.warmup) * 8 / (50 if model == 'pal' else 59.826) * 2 + 60
         if args.check_play:
-            deadline = time.monotonic() + 90
+            # The four score repetitions alone take about 112 seconds at stock speed.
+            deadline = time.monotonic() + 300
         if args.watchdog_seconds is not None:
             deadline = time.monotonic() + args.watchdog_seconds
         for _ in range(100):

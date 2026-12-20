@@ -83,6 +83,130 @@ def verify(monitor, symbols, model, out, period, allowance):
         raise AssertionError('Room diagnostics still present')
     if read('music_index')==255:
         raise AssertionError('Background track did not start')
+    def button(col,row):
+        point(35+col*8,20+row*8)
+        click()
+        advance(14)
+
+    def descend(seed):
+        point(91,148)
+        click()
+        advance(14)
+        expect('generating',1)
+        write('seed',struct.pack('<H',seed))
+        advance(295)
+        expect('town_ready',1)
+        expect('generating',0)
+        expect('a_fault',0)
+        expect('misses',0,2)
+
+    def escape():
+        # PB7 with the RUN/STOP column selected (VICE maps ESC here).
+        write(0xdc01,127)
+        write(0xdc03,128)
+        advance(2)
+        write(0xdc03,0)
+        advance(14)
+
+    def sheet(number):
+        # Exercise the real paint/restore code and CIA mouse input.
+        # Host key bindings are also checked in a visible GTK session.
+        write('panel',number)
+        write('repaint',1)
+        advance(14)
+        expect('repaint',0)
+
+    def verify_floor():
+        # Ignore mobile occupants and loot when checking the bare layout.
+        world=monitor.memory(0x8000,16384,1)
+        valid={(x,y) for x in range(127) for y in range(127)
+               if all(world[128*y+x+k] not in (1,31) for k in (0,1,128,129))}
+        seen={(5,5)}
+        todo=list(seen)
+        while todo:
+            x,y=todo.pop()
+            for point in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
+                if point in valid and point not in seen:
+                    seen.add(point)
+                    todo.append(point)
+        if (122,122) not in seen or len(seen)<7000:
+            raise AssertionError(f'Unreachable dungeon exit or undersized floor ({len(seen)})')
+        ids=set()
+        heads=plane('row_heads',128)
+        links=plane('actor_next',256)
+        xs,ys,sizes=(plane(k,256) for k in ('a_x','a_y','a_size'))
+        occupied=set()
+        for row,actor in enumerate(heads):
+            while actor:
+                if actor in ids or ys[actor]!=row:
+                    raise AssertionError('Invalid generated actor link')
+                ids.add(actor)
+                for y in range(row,row+sizes[actor]):
+                    for x in range(xs[actor],xs[actor]+sizes[actor]):
+                        if (x,y) in occupied or world[128*y+x] not in (*range(4,17),25):
+                            raise AssertionError(f'Invalid actor footprint {actor} at {x},{y}')
+                        occupied.add((x,y))
+                actor=links[actor]
+        if len(ids)!=255:
+            raise AssertionError('Expected 255 generated monsters')
+        return world
+
+    expect('panel',6)
+    monitor.screenshot(out/'town.png')
+    button(4,2)
+    expect('bag',1)
+    expect('gold',15,3)
+    button(17,3)
+    expect('held',1)
+    button(6,15)
+    expect('gold',18,3)
+    expect('bag',0)
+    button(4,2)
+    escape()
+    expect('panel',4)
+    monitor.screenshot(out/'options.png')
+    button(10,6)
+    expect('music_on',0)
+    button(10,6)
+    expect('music_on',1)
+    button(10,9)
+    expect('smooth',0)
+    button(10,9)
+    expect('smooth',1)
+    for _ in range(11):
+        point(110,44)
+        click()
+    expect('master',0)
+    button(22,3)
+    expect('master',1)
+    button(12,12)
+    expect('panel',5)
+    button(12,10)
+    expect('panel',4)
+    expect('bag',1)
+    escape()
+    expect('panel',6)
+    descend(0xa427)
+    first=verify_floor()
+    escape()
+    button(12,12)
+    button(12,7)
+    expect('panel',6)
+    expect('master',1)
+    expect('gold',20,3)
+    expect('bag',0)
+    write('master',11)
+    button(4,2)
+    button(17,3)
+    button(6,15)
+    button(4,2)
+    descend(0x4213)
+    if first==verify_floor():
+        raise AssertionError('Two different seeds generated the same dungeon')
+    expect('a_fault',0)
+    expect('panel',0)
+    expect('gold',13,3)
+    point(24,182)
     expect('mouse_target',7)
     advance(half+4)
     if b'20 / 20' not in header():
@@ -108,16 +232,16 @@ def verify(monitor, symbols, model, out, period, allowance):
         raise AssertionError('Goblin still active after the lethal flash')
     monitor.screenshot(out/'drop.png')
     point(67,52)
-    click(right=True)
+    click()
     advance(17)
     expect('a_x',4)
     expect('a_y',4)
-    expect('gold',2,2)
+    expect('gold',15,3)
     expect('hud_target',23)
     monitor.screenshot(out/'pickup.png')
 
     # Open and close from the belt. Neither AI nor missiles advance.
-    font=monitor.memory(0x5800,2048,1)
+    font=monitor.memory(0x6000,2048,1)
     point(291,180)
     click()
     advance(20)
@@ -127,14 +251,14 @@ def verify(monitor, symbols, model, out, period, allowance):
     expect('a_play',play,2)
     monitor.screenshot(out/'map.png')
     plan=plane('map_plan',2048)
-    masked=monitor.memory(0x5800,2048,1)
+    masked=monitor.memory(0x6000,2048,1)
     expected=bytes(v if (i//128*8+i%8<20 and i%128<32) else 0 for i,v in enumerate(plan))
     if masked!=expected or not any(masked):
         raise AssertionError('Large map revealed unseen cells or missed visible terrain')
     click()
     advance(20)
     expect('map_mode',0)
-    if font!=monitor.memory(0x5800,2048,1):
+    if font!=monitor.memory(0x6000,2048,1):
         raise AssertionError('Map did not restore scrolling font')
     known=plane('map_known',128)
     if sum(n.bit_count() for n in known)!=40:
@@ -143,14 +267,15 @@ def verify(monitor, symbols, model, out, period, allowance):
     point(187,186)
     click()
     expect('walk_power',5)
-    point(120,80)
+    point(91,76)
     click()
     point(187,186)
     advance(18)
     expect('hud_target',6)
     monitor.screenshot(out/'nova.png')
-    point(79,154)
-    click(right=True)
+    point(75,154)
+    click()
+    expect('walk_auto',1)
     # Both phases of a pan freeze combat but never the score. Force a
     # simultaneous melody and bass change on a heavy vertical copy frame.
     note_ticks=11 if model=='pal' else 13
@@ -227,6 +352,114 @@ def verify(monitor, symbols, model, out, period, allowance):
     def live():
         return [kind for kind,life in zip(plane('shot_type'),plane('shot_life')) if life]
 
+    # Exercise the three inventory layouts, swaps, drops and pickup.
+    arena()
+    write('pack',bytes(27))
+    write('bag',bytes((1,6,2,3)))
+    sheet(3)
+    button(17,3)
+    expect('held',1)
+    button(7,2)
+    expect('pack',1)
+    expect('held',0)
+    expect('attack_rating',4)
+    button(21,3)
+    button(7,8)
+    expect('armor_rating',1)
+    monitor.screenshot(out/'equipment.png')
+    button(25,3)
+    button(7,2)  # Bow cannot replace the sword in the melee slot.
+    expect('held',2)
+    click(right=True)
+    expect('held',0)
+    button(7,2)
+    button(17,3)
+    expect('bag',1)
+    expect('attack_rating',2)
+    sheet(2)
+    button(17,3)
+    button(7,5)
+    expect('held',0)
+    expect('bag',0)
+    if monitor.memory(0x8000+128*5+7,2,1)!=bytes((26,23)):
+        raise AssertionError('Missing upper sword quadrants after drop')
+    sheet(0)
+    write('walk_tap',1)
+    advance(8)
+    expect('bag',1)
+    write('walk_tap',3)
+    advance(8)
+    for y in (5,6):
+        if any(monitor.memory(0x8000+128*y+7,2,1)):
+            raise AssertionError('Sword quadrants survived pickup')
+    sheet(1)
+    button(7,8)
+    button(17,8)
+    expect('armor_rating',0)
+    sheet(0)
+    if monitor.memory(0x8000+128*8+17,2,1)!=bytes((18,19)):
+        raise AssertionError('Shield did not drop from the character sheet')
+    arena(items=[(7,5,32)])
+    write('bag',bytes([1])*16)
+    for direction in (1,3):
+        write('walk_tap',direction)
+        advance(8)
+    if monitor.memory(0x8000+128*5+7,1,1)!=bytes([32]):
+        raise AssertionError('Full bag destroyed a pickup')
+    write('pack',bytes(27))
+    # Step through the entrance and return with dungeon state intact.
+    arena(items=[(7,5,28)])
+    write('stair_lock',0)
+    write('walk_tap',1)
+    advance(18)
+    expect('panel',6)
+    button(4,16)
+    expect('panel',0)
+    expect('a_x',6)
+    write('walk_tap',3)
+    advance(8)
+    expect('panel',0)
+    expect('a_x',5)
+    # No resource consumption on failed drinks or free adjacent attacks.
+    arena()
+    write(0xdc01,191)
+    write(0xdc03,64)
+    advance(2)
+    write(0xdc03,0)
+    advance()
+    expect('fx_priority',4)
+    expect('potions',514,2)
+    arena(2,7)
+    write('swing_delay',0)
+    write('mana',0)
+    point(91,60)
+    click()
+    expect('mana',0)
+    if plane('enemy_hp')[2]!=2 or live():
+        raise AssertionError('Expected a free 2 damage melee hit')
+    click()
+    if plane('enemy_hp')[2]!=2:
+        raise AssertionError('Melee lockout failed')
+    advance(31)
+    expect('swing_delay',0)
+    click()
+    if plane('enemy_hp')[2]!=0:
+        raise AssertionError('Free melee never recovered')
+    # Disabling animation still changes the camera and discovery mask.
+    arena()
+    write('smooth',0)
+    write('a_x',10)
+    write(0x8000+128*5+10,bytes((2,3)))
+    write(0x8000+128*6+10,bytes((4,5)))
+    write('walk_tap',1)
+    copies=0
+    for _ in range(18):
+        advance()
+        copies+=read('a_mode')==2
+    if copies!=1 or read('a_anchor')!=1:
+        raise AssertionError('Camera jump rendered intermediate phases')
+    write('smooth',1)
+
     # Exercise both sides of the map's vertical click boundary. A held
     # HUD click dragged onto the field must never become a cast.
     arena()
@@ -283,14 +516,16 @@ def verify(monitor, symbols, model, out, period, allowance):
     advance()
     if plane('a_x')[2]!=7 or monitor.memory(0x8000+128*5+8,1,1)!=bytes([30]):
         raise AssertionError('Monster failed to traverse or restore the edge')
-    arena(items=[(9,6,30)])
+    arena(2,22,6,items=[(9,6,30)])
+    write('a_cursor',32)
     point(207,64)
     click()
     advance(24)
     if live()!=[0] or max(plane('shot_x'))<=9:
         raise AssertionError('Bolt hit decorative trim')
 
-    arena()
+    arena(2,22,6)
+    write('a_cursor',32)
     point(207,64)
     click(hold=18)
     if live()!=[0,0,0]:
@@ -303,7 +538,8 @@ def verify(monitor, symbols, model, out, period, allowance):
         raise AssertionError('Missiles did not expire at maximum range')
     # Exercise every belt button and reject an underfunded cast.
     for i,(cost,count,cooldown) in enumerate(zip((5,8,12,16,18,24),(1,2,3,4,4,8),(8,16,32,32,64,128))):
-        arena()
+        arena(2,22,6)
+        write('a_cursor',32)
         point(67+24*i,186)
         click()
         expect('walk_power',i)
@@ -317,7 +553,8 @@ def verify(monitor, symbols, model, out, period, allowance):
             raise AssertionError(f'Wrong volley or delay for skill {i+1}')
         if monitor.memory(0x4320+40+8+3*i,1,1)!=bytes([0xb0]):
             raise AssertionError(f'Power {i+1} did not gray out')
-    arena()
+    arena(2,22,6)
+    write('a_cursor',32)
     write('mana',23)
     write('walk_power',5)
     click()
@@ -346,7 +583,8 @@ def verify(monitor, symbols, model, out, period, allowance):
     if live():
         raise AssertionError('A projectile slot leaked')
 
-    arena(items=[(13,6,31)])
+    arena(2,22,6,items=[(13,6,31)])
+    write('a_cursor',32)
     click()
     advance(36)
     if live():
@@ -368,7 +606,9 @@ def verify(monitor, symbols, model, out, period, allowance):
 
     # The leading edge of the 2x2 knight covers both potion kinds.
     arena(items=[(x,y,t) for x in (7,8,9) for y,t in ((5,22),(6,27))]+[(10,5,28),(10,6,29)])
+    write('stair_lock',1)
     for count in (3,4,4,4,4,4):
+        write('stair_lock',1)
         write('walk_tap',1)
         advance(8)
         expect('potions',count*257,2)
@@ -395,7 +635,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     expect('a_fault',0)
 
     def pose(x,y,tiles,offset):
-        codes=plane('a_single',96)
+        codes=plane('a_single',128)
         for dy,line in enumerate(tiles):
             actual=monitor.memory(0x4400+40*(2+y+dy)+3+x,len(line),1)
             expected=bytes(codes[offset+t] for t in line)
@@ -412,7 +652,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     advance(2)
     expect('health',19)
     expect('player_flash',10)
-    pose(7,5,((6,),),32)
+    pose(7,5,((6,),),96)
     expect('fx_priority',3)
     if live():
         raise AssertionError('Goblin used a ranged attack')
@@ -421,7 +661,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     pose(7,5,((6,),),0)
     arena(1,7)
     advance()
-    pose(7,5,skull,32)
+    pose(7,5,skull,96)
     arena(1,13)
     advance()
     pose(13,5,skull,64)
@@ -435,7 +675,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     # Verify partial damage, surviving a hit, restoration, and lethal
     # removal on a multi-character opponent.
     arena(1,9)
-    point(207,64)
+    point(107,64)
     click()
     advance(23)
     if plane('enemy_hp')[1]!=6 or plane('enemy_flash')[1]:
@@ -447,7 +687,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     arena(9,7)
     advance(13)
     expect('health',15)
-    pose(7,5,dragon,32)
+    pose(7,5,dragon,96)
     write('a_cursor',9)
     advance()
     expect('health',10)
@@ -502,7 +742,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     click()
     advance(20)
     expect('map_mode',1)
-    if monitor.memory(0x5800,2048,1)!=plan:
+    if monitor.memory(0x6000,2048,1)!=plan:
         raise AssertionError('Full map does not match the dungeon plan')
     monitor.screenshot(out/'full-map.png')
     click()
@@ -513,12 +753,14 @@ def verify(monitor, symbols, model, out, period, allowance):
     write('game_started',0)
     write('walk_auto',0)
     write('music_rest',0)
+    write('music_loops',4)
     write('music_clock',1)
     write('music_index',255)
     advance()
-    for step in range(128):
-        expect('music_index',step)
-        expect('music_volume',min(11,step+1,128-step))
+    for step in range(512):
+        expect('music_index',step%128)
+        expect('music_loops',4-step//128)
+        expect('music_volume',min(11,step+1,512-step))
         advance(note_ticks)
     expect('music_rest',20)
     expect('music_volume',0)

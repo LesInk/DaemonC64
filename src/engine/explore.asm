@@ -154,7 +154,7 @@ map_sprites:
     rts
 
 ; Expand the immutable plan at one pixel per world cell. The paused
-; camera lends us its +2 pixel font ($5800) and frozen strip ($c000).
+; camera lends us its +4 pixel font ($6000) and frozen strip ($c000).
 ; Back up, mask and publish one 128-byte row per tick. Flip the font and
 ; all center colors together to avoid displaying intermediate glyphs.
 map_frame:
@@ -283,7 +283,7 @@ map_pointers:
     sta a_second
     sta a_pair
     txa
-    ora #$58
+    ora #$60
     sta a_first+1
     txa
     ora #$c0

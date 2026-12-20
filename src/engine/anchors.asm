@@ -18,7 +18,12 @@ c_peak_step: !word 0
 c_map_static: !byte 0
 COMPOSITE_COLOR_CYCLES = 0
 c_ptr_bank1: !byte 64,65,66,67,68,69,70,71
+!if WALK {
+; Four-pixel steps only use font 0 and font 2. The map borrows font 2.
+a_fonts: !byte $12,$18,$18,$18
+} else {
 a_fonts: !byte $12,$16,$18,$1a
+}
 grid_init:
 c_restore_compressed_hud:
 c_apply_colors:
@@ -93,6 +98,8 @@ a_init_fx:
     sta grid_fx_enable
     jsr mouse_init
     jsr game_init
+    jsr init_hud
+    jmp new_adventure
 } else {
     lda #27
 !for plane,0,3 { sta A_SAVED+plane*(CREATURE_COUNT+1) }
@@ -158,6 +165,15 @@ a_step:
     jmp input_done
 +
     jsr walk_scan
+    jsr panel_input
+    lda panel
+    ora repaint
+    ora generating
+    beq +
+    jsr audio_tick
+    jsr orb_step
+    jmp input_done
++
     jsr game_ui
 input_done:
 
@@ -171,6 +187,15 @@ input_done:
     inc render_count+1
 +
 !if WALK {
+    lda generating
+    beq +
+    jmp generate_tick
++
+    lda panel
+    ora repaint
+    beq +
+    jmp panel_tick
++
     lda map_mode
     beq +
     jmp map_frame
@@ -207,6 +232,8 @@ a_gameplay:
     sta a_queue
 !if WALK {
     jsr walk_step
+    lda panel
+    bne a_publish
     lda a_mode
     bne a_publish
     dec $01
@@ -338,6 +365,7 @@ a_room_number:
     !source "src/engine/walk.asm"
     !source "src/engine/mouse.asm"
     !source "src/engine/game.asm"
+    !source "src/engine/adventure.asm"
 }
 !if * > $2000 { !error "Anchor front overlaps copy kernel" }
 * = $2000

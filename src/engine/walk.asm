@@ -70,6 +70,7 @@ walk_scan:
     stx map_sample
     ora action_keys
     sta action_keys
+    jsr scan_panels
     lda #$fd
     sta $dc00
     lda $dc01
@@ -246,6 +247,8 @@ walk_moved:
     lda #0
     sta walk_retry
     jsr collect_items
+    lda panel
+    bne walk_done
     ldx a_x
     ldy a_y
     lda walk_column,x

@@ -91,7 +91,7 @@ a_edge_probe_cell:
     bcc a_blocked
     cmp #25
     beq a_blocked
-!if WALK { cmp #31 : bcs a_blocked }
+!if WALK { cmp #31 : beq a_blocked }
 !if WALK = 0 {
     cmp #27
     bne a_open

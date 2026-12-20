@@ -1,5 +1,4 @@
 """Interactive bank artwork. Keep the original tour fonts byte-identical."""
-from random import Random
 from composite_art import definition, picture
 
 # Front ledge, up/down stairs, shaded rock face and alternate cap.
@@ -33,37 +32,36 @@ assert len(ATTACKS)==16
 
 
 def attack_tables(single,tints):
-    # Bits 5 and 6 in a publication select melee and ranged variants.
-    codes=single*3
-    colors=tints*3
+    # Bits 5 and 6 distinguish ground gear, ranged and melee variants.
+    codes=single*4
+    colors=tints*4
     for i,tile in enumerate((6,7,8,4,5,7,8,4,5,10,12,14,10,13,25)):
-        offset=32 if i<5 or 9<=i<12 else 64
+        offset=96 if i<5 or 9<=i<12 else 64
         codes[offset+tile]=240+i
-    codes[32+25]=255
-    colors[32+25]=1
+    codes[96+25]=255
+    colors[96+25]=1
     colors[64+13]=8
     colors[64+25]=7
+    codes[32:41]=[single[17]]*8+[single[26]]
+    colors[32:41]=[9,7,14,12,15,11,8,9,12]
     return codes,colors
 
 
-def prepare(out, ground, single):
+def prepare(out, single):
     glyphs,_,pairs=definition()
     assert len(pairs)==235
     glyphs[1]=STONE
-    world=bytearray((out/'anchor-world.bin').read_bytes())
-    rng=Random(1351)
-    solid=bytearray(ground)
-    for p,v in enumerate(ground):
-        if v!=1:
-            continue
-        # Shaded toes can be walked over. Retain a solid wall behind each
-        # toe, including thin partitions and the outside boundary.
-        if 128<=p<len(ground)-128 and ground[p+128]!=1 and ground[p-128]==1:
-            world[p]=30
-            solid[p]=0
-        elif rng.randrange(3)==0:
-            world[p]=31
-    (out/'anchor-world.bin').write_bytes(world)
+    # UI borrows the low 96 glyphs while paused. Move every nonblank
+    # stationary character outside that range, preserving all pair codes
+    # through the same permutation for the moving camera and palette.
+    permutation=list(range(256))
+    free=iter(i for i in range(100,235) if i not in single)
+    for i in sorted(set(single[:27])):
+        if 0<i<96:
+            j=next(free)
+            permutation[i],permutation[j]=j,i
+    def permute(data,stride):
+        return b''.join(data[i*stride:(i+1)*stride] for i in permutation[:len(data)//stride])
 
     # Keep the stationary upper glyph exact. During vertical half-steps
     # simplify the incoming halves of extra tiles to fit one 256-code font.
@@ -78,9 +76,9 @@ def prepare(out, ground, single):
                 if c==255:
                     c=single[a]
             base[a*32+b]=c
-    (out/'anchor-pairs.bin').write_bytes(base)
+    (out/'anchor-pairs.bin').write_bytes(bytes(permutation[i] for i in base))
     colors=(out/'anchor-colors.bin').read_bytes()+bytes((14,14,6,11,12))
-    (out/'anchor-colors.bin').write_bytes(colors)
+    (out/'anchor-colors.bin').write_bytes(permute(colors,1))
     for shift in (0,2,4,6):
         font=bytearray()
         for a,b in pairs:
@@ -90,40 +88,14 @@ def prepare(out, ground, single):
         for tile in ATTACKS:
             font.extend(tile)
         assert len(font)==2048
-        (out/f'cavern-{shift}.bin').write_bytes(font)
-
-    # One bit per world cell, in VIC character order. Mark the wall rim
-    # next to passable cells and stipple the rock behind it. The paused
-    # map uses this immutable plan, so no actor can hide an exit.
-    plan=bytearray(2048)
-    for p,tile in enumerate(solid):
-        y,x=divmod(p,128)
-        if tile!=1:
-            continue
-        rim=any(solid[ny*128+nx]!=1 for nx,ny in ((x+1,y),(x-1,y),(x,y-1),(x,y+1))
-                if 0<=nx<128 and 0<=ny<128)
-        if rim or (x+y*3)%7==0:
-            plan[(y//8)*128+(x//8)*8+y%8]|=128>>(x%8)
-    for tile,art in ((28,EXTRA[1]),(29,EXTRA[2])):
-        y,x=divmod(ground.index(tile),128)
-        base=(y//8)*128+(x//8)*8
-        plan[base:base+8]=art
-    (out/'cavern-plan.bin').write_bytes(plan)
+        (out/f'cavern-{shift}.bin').write_bytes(permute(font,8))
 
     hud=bytearray((out/'anchor-hud.bin').read_bytes())
-    terrain=bytearray(128)
     for y in range(32):
         for x in range(4):
-            offset=(y+4)//8*320+272+x*8+(y+4)%8
-            for bit in range(8):
-                col=x*32+bit*4
-                walls=sum(solid[r*128+col+c]==1 for r in range(y*4,y*4+4) for c in range(4))
-                if walls>=8:
-                    terrain[4*y+x]|=128>>bit
-            hud[offset]=0
-    (out/'terrain.bin').write_bytes(terrain)
+            hud[(y+4)//8*320+272+x*8+(y+4)%8]=0
     for y in range(10):
         for x in range(7,25):
             hud[y//8*320+x*8+y%8]=0
     (out/'anchor-hud.bin').write_bytes(hud)
-    return single[:27]+list(range(235,240))
+    return [permutation[i] for i in single[:27]]+list(range(235,240))

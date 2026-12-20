@@ -1,0 +1,550 @@
+; On-machine generator. Each call does a bounded part of the work so SID,
+; input and the split IRQ remain live. Temporary values live in the pan
+; scratch area. Generation never overlaps a camera move or the atlas.
+generating: !byte 0
+seed: !word 1
+gen_n: !byte 0
+gx = $46
+gy = $47
+gw = $48
+gh = $49
+cx = $4a
+cy = $4b
+gen_col = $4c
+gen_row = $4d
+gen_roll = $4e
+gen_id = $4f
+gen_bits = $50
+gen_byte = $51
+gen_tile = $52
+gen_batch = $53
+axis: !byte 6,16,26,36,48,60,70,80,90,100,112,122
+widths: !byte 2,3,4,8,3,4,8,8
+pan_tiles: !for k,0,31 { !byte k }
+    !fill 8,17
+    !byte 26
+
+random:
+    ; Galois LFSR. Fold the high byte into the result so consecutive
+    ; choices do not simply shift the preceding doorway one position.
+    lsr seed+1
+    ror seed
+    bcc +
+    lda seed+1
+    eor #$b4
+    sta seed+1
++
+    lda seed
+    eor seed+1
+    rts
+begin_floor:
+    lda step_count
+    eor $dc04
+    sta seed
+    lda step_count+1
+    eor $dd04
+    ora #1
+    sta seed+1
+    lda #1
+    sta generating
+    lda #0
+    sta gen_n
+    sta clear_slot
+    sta progress_clock
+    sta progress_column
+    sta gen_row
+    sta gen_col
+    sta grid_fx_enable
+    sta panel
+    sta repaint
+    ldx #39
+-
+    lda wait_title,x
+    sta $4400,x
+    dex
+    bpl -
+    rts
+clear_slot: !byte 0
+wait_title: !scr "carving the cavern                      "
+
+progress_clock: !byte 0
+progress_column: !byte 0
+generate_tick:
+    ; About 270 frames, so each of the first 33 marks represents eight ticks.
+    inc progress_clock
+    lda progress_clock
+    and #7
+    bne +
+    ldx progress_column
+    lda #35
+    sta $442b,x
+    inc progress_column
++
+    lda generating
+    cmp #1
+    beq gen_clear
+    cmp #2
+    bne +
+    jmp gen_rooms
++
+    cmp #3
+    bne +
+    dec $01
+    jsr build_plan_row
+    inc $01
+    rts
++
+    cmp #5
+    bne +
+    jmp enter_floor
++
+    jmp populate
+gen_clear:
+    ; Clear the previous run in 32-ID batches alongside the empty map.
+    lda gen_n
+    cmp #24
+    bcs clear_world
+    ldx clear_slot
+    ldy #32
+    lda #0
+-
+    sta row_heads,x
+    sta actor_next,x
+    sta enemy_phase,x
+    sta enemy_flash,x
+!for page,0,8 { sta A_SAVED+page*256,x }
+    inx
+    dey
+    bne -
+    stx clear_slot
+clear_world:
+    lda gen_n
+    clc
+    adc #$80
+    sta dstptr+1
+    ldy #0
+    sty dstptr
+    ldx #3
+    lda #1
+-
+    sta (dstptr),y
+    iny
+    bne -
+    inc dstptr+1
+    inc gen_n
+    lda gen_n
+    cmp #64
+    beq gen_stage
+    lda #1
+    dex
+    bne -
+    rts
+gen_stage:
+    inc generating
+    lda #0
+    sta gen_n
+    sta gen_col
+    sta gen_row
+    rts
+gen_rooms:
+    lda #2
+    sta gen_batch
+gen_room:
+    ldx gen_col
+    lda axis,x
+    sta cx
+    sec
+    sbc #4
+    sta gx
+    ldy gen_row
+    lda axis,y
+    sta cy
+    sec
+    sbc #4
+    sta gy
+    lda #8
+    sta gw
+    sta gh
+    jsr carve
+    ; Every site connects west or north to a previously carved site.
+    ; Additional links form loops. Width eight joins two chambers.
+    jsr random
+    sta gen_roll
+    ldx gen_col
+    beq try_north
+    lda gen_row
+    beq open_west
+    lda gen_roll
+    and #3
+    beq try_north
+open_west:
+    lda axis-1,x
+    clc
+    adc #4
+    sta gx
+    lda cx
+    sec
+    sbc gx
+    sbc #4
+    sta gw
+    jsr door_span
+    sta gh
+    lsr
+    sta g_tmp
+    lda cy
+    sec
+    sbc g_tmp
+    sta gy
+    jsr carve
+try_north:
+    ldx gen_row
+    beq next_site
+    lda gen_col
+    beq open_north
+    lda gen_roll
+    and #3
+    cmp #1
+    beq next_site
+open_north:
+    lda axis-1,x
+    clc
+    adc #4
+    sta gy
+    lda cy
+    sec
+    sbc gy
+    sbc #4
+    sta gh
+    jsr door_span
+    sta gw
+    lsr
+    sta g_tmp
+    lda cx
+    sec
+    sbc g_tmp
+    sta gx
+    jsr carve
+next_site:
+    jsr next_center
+    bcs gen_stage_jump
+    dec gen_batch
+    beq +
+    jmp gen_room
++
+    rts
+gen_stage_jump:
+    jmp gen_stage
+door_span:
+    jsr random
+    and #7
+    tax
+    lda widths,x
+    rts
+next_center:
+    inc gen_n
+    inc gen_col
+    lda gen_col
+    cmp #12
+    bcc +
+    lda #0
+    sta gen_col
+    inc gen_row
++
+    lda gen_row
+    cmp #12
+    rts
+carve:
+    ldx gy
+-
+    lda cache_lo,x
+    clc
+    adc gx
+    sta dstptr
+    lda cache_hi,x
+    sta dstptr+1
+    ldy gw
+    lda #0
+carve_cell:
+    dey
+    sta (dstptr),y
+
+    bne carve_cell
+    inx
+    dec gh
+    bne -
+    rts
+
+; Translate the rock mask once. A toe with solid backing is passable.
+; Emit one bit per cell in VIC character order under the I/O window and
+; sample the same collision boundary for the compact HUD map.
+build_plan_row:
+    ldx gen_n
+    lda cache_lo,x
+    sta srcptr
+    lda cache_hi,x
+    sta srcptr+1
+    lda cache_lo+1,x
+    sta dstptr
+    lda cache_hi+1,x
+    sta dstptr+1
+    lda cache_lo-1,x
+    sta map_a
+    lda cache_hi-1,x
+    sta map_a+1
+    txa
+    lsr
+    lsr
+    lsr
+    lsr
+    ora #$d8
+    sta map_b+1
+    lda #0
+    ror
+    sta map_b
+    txa
+    and #7
+    sta gen_byte
+    ldy #0
+plan_cell:
+    lda (srcptr),y
+    beq plan_floor
+    cpx #0
+    beq plan_wall
+    cpx #127
+    beq plan_wall
+    lda (dstptr),y
+    bne plan_wall
+    lda (map_a),y
+    beq plan_wall
+    lda #30
+    sta (srcptr),y
+    bne plan_floor
+plan_wall:
+    tya
+    eor gen_n
+    and #3
+    bne +
+    lda #31
+    sta (srcptr),y
++
+    sec
+    bcs plan_bit
+plan_floor:
+    clc
+plan_bit:
+    rol gen_bits
+    iny
+    tya
+    and #7
+    bne plan_cell
+    sty gen_tile
+    ldy gen_byte
+    lda gen_bits
+    sta (map_b),y
+    tya
+    clc
+    adc #8
+    sta gen_byte
+    txa
+    and #3
+    cmp #2
+    bne plan_continue
+    ; Two minimap samples per source byte.
+    txa
+    and #$7c
+    sta g_tmp
+    lda gen_tile
+    sec
+    sbc #1
+    lsr
+    lsr
+    lsr
+    lsr
+    lsr
+    ora g_tmp
+    tay
+    lda gen_bits
+    asl
+    asl
+    asl
+    lda map_terrain,y
+    rol
+    sta map_terrain,y
+    lda gen_bits
+    lsr
+    lsr
+    lda map_terrain,y
+    rol
+    sta map_terrain,y
+plan_continue:
+    ldy gen_tile
+    cpy #128
+    bcs +
+    jmp plan_cell
++
+    inc gen_n
+    bpl +
+    jmp gen_stage
++
+    rts
+
+; Populate disjoint patches of the open 8x8 core. Actor IDs and sizes
+; remain stable across a run. The first room is a known landing zone.
+spawn_hp: !byte 20,4,10,24
+loot_cycle: !byte 17,18,26,22,17,18,26,27
+populate:
+    lda #3
+    sta gen_batch
+pop_site:
+    ldx gen_col
+    lda axis,x
+    sta cx
+    ldx gen_row
+    lda axis,x
+    sta cy
+    ldx gen_n
+    beq pop_extra
+    cpx #2
+    beq pop_extra
+    lda cx
+    sec
+    sbc #3
+    sta gx
+    lda cy
+    sec
+    sbc #3
+    sta gy
+    jsr spawn_actor
+pop_extra:
+    lda gen_n
+    cmp #112
+    bcs pop_loot
+    clc
+    adc #144
+    tax
+    lda cx
+    clc
+    adc #1
+    sta gx
+    lda cy
+    clc
+    adc #1
+    sta gy
+    jsr spawn_actor
+pop_loot:
+    lda gen_n
+    beq pop_next
+    lda cx
+    sec
+    sbc #3
+    sta gx
+    lda cy
+    clc
+    adc #1
+    sta gy
+    jsr random
+    and #7
+    tax
+    lda loot_cycle,x
+    jsr place_item
+pop_next:
+    jsr next_center
+    bcs pop_done
+    dec gen_batch
+    bne pop_site
+    rts
+pop_done:
+    lda #3
+    sta gx
+    lda #4
+    sta gy
+    ldx #2
+    jsr spawn_actor
+    lda #17
+    sta A_SAVED+2
+    sta $8204
+    lda #22
+    sta $8186
+    lda #27
+    sta $8207
+    lda #28
+    sta $8183
+    lda #29
+    sta $bd7a
+    lda #5
+    sta gx
+    sta gy
+    ldx #0
+    jsr spawn_actor
+    dec $01
+    ldx #7
+-
+    lda $4800+236*8,x
+    sta map_plan,x
+    lda $4800+237*8,x
+    sta map_plan+2040,x
+    dex
+    bpl -
+    inc $01
+    inc generating
+    rts
+
+spawn_actor:
+    lda gx
+    sta a_x,x
+    lda gy
+    sta a_y,x
+    cpx #0
+    beq +
+    tay
+    lda row_heads,y
+    sta actor_next,x
+    txa
+    sta row_heads,y
++
+    jsr random
+    and #3
+    sta a_dir,x
+    ldy a_size,x
+    lda spawn_hp,y
+    sta enemy_hp,x
+    cpx #0
+    bne +
+    ldy #0
++
+    tya
+    asl
+    asl
+    asl
+    sta g_tmp
+    tya
+    clc
+    adc g_tmp
+    sta gen_id
+    lda a_size,x
+    sta gw
+    sta gh
+    ldx gy
+spawn_row:
+    lda cache_lo,x
+    clc
+    adc gx
+    sta dstptr
+    lda cache_hi,x
+    sta dstptr+1
+    ldy #0
+-
+    stx gen_tile
+    ldx gen_id
+    lda a_art,x
+    sta (dstptr),y
+    ldx gen_tile
+    inc gen_id
+    iny
+    cpy gw
+    bcc -
+    inx
+    dec gh
+    bne spawn_row
+    rts
+generator_end:

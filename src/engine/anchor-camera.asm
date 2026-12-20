@@ -196,6 +196,15 @@ a_ready_pan:
 }
     bne +
     inc a_mode
+!if WALK {
+    lda smooth
+    bne +
+    ; Publish only the destination on the first copy frame.
+    lda a_len
+    sec
+    sbc #1
+    sta a_progress
+}
 +
     rts
 
@@ -310,12 +319,14 @@ a_pack_row:
 !if DUNGEON { ldy a_pan_width } else { ldy #52 }
 a_pack_cell:
     lda (a_first),y
+!if WALK { tax : lda pan_tiles,x }
     tax
     lda a_group_lo,x
     sta a_pair
     lda a_group_hi,x
     sta a_pair+1
     lda (a_second),y
+!if WALK { tax : lda pan_tiles,x }
     tax
     sty g_tmp
     txa

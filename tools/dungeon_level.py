@@ -308,7 +308,10 @@ def generate(out, playable=False):
     single=write_assets(out,ground,shapes,positions,SIZES)
     if playable:
         from cavern_art import prepare, attack_tables
-        single=prepare(out,ground,single)
+        # Retain the host fixture for atlas generation and geometry checks.
+        # The playable PRG ignores its world blob. generate.asm fills the
+        # live world, actor positions, plan and discovery map on the 6510.
+        single=prepare(out,single)
     lines=[]
     def table(name,values):
         lines.append(name+': !byte '+','.join(map(str,values)))
@@ -320,14 +323,15 @@ def generate(out, playable=False):
         table('enemy_hp',[20]+[{1:4,2:10,3:24}[n] for n in SIZES[1:]])
     else:
         table('a_shape',[0]+SIZES[1:])
-    table('a_room_id',ROOM_ID)
-    lines.append('!if * > $57c0 { !error "Room IDs overlap cursor" }')
-    lines.append('* = $ca00')
-    table('a_room_width',[48+r.width for r in ROOMS])
-    table('a_room_height',[48+r.height for r in ROOMS])
-    lines.append('!if * > $cc00 { !error "Room dimensions overlap pair lookup" }')
+    if not playable:
+        table('a_room_id',ROOM_ID)
+        lines.append('!if * > $57c0 { !error "Room IDs overlap cursor" }')
+        lines.append('* = $ca00')
+        table('a_room_width',[48+r.width for r in ROOMS])
+        table('a_room_height',[48+r.height for r in ROOMS])
+        lines.append('!if * > $cc00 { !error "Room dimensions overlap pair lookup" }')
     lines.append('* = $e900')
-    table('a_count',list(map(len,GROUPS)))
+    if not playable: table('a_count',list(map(len,GROUPS)))
     if playable:
         single,tints=attack_tables(single,TINT[:27]+[14,14,6,11,12])
     table('a_single',single)

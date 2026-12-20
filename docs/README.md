@@ -1,6 +1,7 @@
 # Project documentation
 
 - [Controls](controls.md) covers the game and VICE setup.
+- [Content budget](capacity.md) estimates RAM and D64 expansion options.
 - [Cavern combat](cavern-combat.md) explains the playable dungeon, combat rules, maps and timing tests.
 - [Display and performance design](display-and-performance.md): screen layout, HUD, frame-rate priorities, scrolling milestones, and open decisions.
 - [Repeatable stress test](stress-test.md): workloads, acceptance policy, and implementation progress.

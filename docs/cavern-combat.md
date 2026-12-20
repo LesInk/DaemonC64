@@ -3,15 +3,26 @@
 Use `python tools/stress.py --tier dungeon --play` with VICE 3.8.
 [Controls](controls.md) lists the inputs, costs, damage and cooldowns.
 The ACME entry point is `src/stress.asm` with the interactive WALK flag.
-The PRG runs indefinitely. Monsters wait for the first movement or cast.
+The PRG starts at the town counter. Monsters wait for the first command in the dungeon.
 
 ## Level and encounters
 
-The 64 by 64 tile level spans 128 by 128 character cells. It keeps the 57
-mixed-size rooms and 144 camera centers of the [scripted dungeon](full-dungeon.md).
-There are 29 two-cell, 28 three-cell and 52 four-cell passages. Generation
-checks clearance along each passage and reachability for the knight.
-Rock caps and shaded front faces use a repeatable random seed.
+The game builds the 64 by 64 tile level (128 by 128 character cells)
+on the 6510. `generate.asm` seeds a 16-bit shift register from input timing
+and CIA timers on first descent. It carves an open core around each of
+144 centers and connects every new site to its west or north neighbor.
+Random extra passages add loops. Two-, three- and four-cell doorways and
+eight-cell openings produce both narrow passages and joined rooms.
+This is a different layout from the fixed [scripted tour](full-dungeon.md).
+
+Generation runs in phases. Clear old world and actor state, carve two
+sites per frame, convert the wall mask one row at a time, then populate
+the rooms. This keeps the raster and SID active while building. The entry
+and exit remain at (3,3) and (122,122). The starting area is predictable,
+while passage choices, loot and initial movement directions vary.
+The 147 initial drops include one roll in each of the other 143 sites,
+two coins near the knight and both potions. The assembly game ignores
+the canned world used for building and testing the older artwork.
 The lowest shaded row of a thick wall is walkable trim. Actors cover and
 restore it on each step, and missiles pass over it. One-cell partitions
 stay solid. Both maps use the resulting collision boundary.
@@ -34,7 +45,7 @@ counts. Projectiles keep their launch vector. Move across the line of fire
 to dodge. Melee and movement use scheduled monster turns. Every enemy
 keeps its identity, HP, position, attack phase and covered ground offscreen.
 Far enemies wander on alternate passes. The AI does local steering and can
-get stuck at obstacles. Right-click movement also uses local steering.
+get stuck at obstacles. Click-to-walk uses local steering too.
 
 The player has 12 ticks of protection after a hit. A monster flashes red
 for eight active ticks before resuming or dying. Death restores all covered
@@ -43,10 +54,29 @@ neighbor if necessary. If both are completely occupied the player gets
 the coin directly. Picking up gold shows `+1 GOLD` for 30 NTSC or 25 PAL
 ticks. A hover label otherwise persists until the target changes.
 
-The initial 146 drops include 36 each of gold, swords and shields, plus
-19 bottles of each kind. The permanent stairs are at cells (3,3) and
-(122,122). Actors can temporarily cover stairs or items. Full potion
-stacks leave bottles intact. Equipment and changing levels are future work.
+## Town, inventory and settings
+
+The shop is a paused trading screen. Entering it leaves the live dungeon
+in RAM, including enemies, loot, discovery and missiles. It sells the ten
+equipment types and two potions. The two ring positions accept the same
+class of item. The 24-bit unsigned wallet saturates at 16,777,215 gold.
+Prices and combat bonuses are temporary balance choices. Individual item
+rolls, teleport scrolls, a walkable town and multi-level travel remain open.
+
+See [content budget](capacity.md) for resident expansion and disk options.
+
+The game keeps the selected item in its original slot until both ends of
+a trade or swap are valid. Drops test the whole footprint. A large item
+temporarily covered by a monster stays put until all quarters can be
+recovered. Ground swords and shields keep their 2 by 2 art. Other gear
+uses color-coded one-cell markers, with individual icons in the sheets.
+The mana potion count sits immediately to the right of its bulb.
+
+Esc opens a clickable menu. Master volume ranges from 0 to 11. Music
+can be muted separately from combat effects. With smooth scrolling off,
+the game prepares the destination and publishes only the last camera
+position. Restart keeps these preferences but clears the run and returns
+to town. The next descent creates a fresh dungeon.
 
 ## Frame scheduling and memory
 
@@ -75,14 +105,15 @@ stacks leave bottles intact. Equipment and changing levels are future work.
   HUD reuses sprites 6 and 7 for the yellow diamond and cyan viewport below
   the playfield. `music.asm` uses two SID voices for the score and a third
   for effects. Player damage takes priority over monster hits and shots.
-  The four 32-step phrases last about 28 seconds. The music fades in and
-  out with a ten-second rest before repeating. Effects temporarily restore
+  The four 32-step phrases play four times, about 111 seconds NTSC
+  or 112 seconds PAL. The score fades at the ends and rests for ten
+  seconds before repeating. Effects temporarily restore
   the shared SID master volume. The score runs through camera preparation
   and scrolling. Opening the paused map silences all three voices.
 - `explore.asm` keeps 32 by 32 terrain and discovery masks at $7800 and
   $7880. A map sample covers four by four cells. The generator also packs
   a one-bit-per-cell level plan into RAM under I/O at $d800. While paused,
-  the map borrows the $5800 scrolling font and saves it in the camera's
+  the map borrows the $6000 scrolling font and saves it in the camera's
   $c000 strip buffer. It restores the font on close. Each transition takes
   18 frames. The full level fits the 128 by 128 pixel view without scrolling.
 - Code under I/O at $d000 runs with RAM selected. The IRQ restores hardware
@@ -93,7 +124,8 @@ stacks leave bottles intact. Equipment and changing levels are future work.
 Run `python tools/stress.py --tier dungeon --check-play --model both`.
 The runner builds the same PRGs as `--play`, drives a private VICE binary
 monitor and saves logs, screen captures and JSON in
-`build/walk-check/<model>/`. The monitor checks the initial dungeon,
+`build/walk-check/<model>/`. The monitor checks two generated dungeons, shopping, restart, equipment,
+free melee, click movement and camera jumps,
 then stages small encounters in RAM to isolate behavior. It drives the
 1351 counters and CIA buttons, checks cursor pixels across raster splits,
 all six powers, cardinal aim assistance, overlapping shots, walls, trim,
@@ -104,8 +136,8 @@ Check sound balance and physical pointer feel in the interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 3,706 | 13,964 | 15,244 | 10.83% | 0 | 0 |
-| PAL | 3,340 | 13,958 | 15,238 | 22.48% | 0 | 0 |
+| NTSC | 10,103 | 14,026 | 15,306 | 10.47% | 0 | 0 |
+| PAL | 8,969 | 14,013 | 15,293 | 22.20% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

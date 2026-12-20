@@ -892,6 +892,7 @@ top_step:
 
 }
 irq:
+!if WALK { cld }
     pha
     txa
     pha

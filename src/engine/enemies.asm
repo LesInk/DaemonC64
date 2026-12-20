@@ -76,14 +76,14 @@ melee_hit:
     sta enemy_phase,x
     lda melee_harm-1,y
     jsr hurt_player
-    lda #32
+    lda #96
     jmp show_attack
 melee_second:
     lda #4
     sta enemy_phase,x
     lda #5
     jsr hurt_player
-    lda #32
+    lda #96
     jmp show_attack
 melee_wait: !byte 1,3,128
 melee_harm: !byte 1,2,5
@@ -295,6 +295,13 @@ hurt_player:
     rts
 +
     sta g_tmp
+    lda armor_rating
+    beq +
+    lda g_tmp
+    cmp #2
+    bcc +
+    dec g_tmp
++
     lda health
     sec
     sbc g_tmp

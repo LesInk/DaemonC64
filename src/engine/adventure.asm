@@ -1,0 +1,211 @@
+; Full restart keeps the user's sound/preferences and discards run data.
+new_adventure:
+    lda #0
+    sta must_generate
+    sta town_ready
+    sta game_started
+    sta walk_power
+    sta a_play
+    sta a_play+1
+    sta rounds
+    sta invincible
+    sta player_flash
+    sta swing_delay
+    sta gold+1
+    sta gold+2
+    sta coarse_x
+    sta coarse_y
+    sta a_anchor
+    sta a_target
+    sta map_mx
+    sta map_my
+    sta map_vx
+    sta map_vy
+    sta queued_drinks
+    sta a_transitions
+    sta a_transitions+1
+    sta a_frozen
+    sta a_frozen+1
+    sta shot_cursor
+    sta music_rest
+    sta hud_cursor
+    sta fx_pending
+    ldx #26
+-
+    sta pack,x
+    dex
+    bpl -
+    ldx #5
+-
+    sta skill_delay,x
+    dex
+    bpl -
+    lda #1
+    sta a_cursor
+    sta music_clock
+    lda #4
+    sta music_loops
+    lda #255
+    sta music_index
+    lda #HALF_SECOND
+    sta mana_clock
+    lda #20
+    sta health
+    sta gold
+    lda #100
+    sta mana
+    lda #2
+    sta potions
+    sta potions+1
+    jsr potion_digits
+    jsr recalc
+    jsr game_select
+    ldx #5
+-
+    txa
+    pha
+    jsr skill_draw
+    pla
+    tax
+    dex
+    bpl -
+    jsr sound_pause
+    lda #0
+    ldx #127
+-
+    sta map_known,x
+    dex
+    bpl -
+    ; Clear only minimap pixels. Keep HUD frame and neighboring digits.
+    ldx #31
+-
+    stx g_tmp
+    lda bitmap_row_lo+4,x
+    clc
+    adc #16
+    sta dstptr
+    lda bitmap_row_hi+4,x
+    adc #1
+    sta dstptr+1
+    lda #0
+!for i,0,3 { ldy #8*i : sta (dstptr),y }
+    ldx g_tmp
+    dex
+    bpl -
+visit_town:
+    lda #6
+    jmp panel_open
+
+; The paused inventory shares the strip workspace, so defer generation
+; until the font has been put back. The completed dungeon remains in
+; memory throughout every subsequent trip to town.
+enter_floor:
+    lda #0
+    sta generating
+    sta a_target
+    sta a_anchor
+    sta a_prep_row
+    sta coarse_x
+    sta coarse_y
+    ldx #15
+-
+    sta shot_life,x
+    sta pose_ring,x
+    sta flash_ring,x
+    dex
+    bpl -
+    lda #17
+    sta A_SAVED+2
+    lda #0
+    sta stair_lock
+    jsr map_init
+    ldx #39
+-
+    lda title,x
+    sta $4400,x
+    lda #32
+    sta $4428,x
+    dex
+    bpl -
+    jsr game_select
+    lda #1
+    sta town_ready
+    lda #0
+    jmp panel_open
+
+recalc:
+    lda #2
+    ldx pack
+    beq +
+    lda #4
++
+    sta attack_rating
+    lda #0
+    ldx #10
+-
+    ldy pack,x
+    beq +
+    clc
+    adc #1
++
+    dex
+    cpx #4
+    bcs -
+    sta armor_rating
+    rts
+
+; Held items stay in the source slot until a legal swap, sale or drop
+; commits. Cancelling can never delete an item or create a duplicate.
+select_item:
+    lda held
+    bne swapping
+    lda pack,x
+    beq select_return
+    sta held
+    stx origin
+    asl
+    asl
+    asl
+    tax
+    ldy #0
+-
+    lda ui_art,x
+    sta held_sprite+13,y
+    inx
+    iny
+    iny
+    iny
+    cpy #24
+    bne -
+    lda #$5c
+    sta $43f8
+    sta $47f8
+    ldx held
+    lda item_ink,x
+    sta $d027
+select_return:
+    rts
+swapping:
+    cpx #11
+    bcs +
+    cmp slot_type,x
+    bne reject_item
++
+    ldy origin
+    lda pack,x
+    beq +
+    cpy #11
+    bcs +
+    cmp slot_type,y
+    bne reject_item
++
+    sta pack,y
+    lda held
+    sta pack,x
+commit_item:
+    jsr release_item
+    jsr recalc
+    jmp redraw
+reject_item:
+    jmp deny
+adventure_end:

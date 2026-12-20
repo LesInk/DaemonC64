@@ -14,7 +14,7 @@ shot_color = $0610
 flash_ring = $0620
 skill_delay = $0630
 pose_ring = $0640
-gold: !word 0
+gold: !byte 0,0,0
 potions: !byte 2,2
 skill_max: !byte 8,16,32,32,64,128
 skill_shift: !byte 0,0,1,1,2,3
@@ -31,17 +31,8 @@ game_init:
     sta $0600,x
     inx
     bne -
-    ; Horizontal row lists give exact hit ownership without a second
-    ; 16 KB occupancy map. Update only on a vertical step or death.
-    ldx #1
--
-    ldy a_y,x
-    lda row_heads,y
-    sta actor_next,x
-    txa
-    sta row_heads,y
-    inx
-    bne -
+    rts
+init_hud:
     ldx #17
     lda #$30
 -
@@ -61,7 +52,6 @@ game_init:
     bmi +
     jmp -
 +
-    jsr map_init
     jsr sound_init
     jsr game_select
     jsr potion_digits
@@ -104,6 +94,7 @@ game_ui:
     ora walk_move
     ora walk_cast
     ora walk_auto
+    ora action_keys
     bne +
     jsr audio_tick
     jmp game_present
@@ -147,10 +138,14 @@ game_live:
     and #32
     beq +
     lda potions
-    beq +
+    beq bad_health
     lda health
     cmp #20
-    bcs +
+    bcc use_health
+bad_health:
+    jsr deny
+    jmp +
+use_health:
     adc #10
     cmp #20
     bcc game_heal
@@ -164,10 +159,14 @@ game_heal:
     and #64
     beq +
     lda potions+1
-    beq +
+    beq bad_mana
     lda mana
     cmp #100
-    bcs +
+    bcc use_mana
+bad_mana:
+    jsr deny
+    jmp +
+use_mana:
     adc #50
     cmp #100
     bcc game_drink
@@ -176,6 +175,10 @@ game_drink:
     sta mana
     dec potions+1
     jsr potion_digits
++
+    lda swing_delay
+    beq +
+    dec swing_delay
 +
     ldx #5
 -
@@ -202,6 +205,8 @@ game_quiet:
 ; The knight's four saved tiles are the authoritative ground while covered.
 ; Removing a pickup here prevents a step or camera sweep from resurrecting it.
 collect_items:
+    lda #0
+    sta on_stair
     lda #>A_SAVED
     sta collect_plane
     sta srcptr+1
@@ -212,10 +217,7 @@ collect_cell:
     lda (srcptr),y
     cmp #17
     bne collect_bottle
-    inc gold
-    bne +
-    inc gold+1
-+
+    jsr add_coin
     lda #23
     jsr hud_notice
     ; The message routine borrows srcptr. Keep the current plane instead.
@@ -231,7 +233,14 @@ collect_bottle:
     beq +
     inx
     cmp #27
-    bne collect_next
+    beq +
+    jsr loot_check
+    lda collect_plane
+    sta srcptr+1
+    lda #0
+    sta srcptr
+    ldy #0
+    jmp collect_next
 +
     lda potions,x
     cmp #4
@@ -248,6 +257,8 @@ collect_next:
     sta collect_plane
     cmp #>(A_SAVED+$400)
     bcc collect_cell
+    lda on_stair
+    sta stair_lock
     rts
 collect_plane: !byte >A_SAVED
 
@@ -270,14 +281,14 @@ potion_digits:
     ldy #0
 -
     lda numbers,x
-    sta $7c48+2,y
+    sta $7c88+2,y
     inx
     iny
     cpy #5
     bne -
     lda #$10
     sta $4370+6
-    sta $4370+25
+    sta $4370+33
     rts
 digit_index: !byte 0,5,10,15,20,25,30,35,40,45
 numbers:
