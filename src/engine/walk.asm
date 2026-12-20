@@ -5,12 +5,13 @@ walk_last: !byte 0
 walk_tap: !byte 0
 walk_keys: !byte 0
 walk_held: !byte 0
+walk_pick: !byte 0
 walk_cast: !byte 0
 walk_power: !byte 0
-walk_life: !byte 0
+map_sample: !byte 0
 
 ; Scan CIA1 outside the tight camera copy loop. Keep a tap until the
-; next player turn. Held power keys repeat as their timers allow. Port B stays input. Between scans
+; next player turn. Power keys only select. Port B stays input. Between scans
 ; drive only the two SID paddle selector lines, selecting control port 1.
 queued_drinks: !byte 0
 pan_drink:
@@ -46,8 +47,9 @@ walk_scan:
     lda #$ff
     sta $dc00
     sta $dc02
-    ; RETURN resumes after defeat. M shares its keyboard row with
-    ; the fire line, so ignore PB4 when the left button is held.
+    ; RETURN resumes after defeat. M and the left button both pull
+    ; PB4 low. Require M on consecutive scans bracketed by released
+    ; button samples. A click can change level mid-scan on a real CIA.
     lda #$fe
     sta $dc00
     lda $dc01
@@ -57,9 +59,15 @@ walk_scan:
     lda #$ef
     sta $dc00
     lda $dc01
+    ora mouse_down
     eor #255
     and #16
-    eor mouse_down
+    ldx #$ff
+    stx $dc00
+    and $dc01
+    tax
+    and map_sample
+    stx map_sample
     ora action_keys
     sta action_keys
     lda #$fd
@@ -119,9 +127,12 @@ walk_number:
     bne +
     inx
 +
-    stx walk_cast
 walk_no_number:
+    cpx walk_held
+    beq +
+    stx walk_pick
     stx walk_held
++
     ; Movement values 1..4 encode east, south, west, north. Zero is idle.
     ldx #1
     tya

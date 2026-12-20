@@ -307,7 +307,7 @@ def generate(out, playable=False):
     ground,shapes,positions,directions=fixture(playable)
     single=write_assets(out,ground,shapes,positions,SIZES)
     if playable:
-        from cavern_art import prepare
+        from cavern_art import prepare, attack_tables
         single=prepare(out,ground,single)
     lines=[]
     def table(name,values):
@@ -328,8 +328,10 @@ def generate(out, playable=False):
     lines.append('!if * > $cc00 { !error "Room dimensions overlap pair lookup" }')
     lines.append('* = $e900')
     table('a_count',list(map(len,GROUPS)))
+    if playable:
+        single,tints=attack_tables(single,TINT[:27]+[14,14,6,11,12])
     table('a_single',single)
-    table('a_tint',TINT[:27]+[14,14,6,11,12] if playable else TINT)
+    table('a_tint',tints if playable else TINT)
     table('a_art',[v for shape in shapes[:4] for v in shape+[0]*(9-len(shape))])
     table('a_anchor_x',[x-16 for x,y in CENTERS])
     table('a_anchor_y',[y-9 for x,y in CENTERS])

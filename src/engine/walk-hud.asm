@@ -104,7 +104,7 @@ hud_digits:
 hud_text_lo: !for i,0,25 { !byte <(hud_messages+20*i) }
 hud_text_hi: !for i,0,25 { !byte >(hud_messages+20*i) }
 hud_messages:
-    !scr "wasd move   1-6 cast"
+    !scr "wasd move   1-6 pick"
     !scr "bolt        mana    "
     !scr "twin        mana    "
     !scr "fan         mana    "

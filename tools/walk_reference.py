@@ -79,7 +79,9 @@ def verify(monitor, symbols, model, out, period, allowance):
     def plane(name,n=16):
         return monitor.memory(symbols[name],n,1)
 
-    if read('music_index')==31:
+    if monitor.memory(0x4428,40,1)!=bytes([32])*40:
+        raise AssertionError('Room diagnostics still present')
+    if read('music_index')==255:
         raise AssertionError('Background track did not start')
     expect('mouse_target',7)
     advance(half+4)
@@ -141,12 +143,30 @@ def verify(monitor, symbols, model, out, period, allowance):
     point(187,186)
     click()
     expect('walk_power',5)
-    advance(22)
+    point(120,80)
+    click()
+    point(187,186)
+    advance(18)
     expect('hud_target',6)
     monitor.screenshot(out/'nova.png')
     point(79,154)
     click(right=True)
-    advance(176)
+    # Both phases of a pan freeze combat but never the score. Force a
+    # simultaneous melody and bass change on a heavy vertical copy frame.
+    note_ticks=11 if model=='pal' else 13
+    checked=set()
+    for _ in range(176):
+        mode=read('a_mode')
+        if mode and mode not in checked:
+            write('music_index',3)
+            write('music_clock',1)
+            checked.add(mode)
+        clock=read('music_clock')
+        advance()
+        if mode:
+            expect('music_clock',clock-1 or note_ticks)
+    if checked!={1,2}:
+        raise AssertionError('Missing a camera phase')
     monitor.screenshot(out/'south.png')
     expect('a_transitions',1)
     expect('a_fault',0)
@@ -207,6 +227,69 @@ def verify(monitor, symbols, model, out, period, allowance):
     def live():
         return [kind for kind,life in zip(plane('shot_type'),plane('shot_life')) if life]
 
+    # Exercise both sides of the map's vertical click boundary. A held
+    # HUD click dragged onto the field must never become a cast.
+    arena()
+    for y in (160,163,196,199):
+        point(291,y)
+        click()
+        expect('map_mode',0)
+    point(67,186)
+    write(0xdc01,239)
+    write(0xdc03,16)
+    advance()
+    point(170,80)
+    write(0xdc03,0)
+    advance()
+    expect('mana',100)
+    expect('map_mode',0)
+
+    # Cover every cardinal direction, reject diagonal and two-cell
+    # misses, and verify the pointer itself never moves under aim assist.
+    arena(2,10)
+    write('a_cursor',32)
+    for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):
+        px,py=31+8*(10+dx)+2,16+8*(5+dy)+3
+        point(px,py)
+        expect('mouse_target',12)
+        expect('aim_x',84)
+        expect('aim_y',44)
+        expect('mouse_x',px,2)
+        expect('mouse_y',py)
+    for dx,dy in ((1,1),(0,2)):
+        point(31+8*(10+dx)+2,16+8*(5+dy)+3)
+        expect('mouse_target',0)
+    point(115,68)
+    click()
+    advance(26)
+    if plane('enemy_hp')[2]:
+        raise AssertionError('Near-miss bolt failed to hit its target')
+
+    # Appearance and collision are separate for the low edge. Verify
+    # restoration after the knight, a monster, and a bolt cross the trim.
+    arena(items=[(7,5,30),(7,6,30),(9,5,31)])
+    for _ in range(4):
+        write('walk_tap',1)
+        advance(8)
+    expect('a_x',7)
+    for _ in range(2):
+        write('walk_tap',3)
+        advance(8)
+    if monitor.memory(0x8000+128*5+7,1,1)!=bytes([30]):
+        raise AssertionError('Knight lost the shaded edge')
+    arena(2,9,items=[(8,5,30)])
+    advance()
+    write('a_cursor',2)
+    advance()
+    if plane('a_x')[2]!=7 or monitor.memory(0x8000+128*5+8,1,1)!=bytes([30]):
+        raise AssertionError('Monster failed to traverse or restore the edge')
+    arena(items=[(9,6,30)])
+    point(207,64)
+    click()
+    advance(24)
+    if live()!=[0] or max(plane('shot_x'))<=9:
+        raise AssertionError('Bolt hit decorative trim')
+
     arena()
     point(207,64)
     click(hold=18)
@@ -224,6 +307,11 @@ def verify(monitor, symbols, model, out, period, allowance):
         point(67+24*i,186)
         click()
         expect('walk_power',i)
+        expect('mana',100)
+        if live() or any(plane('skill_delay',6)):
+            raise AssertionError('Picking a slot should not cast')
+        point(207,64)
+        click()
         expect('mana',100-cost)
         if live()!=[i]*count or plane('skill_delay',6)[i]!=cooldown-1:
             raise AssertionError(f'Wrong volley or delay for skill {i+1}')
@@ -231,6 +319,7 @@ def verify(monitor, symbols, model, out, period, allowance):
             raise AssertionError(f'Power {i+1} did not gray out')
     arena()
     write('mana',23)
+    write('walk_power',5)
     click()
     expect('mana',23)
     expect('hud_target',19)
@@ -257,12 +346,14 @@ def verify(monitor, symbols, model, out, period, allowance):
     if live():
         raise AssertionError('A projectile slot leaked')
 
-    arena(items=[(13,6,30)])
+    arena(items=[(13,6,31)])
     click()
     advance(36)
     if live():
         raise AssertionError('A bolt passed through rock')
     point(187,186)
+    click()
+    point(207,64)
     click()
     if live()!=[5]*8:
         raise AssertionError('Expected all eight nova rays')
@@ -303,6 +394,16 @@ def verify(monitor, symbols, model, out, period, allowance):
     expect('potions',3*257,2)
     expect('a_fault',0)
 
+    def pose(x,y,tiles,offset):
+        codes=plane('a_single',96)
+        for dy,line in enumerate(tiles):
+            actual=monitor.memory(0x4400+40*(2+y+dy)+3+x,len(line),1)
+            expected=bytes(codes[offset+t] for t in line)
+            if actual!=expected:
+                raise AssertionError(f'Pose {offset} at {x},{y+dy}: {actual} != {expected}')
+
+    skull=((7,8),(4,5))
+    dragon=((9,10,11),(12,13,14),(15,25,16))
     arena(2,8)
     advance()
     if plane('a_x')[2]!=7 or live():
@@ -311,12 +412,19 @@ def verify(monitor, symbols, model, out, period, allowance):
     advance(2)
     expect('health',19)
     expect('player_flash',10)
+    pose(7,5,((6,),),32)
     expect('fx_priority',3)
     if live():
         raise AssertionError('Goblin used a ranged attack')
 
+    advance(16)
+    pose(7,5,((6,),),0)
+    arena(1,7)
+    advance()
+    pose(7,5,skull,32)
     arena(1,13)
     advance()
+    pose(13,5,skull,64)
     if live()!=[6]:
         raise AssertionError('Skeleton did not shoot')
     for pos in (13,12,11):
@@ -339,6 +447,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     arena(9,7)
     advance(13)
     expect('health',15)
+    pose(7,5,dragon,32)
     write('a_cursor',9)
     advance()
     expect('health',10)
@@ -348,6 +457,7 @@ def verify(monitor, symbols, model, out, period, allowance):
         raise AssertionError('Dragon did not pause after its second strike')
     arena(9,11)
     advance()
+    pose(11,5,dragon,64)
     if live()!=[8]*3:
         raise AssertionError('Expected fire cone at five cells')
     arena(9,15)
@@ -398,6 +508,30 @@ def verify(monitor, symbols, model, out, period, allowance):
     click()
     advance(20)
     expect('map_mode',0)
+    # Exercise the entire score in idle mode. A forced effect in the
+    # ten-second gap verifies that the SID event channel still runs.
+    write('game_started',0)
+    write('walk_auto',0)
+    write('music_rest',0)
+    write('music_clock',1)
+    write('music_index',255)
+    advance()
+    for step in range(128):
+        expect('music_index',step)
+        expect('music_volume',min(11,step+1,128-step))
+        advance(note_ticks)
+    expect('music_rest',20)
+    expect('music_volume',0)
+    write('fx_pending',2)
+    advance()
+    expect('fx_priority',2)
+    advance(half*20-2)
+    expect('music_rest',1)
+    expect('music_volume',0)
+    advance()
+    expect('music_rest',0)
+    expect('music_index',0)
+    expect('music_volume',1)
     expect('misses',0,2)
     expect('late_splits',0,2)
     if monitor.resource_int('Speed')!=100:

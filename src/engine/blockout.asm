@@ -1431,11 +1431,12 @@ hex_digits:
 !if ANCHORS {
 !if DUNGEON {
 !if WALK {
-title: !scr "wasd move   1-6 cast   power            "
+title: !scr "wasd move   1-6 pick   power            "
+subtitle: !fill 40,32
 } else {
 title: !scr "full dungeon   255 monsters   tick      "
-}
 subtitle: !scr "room   001    size 1x1    64x64 dungeon "
+}
 } else {
 title: !scr "anchor test    100 monsters   tick      "
 subtitle: !scr "camera   0    64x64 dungeon             "

@@ -13,6 +13,7 @@ shot_art = $0600
 shot_color = $0610
 flash_ring = $0620
 skill_delay = $0630
+pose_ring = $0640
 gold: !word 0
 potions: !byte 2,2
 skill_max: !byte 8,16,32,32,64,128
@@ -90,7 +91,7 @@ game_ui:
     and #$60
     ora queued_drinks
     sta queued_drinks
-    rts
+    jmp audio_tick
 +
     lda action_keys
     ora queued_drinks
@@ -181,6 +182,9 @@ game_drink:
     lda skill_delay,x
     beq +
     dec skill_delay,x
+    bne +
+    ; Prioritize the slot that just became ready over round-robin updates.
+    stx hud_cursor
 +
     dex
     bpl -

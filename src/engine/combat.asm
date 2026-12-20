@@ -5,6 +5,7 @@ combat_step:
     sta hit_used
     sta grid_fx_enable
     sta grid_fx_msb
+    jsr expire_pose
     jsr expire_flash
     jsr try_cast
     jsr missiles
@@ -178,7 +179,7 @@ advance_bolt:
 +
     cmp #1
     beq bolt_stop
-    cmp #30
+    cmp #31
     bcs bolt_stop
     cmp #25
     beq bolt_actor

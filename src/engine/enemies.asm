@@ -75,12 +75,16 @@ melee_hit:
     lda melee_wait-1,y
     sta enemy_phase,x
     lda melee_harm-1,y
-    jmp hurt_player
+    jsr hurt_player
+    lda #32
+    jmp show_attack
 melee_second:
     lda #4
     sta enemy_phase,x
     lda #5
-    jmp hurt_player
+    jsr hurt_player
+    lda #32
+    jmp show_attack
 melee_wait: !byte 1,3,128
 melee_harm: !byte 1,2,5
 
@@ -240,15 +244,48 @@ ai_ready:
     jsr shot_spawn
     lda cast_type
     cmp #8
-    beq +
-    rts
-+
+    bne show_shot
     lda #7
     sta spread
     jsr shot_spawn
     lda #1
     sta spread
-    jmp shot_spawn
+    jsr shot_spawn
+show_shot:
+    lda #64
+
+; Only queued screen cells carry pose bits. Keep ground, actor ownership,
+; projectile hits and the scrolling pair table in their normal tile IDs.
+; Finish this frame's turn batch here so at most one pose expires per tick.
+show_attack:
+    sta red_bit
+    lda #1
+    sta turns_left
+    ldx ai_actor
+    lda a_play
+    and #15
+    tay
+    txa
+    sta pose_ring,y
+    jsr actor_rect
+    jmp a_dirty_rect
+
+expire_pose:
+    lda a_play
+    and #15
+    tay
+    lda pose_ring,y
+    beq pose_done
+    tax
+    lda #0
+    sta pose_ring,y
+    lda enemy_hp,x
+    beq pose_done
+    lda enemy_flash,x
+    bne pose_done
+    jmp repaint_actor
+pose_done:
+    rts
 
 ; A short grace interval prevents overlapping hits in a single frame.
 ; Priority 3 preempts shooting or monster-hit sounds on the next SID tick.

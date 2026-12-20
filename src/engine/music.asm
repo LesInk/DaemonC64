@@ -1,14 +1,16 @@
 ; A two-voice original minor-key loop. Voice 1 carries the pulse melody,
 ; voice 2 the triangle bass. Reserve voice 3 for short priority envelopes.
 music_clock: !byte 1
-music_index: !byte 31
+music_index: !byte 255
+music_rest: !byte 0             ; number of half seconds remaining
+music_volume: !byte 1
 fx_tone: !byte 0
 fx_pending: !byte 0
 fx_time: !byte 0
 fx_priority: !byte 0
 sound_init:
     jsr sound_pause
-    lda #$0b
+    lda music_volume
     sta $d418
     lda #$24
     sta $d405
@@ -31,30 +33,66 @@ sound_pause:
     sta fx_time
     sta fx_priority
     rts
+; Run once per video frame during play, including both pan stages.
+; The score rests independently of the effect channel. Only the paused
+; atlas deliberately silences all three voices.
 audio_tick:
     dec music_clock
     beq music_next
     lda music_clock
     cmp #3
-    bne audio_events
+    beq +
+    jmp audio_events
++
     lda #$40
     sta $d404
     jmp audio_events
 music_next:
+    lda music_rest
+    beq music_advance
+    dec music_rest
+    bne music_wait
+    lda #255
+    sta music_index
+music_advance:
+    inc music_index
+    ldx music_index
+    bpl music_note
+    ; After all 128 steps, disconnect both waveforms for ten seconds.
+    ; Keep the global volume available to the effects channel.
+    lda #0
+    sta $d404
+    sta $d40b
+    lda #0
+    sta music_volume
+    ldx fx_priority
+    bne +
+    sta $d418
++
+    lda #20
+    sta music_rest
+music_wait:
+    lda #HALF_SECOND
+    sta music_clock
+    jmp audio_events
+music_note:
 !if PAL { lda #11 } else { lda #13 }
     sta music_clock
-    inc music_index
-    lda music_index
-    and #31
-    sta music_index
-    tax
+    lda volumes,x
+    sta music_volume
+    ldy fx_priority
+    bne +
+    sta $d418
++
     ldy melody,x
+    bmi music_bass
     lda note_lo,y
     sta $d400
     lda note_hi,y
     sta $d401
     lda #$41
     sta $d404
+music_bass:
     txa
     and #3
     bne audio_events
@@ -82,6 +120,9 @@ audio_events:
     cpx #0
     beq fx_decay
     stx fx_priority
+    ; SID has only one master volume. Keep hits audible through a fade.
+    lda #11
+    sta $d418
     lda #0
     sta $d412
     lda fx_pitch,x
@@ -106,14 +147,32 @@ fx_end:
     lda #0
     sta $d412
     sta fx_priority
+    lda music_volume
+    sta $d418
     rts
 fx_pitch: !byte 0,46,26,18
 fx_wave: !byte 0,$21,$81,$81
 fx_len: !byte 0,5,7,12
+; 128 steps in four phrases. A negative note leaves a space for bass.
+; Start with the original motif, answer higher, break into shorter calls,
+; then return to the opening figure and settle on the low tonic.
 melody:
     !byte 3,6,8,10,9,6,8,6,2,5,7,9,8,5,7,5
     !byte 1,4,6,8,10,8,6,4,0,3,5,7,9,7,5,3
-bass: !byte 3,3,2,2,1,1,0,0
+    !byte 6,8,10,8,9,8,6,-1,5,7,9,10,9,7,5,7
+    !byte 4,6,8,9,10,9,8,6,5,-1,7,8,9,7,5,-1
+    !byte 1,4,6,-1,8,6,4,-1,2,5,7,9,-1,7,5,2
+    !byte 3,6,8,-1,10,8,6,3,0,3,5,-1,7,5,3,-1
+    !byte 3,6,8,10,9,8,6,8,2,5,7,9,8,7,5,-1
+    !byte 1,4,6,8,6,4,5,3,0,3,5,7,6,5,3,-1
+bass:
+    !byte 3,3,2,2,1,1,0,0,3,6,2,5,1,4,0,2
+    !byte 1,4,2,5,3,6,0,3,3,3,2,2,1,0,0,3
+volumes:
+    !for i,1,10 { !byte i }
+    !fill 108,11
+    !for i,1,10 { !byte 11-i }
+!if volumes-melody != 160 { !error "Expected 128 notes and 32 bass steps" }
 !if PAL {
 note_lo: !byte 133,179,220,181,6,209,103,184,107,13,163
 note_hi: !byte 6,7,8,9,11,12,15,17,19,22,25

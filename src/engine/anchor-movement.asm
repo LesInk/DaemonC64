@@ -1,5 +1,5 @@
 ; Stable world IDs 1..CREATURE_COUNT. 1..16 and 25 are solid. In the game,
-; 17..24 and 26..29 are passable loot/stairs, 30..31 are rock. The tour
+; 17..24 and 26..30 are passable loot, stairs or wall trim. 31 is rock. The tour
 ; reserves 27 for the scripted hero. Check only the leading
 ; edge of a cardinal step: the rest overlaps the actor's own legal footprint.
 a_dx: !byte 1,0,255,0
@@ -91,7 +91,7 @@ a_edge_probe_cell:
     bcc a_blocked
     cmp #25
     beq a_blocked
-!if WALK { cmp #30 : bcs a_blocked }
+!if WALK { cmp #31 : bcs a_blocked }
 !if WALK = 0 {
     cmp #27
     bne a_open
@@ -223,6 +223,7 @@ a_dirty:
     lda #128
 +
     sta red_bit
+a_dirty_rect:
 }
     lda a_left
     sec

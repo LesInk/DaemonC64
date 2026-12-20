@@ -58,7 +58,7 @@ a_queue: !byte 0
 a_probe: !byte 0
 a_tick: !byte 0
 grid_reset:
-!if DUNGEON { jsr a_room_number }
+!if DUNGEON & (WALK = 0) { jsr a_room_number }
     lda #7
     sta fine_back
     sta fine_front
@@ -154,6 +154,7 @@ a_step:
     ; The strip copy leaves room for a short Q/E scan. Retain the
     ; rising edges and apply them when gameplay resumes.
     jsr pan_drink
+    jsr audio_tick
     jmp input_done
 +
     jsr walk_scan
@@ -298,7 +299,7 @@ a_probe_now:
 +
     rts
 
-!if DUNGEON {
+!if DUNGEON & (WALK = 0) {
 ; The camera anchor can change within a single chamber. Translate it to
 ; a physical room ID before displaying the one-based number and footprint.
 a_room_number:

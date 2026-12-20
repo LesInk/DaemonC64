@@ -137,14 +137,42 @@ mouse_first:
     inx
     jmp mouse_delta
 
+; Selection is independent of timers and mana. Repaint the old and new
+; slots immediately, including before the player wakes the dungeon.
+mouse_select:
+    dex
+    cpx walk_power
+    beq select_done
+    lda walk_power
+    stx walk_power
+    tax
+    jsr skill_draw
+    jmp game_select
+select_done:
+    rts
+
 mouse_ui:
+    ldx walk_pick
+    beq +
+    lda map_mode
+    bne +
+    jsr mouse_select
++
+    lda #0
+    sta walk_pick
     jsr mouse_hit
     sta mouse_target
     lda action_keys
     and #16
     bne toggle_map
+    lda mouse_down
+    bne +
+    sta mouse_fire
++
     lda mouse_click
     beq check_map
+    lda in_field
+    sta mouse_fire
     ldx mouse_target
     cpx #9
     beq toggle_map
@@ -154,8 +182,8 @@ mouse_ui:
     bcc click_field
     cpx #7
     bcs click_field
-    stx walk_cast
-    bne check_map
+    jsr mouse_select
+    jmp mouse_finish
 toggle_map:
     lda a_mode
     bne check_map
@@ -173,7 +201,8 @@ change_map:
     sta c_ptr_bank1
     lda #0
     sta grid_fx_msb
-    lda #0
+    sta hud_time
+    sta mouse_fire
     sta map_line
     sta grid_fx_enable
     sta walk_auto
@@ -181,7 +210,7 @@ check_map:
     lda map_mode
     ora a_mode
     bne mouse_no_cast
-    lda mouse_down
+    lda mouse_fire
     beq mouse_finish
     lda in_field
     beq mouse_finish
@@ -200,6 +229,7 @@ mouse_finish:
     lda mouse_right
     sta last_right
     jmp hud_hover
+mouse_fire: !byte 0
 last_right: !byte 0
 in_field: !byte 0
 
@@ -208,9 +238,14 @@ mouse_hit:
     sta in_field
     lda mouse_y
     cmp #16
-    bcc mouse_blank
+    bcs +
+    lda #0
+    rts
++
     cmp #160
-    bcc mouse_field
+    bcs +
+    jmp mouse_field
++
     ldx mouse_x+1
     bne mouse_map
     lda mouse_x
@@ -236,6 +271,12 @@ mouse_hit:
     txa
     rts
 mouse_map:
+    ; Only the 32x32 map pixels are clickable, excluding the HUD gutter.
+    lda mouse_y
+    cmp #164
+    bcc mouse_blank
+    cmp #196
+    bcs mouse_blank
     lda mouse_x
     cmp #16
     bcc mouse_blank
@@ -326,10 +367,88 @@ mouse_field:
     lda #0
     sta walk_retry
 +
+    jsr mouse_identify
+    cmp #0
+    bne mouse_resolved
+    ; Preserve precise aim on walls, items and direct hits. For a near
+    ; miss only, search one visible cardinal neighbor in each direction.
+    ldy mouse_cell_x
+    lda (srcptr),y
+    beq assist_empty
+    cmp #30
+    beq assist_empty
+    lda #0
+mouse_resolved:
+    rts
+assist_empty:
+    stx mouse_cell_y
+    lda #3
+    sta assist_index
+assist_next:
+    ldx assist_index
+    lda mouse_cell_x
+    clc
+    adc assist_dx,x
+    sta assist_x
+    sec
+    sbc coarse_x
+    cmp #32
+    bcs assist_skip
+    lda mouse_cell_y
+    clc
+    adc assist_dy,x
+    sta assist_y
+    sec
+    sbc coarse_y
+    cmp #18
+    bcs assist_skip
+    ldx assist_y
+    ldy assist_x
+    jsr mouse_identify
+    cmp #12
+    bcc assist_skip
+    cmp #15
+    bcc assist_found
+assist_skip:
+    dec assist_index
+    bpl assist_next
+    lda #0
+    rts
+assist_found:
+    ; Snap the shot and label, never the hardware cursor or walk target.
+    pha
+    lda assist_x
+    sec
+    sbc coarse_x
+    asl
+    asl
+    asl
+    ora #4
+    sta aim_x
+    lda assist_y
+    sec
+    sbc coarse_y
+    asl
+    asl
+    asl
+    ora #4
+    sta aim_y
+    pla
+    rts
+identify_x: !byte 0
+mouse_cell_y: !byte 0
+assist_index: !byte 0
+assist_x: !byte 0
+assist_y: !byte 0
+assist_dx: !byte 1,-1,0,0
+assist_dy: !byte 0,0,1,-1
+
+mouse_identify:
     lda cache_lo,x
     sta srcptr
     lda cache_hi,x
     sta srcptr+1
+    sty identify_x
     lda (srcptr),y
     tay
     ; The knight and skeleton share their two lower tiles. Check the
@@ -343,7 +462,7 @@ mouse_field:
     sbc a_y
     cmp #2
     bcs mouse_kind
-    lda mouse_cell_x
+    lda identify_x
     sec
     sbc a_x
     cmp #2

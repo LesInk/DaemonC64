@@ -6,7 +6,9 @@ a_min_x: !byte 0
 a_min_y: !byte 0
 a_len: !byte 0
 a_progress: !byte 0
+!if WALK { a_strip_x = $3e } else {
 a_strip_x: !byte 0
+}
 a_strip_y: !byte 0
 a_prep_row: !byte 0
 a_first = $36
@@ -274,7 +276,7 @@ a_arrive:
     sta coarse_x
     lda a_anchor_y,x
     sta coarse_y
-!if DUNGEON { jsr a_room_number }
+!if DUNGEON & (WALK = 0) { jsr a_room_number }
     lda #0
     sta a_mode
     inc a_transitions
@@ -337,10 +339,25 @@ a_draw_strip:
     ; No indexed page crossings: the maximum offset is 20+32 in a
     ; 64-byte aligned row. Only the camera uses these zero-page pointers.
     ldx a_strip_y
+!if WALK {
+    ; Low addresses repeat every four 64-byte rows. Load each one
+    ; once and spend the saved cycles on music during camera movement.
+!for i,0,3 {
+    lda a_strip_lo+i,x
+!for j,0,4 {
+    !if i+4*j < 18 { sta $02+i*2+j*8 }
+}
+}
+!for i,0,17 {
+    lda a_strip_hi+i,x
+    sta $03+i*2
+}
+} else {
 !for i,0,17 {
     lda a_strip_lo+i,x
     sta $02+i*2
     lda a_strip_hi+i,x
     sta $03+i*2
+}
 }
     jmp a_copy_strip

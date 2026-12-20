@@ -12,12 +12,22 @@ mixed-size rooms and 144 camera centers of the [scripted dungeon](full-dungeon.m
 There are 29 two-cell, 28 three-cell and 52 four-cell passages. Generation
 checks clearance along each passage and reachability for the knight.
 Rock caps and shaded front faces use a repeatable random seed.
+The lowest shaded row of a thick wall is walkable trim. Actors cover and
+restore it on each step, and missiles pass over it. One-cell partitions
+stay solid. Both maps use the resulting collision boundary.
 
 | Monster | Count | Size | HP | Behavior |
 | --- | ---: | --- | ---: | --- |
 | Goblin | 167 | 1x1 | 4 | Closes on the knight and tries a side step if blocked. Melee does 1 damage. |
 | Skeleton | 64 | 2x2 | 10 | Shoots, waits, then advances twice. Slow melee and arrows each do 2 damage. |
 | Dragon | 24 | 3x3 | 24 | Uses a slow yellow fireball beyond 5 cells for 4 damage, three fire rays at 2 to 5 cells for 3 each, or a pair of 5-damage blows in melee. |
+
+Goblins lunge, skeletons raise a weapon or draw a bow, and dragons show
+claws or a flame. The stationary font reserves its last 16 characters for
+these poses. The dirty-cell queue selects the alternate glyphs without
+modifying the world tiles. A pose lasts up to 16 active ticks. Damage
+flashes, movement and full redraws take precedence. The scheduler ends
+a batch after an attack to bound the number of pose changes per frame.
 
 Range uses the larger of the two edge separations, so diagonal contact
 counts. Projectiles keep their launch vector. Move across the line of fire
@@ -44,6 +54,9 @@ stacks leave bottles intact. Equipment and changing levels are future work.
   flush. The knight moves at most once per eight active frames. Pans freeze
   combat and preserve shots. The tight copy loop samples the mouse and
   buffers Q/E. Hold movement or fire through the pan to resume.
+  The keyboard scanner checks that the shared PB4 line is released
+  outside the M column and requires two successive M samples. A press
+  that starts on the belt cannot turn into a shot by dragging.
 - `game.asm`, `combat.asm` and `enemies.asm` keep a list of actor IDs for
   each top row. The impact tile gives its vertical offset in a shape.
   This identifies the owner without another 16 KB occupancy plane.
@@ -62,6 +75,10 @@ stacks leave bottles intact. Equipment and changing levels are future work.
   HUD reuses sprites 6 and 7 for the yellow diamond and cyan viewport below
   the playfield. `music.asm` uses two SID voices for the score and a third
   for effects. Player damage takes priority over monster hits and shots.
+  The four 32-step phrases last about 28 seconds. The music fades in and
+  out with a ten-second rest before repeating. Effects temporarily restore
+  the shared SID master volume. The score runs through camera preparation
+  and scrolling. Opening the paused map silences all three voices.
 - `explore.asm` keeps 32 by 32 terrain and discovery masks at $7800 and
   $7880. A map sample covers four by four cells. The generator also packs
   a one-bit-per-cell level plan into RAM under I/O at $d800. While paused,
@@ -79,15 +96,16 @@ monitor and saves logs, screen captures and JSON in
 `build/walk-check/<model>/`. The monitor checks the initial dungeon,
 then stages small encounters in RAM to isolate behavior. It drives the
 1351 counters and CIA buttons, checks cursor pixels across raster splits,
-all six powers, overlapping shots, walls, range, capacity, regeneration,
+all six powers, cardinal aim assistance, overlapping shots, walls, trim,
+range, capacity, regeneration, attack poses, the complete music loop,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
 map discovery and restoration. The automated run mutes host audio.
 Check sound balance and physical pointer feel in the interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 1,275 | 13,943 | 15,223 | 10.95% | 0 | 0 |
-| PAL | 1,265 | 13,946 | 15,226 | 22.54% | 0 | 0 |
+| NTSC | 3,706 | 13,964 | 15,244 | 10.83% | 0 | 0 |
+| PAL | 3,340 | 13,958 | 15,238 | 22.48% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

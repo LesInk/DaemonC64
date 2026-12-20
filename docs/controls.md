@@ -15,9 +15,9 @@ look around. Monsters wait until your first movement command or cast.
 | **W A S D** | Step north, west, south or east. Cancels mouse travel. |
 | **Right-click** the floor | Walk toward a cell. The knight tries the other axis if blocked and stops if neither works. |
 | Move the mouse | Aim anywhere in the playfield. Hover over a creature, item, stair, power or bulb to keep its information on the top line. |
-| **1** through **6** | Cast and select a power. Hold to repeat as soon as it is ready. |
+| **1** through **6** | Select a power without casting, including during a cooldown. |
 | **Left-click** the playfield | Fire the active power. Hold for repeated shots. |
-| **Left-click** a power | Cast it once using the last aim point in the playfield. |
+| **Left-click** a power | Select that power. Start a new click in the playfield to fire. |
 | **Q** / **E** | Drink a health / mana potion. Each restores half of the maximum, capped at full. |
 | **M** or click the minimap | Pause and open the discovered map. Repeat to return. |
 | **Return** after defeat | Stand back up in place at full health with a short grace period. |
@@ -30,6 +30,11 @@ look around. Monsters wait until your first movement command or cast.
 | 4 | Cross | Four cardinal directions | 16 | 7 | 32 |
 | 5 | Diagonal | Four diagonals | 18 | 8 | 64 |
 | 6 | Nova | All eight directions | 24 | 10 | 128 |
+
+If you point at open ground within one character of a monster, the
+label and aim move to that monster. Direct hits take priority. Ties go
+up, down, left, then right. Diagonals stay unassisted. Your crosshair
+and right-click destination stay where you pointed.
 
 The top right names the active power. A gray number and shrinking bar
 show a cooldown. Each active second has about 60 NTSC or 50 PAL ticks.
