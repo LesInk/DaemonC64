@@ -34,11 +34,13 @@ enemy_turn:
     sta ai_range
     cmp #2
     bcc enemy_melee
-    lda a_size,x
-    cmp #2
-    bcc pursue
-    beq skeleton
-    jmp dragon
+    ; A target can leave reach before the second melee strike.
+    lda enemy_phase,x
+    bpl +
+    lda #4
+    sta enemy_phase,x
++
+    jmp choose_action
 wander:
     ; Off-screen actors still move. Stagger distant turns, leaving
     ; the front of the frame budget for active combat and projectiles.
@@ -106,6 +108,12 @@ skeleton_fire:
 ; Move along the larger gap. A blocked step tries the perpendicular axis,
 ; including a side step around a goblin already engaged in melee.
 pursue:
+    jsr facing
+    lda ai_dir
+    sta a_dir,x
+    jsr a_move
+    jmp check_step
+facing:
     lda #2
     bit ai_x
     bpl +
@@ -126,9 +134,8 @@ pursue:
     sty ai_dir
     sta ai_alt
 +
-    lda ai_dir
-    sta a_dir,x
-    jsr a_move
+    rts
+check_step:
     ldx ai_actor
     lda a_x,x
     cmp a_oldx
@@ -255,7 +262,7 @@ show_shot:
     lda #64
 
 ; Only queued screen cells carry pose bits. Keep ground, actor ownership,
-; projectile hits and the scrolling pair table in their normal tile IDs.
+; projectile hits and the camera strip in their normal tile IDs.
 ; Finish this frame's turn batch here so at most one pose expires per tick.
 show_attack:
     sta red_bit

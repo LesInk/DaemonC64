@@ -19,7 +19,6 @@ gen_byte = $51
 gen_tile = $52
 gen_batch = $53
 axis: !byte 6,16,26,36,48,60,70,80,90,100,112,122
-widths: !byte 2,3,4,8,3,4,8,8
 random:
     ; Galois LFSR. Fold the high byte into the result so consecutive
     ; choices do not simply shift the preceding doorway one position.
@@ -41,6 +40,7 @@ begin_floor:
     eor $dd04
     ora #1
     sta seed+1
+    jsr floor_setup
     lda #1
     sta generating
     lda #0
@@ -130,7 +130,16 @@ clear_world:
     inc gen_n
     lda gen_n
     cmp #64
-    beq gen_stage
+    bne +
+    jsr clear_discovery
+    lda town_ready
+    bne gen_stage
+    lda seed
+    sta campaign
+    lda seed+1
+    sta campaign+1
+    jmp gen_stage
++
     lda #1
     dex
     bne -
@@ -143,6 +152,12 @@ gen_stage:
     sta gen_row
     rts
 gen_rooms:
+    ; Spread the three graphics uploads over separate generation ticks.
+    lda gen_n
+    cmp #6
+    bcs +
+    jsr species
++
     lda #2
     sta gen_batch
 gen_room:
@@ -162,6 +177,7 @@ gen_room:
     sta gw
     sta gh
     jsr carve
+    jsr cut_room
     ; Every site connects west or north to a previously carved site.
     ; Additional links form loops. Width eight joins two chambers.
     jsr random
@@ -170,8 +186,9 @@ gen_room:
     beq try_north
     lda gen_row
     beq open_west
+    ldy room_style
     lda gen_roll
-    and #3
+    and link_mask,y
     beq try_north
 open_west:
     lda axis-1,x
@@ -197,8 +214,9 @@ try_north:
     beq next_site
     lda gen_col
     beq open_north
+    ldy room_style
     lda gen_roll
-    and #3
+    and link_mask,y
     cmp #1
     beq next_site
 open_north:
@@ -233,8 +251,14 @@ gen_stage_jump:
 door_span:
     jsr random
     and #7
+    sta g_tmp
+    lda room_style
+    asl
+    asl
+    asl
+    ora g_tmp
     tax
-    lda widths,x
+    lda doors,x
     rts
 next_center:
     inc gen_n
@@ -467,9 +491,16 @@ pop_done:
     sta $8183
     lda #29
     sta $bd7a
+    ; Arrive beside the corresponding stair, never on it.
     lda #5
+    ldy #5
+    ldx ascending
+    beq +
+    lda #123
+    ldy #122
++
     sta gx
-    sta gy
+    sty gy
     ldx #0
     jsr spawn_actor
     dec $01

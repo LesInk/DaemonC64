@@ -1,6 +1,8 @@
 ; Full restart keeps the user's sound/preferences and discards run data.
 new_adventure:
     lda #0
+    sta ascending
+    sta stair_cmd
     sta must_generate
     sta town_ready
     sta game_started
@@ -41,6 +43,7 @@ new_adventure:
     dex
     bpl -
     lda #1
+    sta depth
     sta a_cursor
     sta music_clock
     lda #4
@@ -70,6 +73,9 @@ new_adventure:
     dex
     bpl -
     jsr sound_pause
+    jsr clear_discovery
+    jmp visit_town
+clear_discovery:
     lda #0
     ldx #127
 -
@@ -92,12 +98,13 @@ new_adventure:
     ldx g_tmp
     dex
     bpl -
+    rts
 visit_town:
     lda #6
     jmp panel_open
 
-; Defer generation until the inventory has closed. The completed dungeon remains in
-; memory throughout every subsequent trip to town.
+; The generator has populated the destination. Position the camera at
+; the arrival stair before revealing the first slice of the new map.
 enter_floor:
     lda #0
     sta generating
@@ -106,6 +113,17 @@ enter_floor:
     sta a_prep_row
     sta coarse_x
     sta coarse_y
+    lda ascending
+    beq +
+    lda #122                 ; bottom-right anchor (95,109)
+    sta a_target
+    sta a_anchor
+    lda #95
+    sta coarse_x
+    lda #109
+    sta coarse_y
++
+    lda #0
     ldx #15
 -
     sta shot_life,x
@@ -118,6 +136,7 @@ enter_floor:
     lda #0
     sta stair_lock
     jsr map_init
+    jsr stamp_depth
     ldx #39
 -
     lda title,x

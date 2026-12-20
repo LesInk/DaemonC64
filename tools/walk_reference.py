@@ -2,7 +2,7 @@
 import struct
 
 
-def verify(monitor, symbols, model, out, period, allowance):
+def verify(monitor, symbols, model, out, period, allowance, depths=False):
     half = 25 if model == 'pal' else 30
     stop = symbols['finish_work']
 
@@ -37,14 +37,13 @@ def verify(monitor, symbols, model, out, period, allowance):
     def header():
         return monitor.memory(0x4400, 20)
 
-    monitor.checkpoint(stop)
+    frame_break = monitor.checkpoint(stop)
     advance(36)
-    # Guard the new free interval through map, pan, restart and combat.
-    # Shrink the guard as future content claims space in the interval.
-    free=symbols['world_end']
-    guard=bytes([0xa5,0x5a])*((symbols['enemy_phase']-free)//2)
-    if len(guard)!=3328:
-        raise AssertionError('Expected thirteen free pages after the world')
+    # The new bestiary uses the start of the former free area.
+    free=symbols['depth_end']
+    guard=bytes([0xa5])*(symbols['enemy_phase']-free)
+    if not guard:
+        raise AssertionError('No space between level routines and actors')
     write(free,guard)
     if monitor.resource_int('JoyPort1Device') != 3:
         raise AssertionError('Expected 1351 on control port 1')
@@ -134,7 +133,10 @@ def verify(monitor, symbols, model, out, period, allowance):
                 if point in valid and point not in seen:
                     seen.add(point)
                     todo.append(point)
-        if (122,122) not in seen or len(seen)<7000:
+        centers = plane('axis',12)
+        if depths and any((x-1,y-1) not in seen for x in centers for y in centers):
+            raise AssertionError(f"Unreachable room on floor {read('depth')}")
+        if (122,122) not in seen or len(seen)<(4000 if read('room_style') else 7000):
             raise AssertionError(f'Unreachable dungeon exit or undersized floor ({len(seen)})')
         ids=set()
         heads=plane('row_heads',128)
@@ -155,6 +157,69 @@ def verify(monitor, symbols, model, out, period, allowance):
         if len(ids)!=255:
             raise AssertionError('Expected 255 generated monsters')
         return world
+
+    # Stage a flat room between frames without replacing movement,
+    # combat, the VIC display, IRQs or the timing counters.
+    def arena(actor=0, x=0, y=5, items=()):
+        world=bytearray([1])*0x4000
+        for row in range(2,17):
+            world[row*128+2:row*128+31]=bytes(29)
+        for col,row,tile in items:
+            world[row*128+col]=tile
+        def stamp(col,row,shape):
+            for dy,line in enumerate(shape):
+                start=(row+dy)*128+col
+                world[start:start+len(line)]=bytes(line)
+        stamp(5,5,((2,3),(4,5)))
+        write(0x400,bytes(768))
+        write('enemy_hp',bytes([20])+bytes(255))
+        write('enemy_phase',bytes(512))
+        write(0xf400,bytes(2304))
+        write('a_x',5)
+        write('a_y',5)
+        if actor:
+            shape={1:((7,8),(4,5)),2:((6,),),9:((9,10,11),(12,13,14),(15,25,16))}
+            stamp(x,y,shape[actor])
+            write(symbols['a_x']+actor,x)
+            write(symbols['a_y']+actor,y)
+            write(symbols['enemy_hp']+actor,{1:10,2:4,9:24}[actor])
+            write(symbols['row_heads']+y,actor)
+        write(0x8000,world)
+        for key in ('coarse_x','coarse_y','a_anchor','a_mode','walk_auto',
+                    'walk_cast','walk_tap','walk_power','shot_cursor','hud_time',
+                    'invincible','fx_priority','fx_pending','fx_time'):
+            write(key,0)
+        write('a_play',bytes(2))
+        write('a_cursor',actor or 1)
+        write('health',20)
+        write('mana',100)
+        write('mana_clock',half)
+        write('potions',bytes((2,2)))
+
+    def live():
+        return [kind for kind,life in zip(plane('shot_type'),plane('shot_life')) if life]
+
+    def report(name):
+        expect('misses',0,2)
+        expect('late_splits',0,2)
+        if monitor.resource_int('Speed') != (1000 if depths else 100):
+            raise AssertionError('Unexpected VICE speed')
+        if monitor.memory(free,len(guard),1)!=guard:
+            raise AssertionError('Game wrote into reclaimed RAM')
+        worst=read('max_cycles',2)
+        budget=worst+allowance
+        reserve=round(100*(1-budget/period),2)
+        if budget>period*.9:
+            raise AssertionError(f'{reserve}% frame reserve, peak {worst} at step {read("c_peak_step",2)}')
+        return dict(name=name,frames=read('measured',2),worst_work_cycles=worst,
+                    budgeted_cycles=budget,reserve_percent=reserve,misses=0,late_splits=0,
+                    peak_step=read('c_peak_step',2),passed=True)
+
+    if depths:
+        from depth_reference import tour
+        counts = tour(monitor, symbols, out, frame_break, advance, read, write,
+                      expect, plane, click, arena, live, verify_floor)
+        return {**report('dungeon-depths'), **counts}
 
     expect('panel',6)
     monitor.screenshot(out/'town.png')
@@ -314,48 +379,6 @@ def verify(monitor, symbols, model, out, period, allowance):
         advance(20)
     expect('a_fault',0)
     monitor.screenshot(out/'combat.png')
-
-    # Controlled encounters in the same executable. Stage a flat room via
-    # the RAM monitor between frames. Retain all VIC/IRQ and timing state.
-    # The real movement, actor art, hit lookup and clock run unmodified.
-    def arena(actor=0, x=0, y=5, items=()):
-        world=bytearray([1])*0x4000
-        for row in range(2,17):
-            world[row*128+2:row*128+31]=bytes(29)
-        for col,row,tile in items:
-            world[row*128+col]=tile
-        def stamp(col,row,shape):
-            for dy,line in enumerate(shape):
-                start=(row+dy)*128+col
-                world[start:start+len(line)]=bytes(line)
-        stamp(5,5,((2,3),(4,5)))
-        write(0x400,bytes(768))
-        write('enemy_hp',bytes([20])+bytes(255))
-        write('enemy_phase',bytes(512))
-        write(0xf400,bytes(2304))
-        write('a_x',5)
-        write('a_y',5)
-        if actor:
-            shape={1:((7,8),(4,5)),2:((6,),),9:((9,10,11),(12,13,14),(15,25,16))}
-            stamp(x,y,shape[actor])
-            write(symbols['a_x']+actor,x)
-            write(symbols['a_y']+actor,y)
-            write(symbols['enemy_hp']+actor,{1:10,2:4,9:24}[actor])
-            write(symbols['row_heads']+y,actor)
-        write(0x8000,world)
-        for key in ('coarse_x','coarse_y','a_anchor','a_mode','walk_auto',
-                    'walk_cast','walk_tap','walk_power','shot_cursor','hud_time',
-                    'invincible','fx_priority','fx_pending','fx_time'):
-            write(key,0)
-        write('a_play',bytes(2))
-        write('a_cursor',actor or 1)
-        write('health',20)
-        write('mana',100)
-        write('mana_clock',half)
-        write('potions',bytes((2,2)))
-
-    def live():
-        return [kind for kind,life in zip(plane('shot_type'),plane('shot_life')) if life]
 
     # Exercise the three inventory layouts, swaps, drops and pickup.
     arena()
@@ -850,17 +873,4 @@ def verify(monitor, symbols, model, out, period, allowance):
     expect('music_rest',0)
     expect('music_index',0)
     expect('music_volume',1)
-    expect('misses',0,2)
-    expect('late_splits',0,2)
-    if monitor.resource_int('Speed')!=100:
-        raise AssertionError('Expected stock VICE speed')
-    if monitor.memory(free,len(guard),1)!=guard:
-        raise AssertionError('Game wrote into reclaimed RAM')
-    worst=read('max_cycles',2)
-    budget=worst+allowance
-    reserve=round(100*(1-budget/period),2)
-    if budget>period*.9:
-        raise AssertionError(f'{reserve}% frame reserve, peak {worst} at step {read("c_peak_step",2)}')
-    return dict(name='cavern-combat',frames=read('measured',2),worst_work_cycles=worst,
-                budgeted_cycles=budget,reserve_percent=reserve,misses=0,late_splits=0,
-                peak_step=read('c_peak_step',2),passed=True)
+    return report('cavern-combat')

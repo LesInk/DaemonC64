@@ -47,6 +47,7 @@ walk_scan:
     lda #$ff
     sta $dc00
     sta $dc02
+    jsr scan_depth
     ; RETURN resumes after defeat. M and the left button both pull
     ; PB4 low. Require M on consecutive scans bracketed by released
     ; button samples. A click can change level mid-scan on a real CIA.
@@ -247,7 +248,8 @@ walk_moved:
     lda #0
     sta walk_retry
     jsr collect_items
-    lda panel
+    lda stair_cmd
+    ora panel
     bne walk_done
     ldx a_x
     ldy a_y

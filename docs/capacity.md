@@ -15,22 +15,22 @@ at runtime even though much of each region is zero or repeated in the PRG.
 
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
-| adventure_end | $1eec | $2000 | 276 |
-| loot_end | $4188 | $42f8 | 368 |
-| generator_end | $5c15 | $6000 | 1,003 |
+| adventure_end | $1f2f | $2000 | 209 |
+| loot_end | $4196 | $42f8 | 354 |
+| generator_end | $5c66 | $6000 | 922 |
 | panels_end | $6dc5 | $7000 | 571 |
-| world_end | $c000 | $cd00 | 3,328 |
+| depth_end | $cc84 | $cd00 | 124 |
 | panel_data_end | $cff2 | $d000 | 14 |
-| trade_end | $e7a5 | $e900 | 347 |
+| trade_end | $e7aa | $e900 | 342 |
 | options_end | $f37b | $f400 | 133 |
-| **Total** | | | **6,040** |
+| **Total** | | | **2,669** |
 
-The same accounting gave 2,476 bytes in v0.01. Hardware scrolling and
-the accompanying layout changes recover **3,564 bytes**. The biggest
-continuous range is now $c000 through $ccff. The regression writes a
-known pattern across those 13 pages and checks it after play. Update
-the guard as that interval is allocated. PRG length stays the same
-because the file still spans the gaps between segments.
+Hardware scrolling increased this budget from 2,476 bytes at v0.01 to
+6,040 bytes. The 64-floor build spends 3,371 of those bytes. The eight
+bestiary pages occupy $c000 through $c7ff. The travel, tactic and room
+routines follow them. The regression guards the last 124 bytes below
+$cd00 against stray writes. PRG length stays the same because the file
+still spans the gaps between segments.
 
 The game removed a 2,048-byte half-step font and a 1,024-byte vertical
 pair table. The paused map now shares $6000 with the camera strip.
@@ -49,21 +49,22 @@ fit at $cf00 because the icons now live permanently in the game font.
 | 240-255 | Attack poses |
 
 The 116 spare character codes provide 928 bytes for artwork inside the
-existing font. They are separate from the 6,040 bytes above. A new 3x3
+existing font. They are separate from the 2,669 bytes above. A new 3x3
 pose can use nine codes even if every neighbor differs. Adding a monster
 still requires a type ID, collision and combat rules, and timing checks.
 
 ### Planning estimates
 
-The following conservative examples retain the v0.01 feature counts.
-The recovered space is available for new work or measurement.
+The estimates below are incremental. The game already uses 24 creature
+types across 64 floors. It keeps one active species per footprint size,
+replacing their artwork and tactics between floors.
 
 | Feature | Without another load | With one standard D64 and a loader |
 | --- | --- | --- |
-| New skills | 2 to 4 variants of current patterns. Keep six active slots and add selection or replacement. | 12 to 24 distributed across loadouts, with six active at once. |
-| New monster kinds | 2 to 4 variants sharing AI, with room for distinct art. | 12 to 24 across themed rosters, loading only the relevant pictures and behavior for a level. |
+| New skills | 1 to 3 variants of current patterns. Keep six active slots and add selection or replacement. | 12 to 24 distributed across loadouts, with six active at once. |
+| New monster kinds | A few variants with shared AI. Expanding beyond eight families needs revised page selection. | 12 to 24 across themed rosters, loading only the relevant pictures and behavior for a level. |
 | Simultaneous monsters | 255, already populated. ID 0 belongs to the player. | Still 255 with this engine. |
-| Levels | One live dungeon plus the paused shop. A depth counter and fresh seed could support dozens of successive floors without storing them. | Dozens of generated floors, or roughly four complete uncompressed dungeon snapshots if most of the remaining disk were used for state. |
+| Levels | 64 floors with one live dungeon and the paused shop. More floors can reuse the existing combinations. | Dozens of generated floors, or roughly four complete uncompressed dungeon snapshots if most of the remaining disk were used for state. |
 | Additional map styles | One modest variation on the current carver, reusing the wall glyphs. | Roughly 4 to 8 themed sets of art, rules and encounter data. |
 
 ### How to read the estimates

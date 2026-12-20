@@ -9,9 +9,13 @@ releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 
 **Start in town** with 20 gold. Click a gear row to buy it for 5 gold,
 or click HP / MP to buy a potion for 2. Click a bag item, then **SELL
-HELD** for 3 gold. **DESCEND** builds your dungeon on the C64. Allow
-about five seconds on first entry. You can come back to the shop by
-walking over the light-blue stairs. Descend again to resume that run.
+HELD** for 3 gold. **DESCEND** enters floor 1. Allow about five seconds to
+build each floor. The header shows your floor and room style beside the power.
+
+Walk over dark-blue stairs to go down or light-blue stairs to go up.
+Floor 1 leads up to the shop. Returning from the shop resumes the same
+floor. Between dungeon floors you keep your character and inventory.
+The layout repeats on a return visit, with fresh monsters, loot and discovery.
 
 | Input | Action |
 | --- | --- |
@@ -26,6 +30,8 @@ walking over the light-blue stairs. Descend again to resume that run.
 | **I** | Toggle the 16-slot inventory and gold total on the right. |
 | **Esc** | Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Restart asks for confirmation. |
 | **M** or click the minimap | Pause and open the discovered map. Repeat to return. |
+| **+** | Test descent from anywhere in play, or leave town. Stops at floor 64. |
+| **-** | Test ascent from anywhere in play. From floor 1 this opens town. |
 | **Return** after defeat | Stand back up in place at full health with a short grace period. |
 
 ### Equipment
@@ -68,7 +74,7 @@ Gold briefly overrides the hover line. Walk over equipment to collect it. A full
 
 The yellow diamond on the minimap marks the knight. The cyan outline
 shows the current view. The larger map fits the whole level and reveals
-the entrance and dark-blue exit as you explore. The exit marks the end of this first dungeon. It does not load another level yet. Close VICE to quit.
+the entrance and dark-blue exit as you explore. See [dungeon floors](depths.md) for the travel rules and enemy tactics. Close VICE to quit.
 
 See [combat and timing](cavern-combat.md) for the interactive checks or
 [the automated dungeon tour](full-dungeon.md) for the scripted benchmark.

@@ -136,7 +136,9 @@ check_large:
     bne trade_error
     dey
     lda (srcptr),y
-    bne trade_error
+    beq +
+    jmp trade_error
++
     lda loot_code,x
 drop_ready:
     jsr place_item

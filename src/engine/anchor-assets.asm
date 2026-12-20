@@ -30,7 +30,14 @@
     !if * > $fffa { !error "Aim code overlaps vectors" }
 }
 !if WALK {
-    ; Keep all 13 reclaimed pages together below the enemy planes.
+    * = $c000
+depth_art: !binary "build/stress/assets/depth-art.bin"
+    !if * != $c800 { !error "Expected eight creature pages" }
+    !source "src/engine/depths.asm"
+    !source "src/engine/tactics.asm"
+    !source "src/engine/rooms.asm"
+depth_end:
+    !if * > $cd00 { !error "Depth logic overlaps enemy planes" }
     * = $cd00
 enemy_phase: !fill 256,0
 enemy_flash: !fill 256,0
@@ -93,7 +100,7 @@ world_end:
     !binary "build/stress/assets/anchor-world.bin"
 }
 ; The earlier tours use a separate strip at $c000 and a pair table.
-; WALK leaves $c000..$ccff free. The panel labels live at $cf00.
+; WALK puts the bestiary and travel routines here instead.
 !if WALK = 0 {
     * = $cc00
     !binary "build/stress/assets/anchor-pairs.bin"

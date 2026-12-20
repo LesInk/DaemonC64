@@ -168,7 +168,14 @@ a_step:
     jmp input_done
 +
     jsr walk_scan
+    lda travel_edge
+    ora stair_cmd
+    beq +
+    jsr depth_input
+    jmp check_overlays
++
     jsr panel_input
+check_overlays:
     lda panel
     ora repaint
     ora generating
@@ -235,7 +242,8 @@ a_gameplay:
     sta a_queue
 !if WALK {
     jsr walk_step
-    lda panel
+    lda stair_cmd
+    ora panel
     bne a_publish
     lda a_mode
     bne a_publish

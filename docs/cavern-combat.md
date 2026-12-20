@@ -7,12 +7,17 @@ The PRG starts at the town counter. Monsters wait for the first command in the d
 
 ## Level and encounters
 
+One PRG holds [64 floors, 24 monster types and eight room styles](depths.md).
+Each floor has 255 monsters and a distinct combination of three tactics.
+The table below describes the first floor. Counts, health and melee damage
+stay tied to footprint size on later floors.
+
 The game builds the 64 by 64 tile level (128 by 128 character cells)
 on the 6510. `generate.asm` seeds a 16-bit shift register from input timing
-and CIA timers on first descent. It carves an open core around each of
+and CIA timers on first descent. It carves a core around each of
 144 centers and connects every new site to its west or north neighbor.
-Random extra passages add loops. Two-, three- and four-cell doorways and
-eight-cell openings produce both narrow passages and joined rooms.
+Random extra passages add loops. Doorways from two to eight cells wide
+produce both narrow passages and joined rooms.
 This is a different layout from the fixed [scripted tour](full-dungeon.md).
 
 Generation runs in phases. Clear old world and actor state, carve two
@@ -61,7 +66,7 @@ in RAM, including enemies, loot, discovery and missiles. It sells the ten
 equipment types and two potions. The two ring positions accept the same
 class of item. The 24-bit unsigned wallet saturates at 16,777,215 gold.
 Prices and combat bonuses are temporary balance choices. Individual item
-rolls, teleport scrolls, a walkable town and multi-level travel remain open.
+rolls, teleport scrolls, a walkable town and persistent floor state remain open.
 
 See [content budget](capacity.md) for resident expansion and disk options.
 
@@ -160,13 +165,13 @@ map discovery and restoration. A separate arrangement within the same
 run mixes all 41 world tile IDs. For 15 frames in each direction the test
 compares all 256 by 144 visible pixels with the unshifted artwork at the
 expected world offset. It checks the fixed bands during the pan and
-guards the freed pages throughout the test. The automated run mutes host audio.
+guards the remaining gap below enemy RAM throughout the test. The automated run mutes host audio.
 Check sound balance and physical pointer feel in the interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | NTSC | 10,175 | 13,939 | 15,219 | 10.97% | 0 | 0 |
-| PAL | 9,041 | 13,965 | 15,245 | 22.44% | 0 | 0 |
+| PAL | 9,041 | 13,900 | 15,180 | 22.77% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

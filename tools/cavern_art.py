@@ -38,6 +38,7 @@ def attack_tables(single,tints):
     for i,tile in enumerate((6,7,8,4,5,7,8,4,5,10,12,14,10,13,25)):
         offset=96 if i<5 or 9<=i<12 else 64
         codes[offset+tile]=240+i
+    codes[64+6]=240
     codes[96+25]=255
     colors[96+25]=1
     colors[64+13]=8

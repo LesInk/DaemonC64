@@ -307,6 +307,8 @@ def generate(out, playable=False):
     ground,shapes,positions,directions=fixture(playable)
     if playable:
         from cavern_art import prepare, attack_tables
+        from depths import generate as build_depths
+        build_depths(out)
         # Retain the host fixture for shape IDs and geometry checks.
         # The playable PRG ignores its world blob. generate.asm fills the
         # live world, actor positions, plan and discovery map on the 6510.

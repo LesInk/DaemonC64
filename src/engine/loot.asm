@@ -6,12 +6,20 @@ loot_code: !byte 0,26,32,33,34,35,18,36,37,38,39
 loot_kind: !byte 2,3,4,5,7,8,9,10
 loot_check:
     cmp #28
+    beq use_stair
+    cmp #29
     bne +
+use_stair:
     inc on_stair
-    lda stair_lock
+    ldx stair_lock
     bne loot_return
-    inc stair_lock
-    jmp visit_town
+    ldx #1
+    cmp #29
+    beq stair_pending
+    ldx #8
+stair_pending:
+    stx stair_cmd
+    rts
 +
     cmp #32
     bcc loot_large
