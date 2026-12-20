@@ -1,5 +1,7 @@
 # DiabloC64
 
+[![DiabloC64 v0.03 gameplay in the first cave with the knight, a green dragon, treasure and the full HUD](docs/images/cave-gameplay.png)](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
+
 [![DiabloC64 v0.03 showing Maji's Crossbow, equipped gear and inventory](docs/images/item-inspection.png)](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
 
 [Download DiabloC64 v0.03 for NTSC or PAL](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
