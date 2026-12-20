@@ -1,6 +1,6 @@
 # Diablo64 Project Plan
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-20_
 
 ## Purpose
 Use this document to capture project intent, current focus, and outstanding work. Review it at the start of each session and update the sections below with fresh status notes.
@@ -11,7 +11,7 @@ Use this document to capture project intent, current focus, and outstanding work
 - Current artifacts: ACME stress targets in `src/stress.asm` / `src/engine/`, legacy playable `src/main.asm`, deferred `src/main.c`, and generated builds under `build/`.
 
 ## Active Goals
-The [walking test](docs/controls.md) on `experiment/dungeon-walk` uses WASD and six visual powers. Launch it with `python tools/stress.py --tier dungeon --play`.
+The [walking test](docs/controls.md) on `experiment/mouse-aim` uses WASD, 1351 aiming, clickable powers and animated health and mana orbs. Launch it with `python tools/stress.py --tier dungeon --play`.
 
 The [full dungeon](docs/full-dungeon.md) benchmark is preserved at `9cc90f3` on `experiment/mixed-room-sizes`. The tour visits 57 rooms of nine sizes with 255 persistent monsters and 32 projectiles. The original 144-room layout remains at `a291a61` on `experiment/full-dungeon`. The smaller [camera anchors](docs/camera-anchors.md) workload is preserved at `4433556` and remains available as `--tier anchors`. The continuous composite-art renderer is preserved at `e50a672` on `experiment/composite-art` with its known timing failures. The approved sized demo is saved at `577ce2a` on `checkpoint/sized-creatures-demo` and `experiment/sized-creatures`. The approved character-grid demo is preserved at `c7253cb` on `checkpoint/character-grid-demo` and `experiment/character-creatures`. The earlier hybrid crowd renderer remains on `experiment/hybrid-crowd` (`71b9211`). See [sized creatures and smooth scrolling](docs/sized-creatures-and-scrolling.md).
 
@@ -27,6 +27,7 @@ The [full dungeon](docs/full-dungeon.md) benchmark is preserved at `9cc90f3` on 
 - [x] Populate the full level and check all 144 camera positions, including the outer corridors.
 - [x] Merge rooms in all nine sizes from 1 by 1 to 3 by 3 and check room labels across internal pans.
 - [x] Exercise 100 persistent mixed-size monsters, 32 projectiles and a 2?2 player crossing between three camera anchors.
+- [x] Check the 1351, HUD and mana in VICE with `python tools/stress.py --tier dungeon --check-play --model both`.
 - [x] Add free navigation with solid monsters and remove the scripted lane in walk mode.
 - [ ] Test denser encounters and projectile hits before treating this as a combat budget.
 - Earlier continuous artwork review command: `python tools/stress.py --tier sized --composite-art --model ntsc --visible`. Without the flag, the demo still uses repeated placeholders.

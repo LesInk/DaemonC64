@@ -3,29 +3,39 @@
 ## Play the mixed-room dungeon
 
 Run `python tools/stress.py --tier dungeon --play` to open the walking test
-in VICE 3.8. Click the emulator window to give it keyboard focus. The white
-2 by 2 knight starts in Room 001. Try **D** for the east door or **S** for
-the south door.
+in VICE 3.8. The launcher selects a proportional Commodore 1351 mouse
+on port 1 for this session. **Alt+M** releases or recaptures the mouse
+with the standard GTK3 VICE hotkeys. Click the window for keyboard focus.
+The white knight starts in Room 001. Try **D** for the east door or **S**
+for the south door.
 
-| Key | Action |
-| --- | --- |
-| W / A / S / D | Move up / left / down / right. Hold to keep walking. |
-| 1 | Bolt fires straight ahead. |
-| 2 | Twin fires forward and backward. |
-| 3 | Fan fires three shots in a forward spread. |
-| 4 | Cross fires up, down, left and right. |
-| 5 | Diagonal fires toward all four corners. |
-| 6 | Nova fires in all eight directions. |
+Move with **WASD** and aim the crosshair at a point on the playfield.
+Use the top number row to cast, or left-click a numbered slot. Clicking
+uses the last point the cursor crossed in the playfield. Press or click
+once per cast. A new cast replaces the previous volley.
 
-The knight faces the last direction you tried, even when blocked. Walls
-and monsters stop you. Loot stays on the floor. Monsters can cross room
-centers and stand in doorways. Wait for an opening or take another route.
+| Key or slot | Effect | Mana |
+| --- | --- | ---: |
+| 1 | Bolt travels toward the crosshair. | 5 |
+| 2 | Twin fires toward the crosshair and in the opposite direction. | 8 |
+| 3 | Fan spreads three shots around the aimed center shot. | 12 |
+| 4 | Cross fires up, down, left and right. | 16 |
+| 5 | Diagonal fires toward all four corners. | 16 |
+| 6 | Nova fires in all eight directions. | 24 |
 
-Use the top number row. Press once per cast. The header names the power
-and its slot lights up. Casting again replaces the current volley. Powers
-are visual previews with no damage, hit detection or mana cost. A camera
-pan clears the current shots and pauses movement. The minimap tracks the
-knight. Close VICE to end the test.
+The crosshair travels over the header, dungeon and HUD. Point at a
+creature, item, wall, minimap or power for a half-second description on
+the top line. The power label includes its mana cost. Hover over the
+red or blue orb to see current and maximum health or mana. Move away
+and back to show the value again.
+
+Both orbs start at 100. Mana regenerates by one point every half second.
+Insufficient mana prevents a cast. Use **H** to subtract 10 health and
+**J** to restore 10 for testing. Shots have no hit detection or damage yet.
+
+Walls and monsters stop the knight. Loot stays on the floor. Monsters
+can cross room centers and block doorways. Pans pause movement and clear
+the current volley. The minimap tracks the knight. Close VICE to end the test.
 
 The [automated dungeon tour](full-dungeon.md) runs separately with
 `python tools/stress.py --tier dungeon --visible`. It follows a scripted

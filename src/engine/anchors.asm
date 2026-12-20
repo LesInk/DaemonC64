@@ -91,6 +91,7 @@ a_init_fx:
 !if WALK {
     ; No reserved cells under the knight, including at the initial spawn.
     sta grid_fx_enable
+    jsr mouse_init
     jsr minimap_step
 } else {
     lda #27
@@ -139,7 +140,11 @@ a_initial_row:
     rts
 
 a_step:
-!if WALK { jsr walk_scan }
+!if WALK {
+    jsr mouse_read
+    jsr walk_scan
+    jsr mouse_ui
+}
     inc step_count
     bne +
     inc step_count+1
@@ -290,7 +295,10 @@ a_room_number:
     sta $4431
     rts
 }
-!if WALK { !source "src/engine/walk.asm" }
+!if WALK {
+    !source "src/engine/walk.asm"
+    !source "src/engine/mouse.asm"
+}
 !if * > $2000 { !error "Anchor front overlaps copy kernel" }
 * = $2000
 ; One 6510 LAX loads the pair code into A for the matrix and X for color.

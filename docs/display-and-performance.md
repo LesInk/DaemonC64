@@ -86,7 +86,7 @@ If the scrolling budget fails, reduce background work, effect complexity, or act
 
 ## Open decisions
 
-- The [walking test](controls.md) uses WASD and 1-6. Joystick and Commodore 1351 mouse support for that mode remain open.
+- The [walking test](controls.md) uses WASD, keys 1-6 and a Commodore 1351 on port 1. Joystick support for this mode remains open.
 - The starting world map is 64 x 64 logical tiles, each 16 x 16 pixels. The 32 x 18-character viewport shows 16 x 9 tiles; a 32 x 32-pixel mini-map uses one pixel per 2 x 2 tiles. Final viewport width, terrain palette, scrolling speed, and camera-follow behavior remain open.
 - Top message-history interaction and whether browsing pauses gameplay.
 - Actor/projectile limits, sprite allocation, memory map, buffer/color strategy, and exact PAL/NTSC timing.

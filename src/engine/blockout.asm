@@ -919,8 +919,14 @@ irq_top:
 c_color_irq_done:
     inc c_color_seq
 }
+!if WALK {
+    ; Sprite zero stays live across both raster splits. Latch the entire
+    ; nine-bit X position here, before even a top-edge cursor starts DMA.
+    jsr mouse_publish
+} else {
     lda #0
     sta $d015
+}
     lda #1
     sta split_stage
 !if COMPOSITE { lda #60 } else { lda #64 }
@@ -1055,12 +1061,14 @@ wait_playfield:
 !if GRID { jsr grid_publication }
 !if GRID {
     lda grid_fx_enable
+!if WALK { ora #1 }
 } else {
     lda #$ff
 }
     sta $d015
 !if GRID {
     lda grid_fx_msb
+!if WALK { and #$fe : ora mouse_msb }
     sta $d010
 }
     ldx #7
@@ -1098,7 +1106,11 @@ write_sprites:
 }
 }
     dex
+!if WALK {
+    bne write_sprites
+} else {
     bpl write_sprites
+}
     lda running
     beq middle_done
 !if BENCHMARK {
@@ -1138,7 +1150,7 @@ c_wait_hud:
     lda #$08
     sta $d018
     sta $d016
-    lda #0
+!if WALK { lda #1 } else { lda #0 }
     sta $d015
 !if COMPOSITE { jsr c_apply_live_patch }
     sta split_stage

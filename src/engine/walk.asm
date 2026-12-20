@@ -10,12 +10,26 @@ walk_power: !byte 0
 walk_life: !byte 0
 
 ; Scan CIA1 even during a pan. Keep a short tap until the next player turn
-; and latch each new power press once. Port B stays input. Return port A
-; to high impedance between scans so joystick lines are not driven at rest.
+; and latch each new power press once. Port B stays input. Between scans
+; drive only the two SID paddle selector lines, selecting control port 1.
 walk_scan:
     lda #$ff
     sta $dc00
     sta $dc02
+    ; H and J exercise both directions of the health gauge until combat.
+    lda #$f7
+    sta $dc00
+    lda $dc01
+    eor #$ff
+    and #32
+    sta health_keys
+    lda #$ef
+    sta $dc00
+    lda $dc01
+    eor #$ff
+    and #4
+    ora health_keys
+    sta health_keys
     lda #$fd
     sta $dc00
     lda $dc01
@@ -30,8 +44,14 @@ walk_scan:
     sta $dc00
     lda $dc01
     eor #$ff
-    ldx #0
+    ldx #$c0
     stx $dc02
+    ldx #$40
+    stx $dc00
+    ldx #0
+    ; The right mouse button grounds PB0, shared with keys 1, 3 and 5.
+    bit mouse_right
+    bmi walk_no_number
     and #9                         ; 1 and 2
     bne walk_low_keys
     lda walk_keys
@@ -87,6 +107,7 @@ walk_save:
     rts
 
 walk_step:
+    jsr orb_step
     ; Keep the original eight-tick movement cadence and dirty-cell budget.
     lda a_tick
     and #7
@@ -119,8 +140,17 @@ walk_step:
     jmp a_start_pan
 
 walk_powers:
-    lda walk_cast
-    bne walk_fire
+    ldx walk_cast
+    beq walk_continue
+    lda #0
+    sta walk_cast
+    dex
+    lda mana
+    sec
+    sbc mana_cost,x
+    bcs walk_fire
+    jsr hud_empty
+walk_continue:
     lda walk_life
     beq walk_dark
     dec walk_life
@@ -131,11 +161,8 @@ walk_dark:
     sta grid_fx_enable
     rts
 walk_fire:
-    tax
-    dex
+    sta mana
     stx walk_power
-    lda #0
-    sta walk_cast
     jsr skill_step
     lda walk_power
     asl
@@ -170,9 +197,7 @@ walk_fire:
     clc
     adc #8
     sta walk_origin_y
-    lda a_dir
-    asl
-    sta walk_facing
+    jsr aim_vector
     ldx walk_power
     lda walk_count,x
     sta walk_slots
@@ -196,9 +221,10 @@ walk_spawn:
     bne walk_spawn
     lda #$ff
     sta walk_alive
-    lda #48
+    lda #90
     sta walk_life
 walk_fly:
+    jsr aim_advance
     lda #0
     sta grid_fx_msb
     sta grid_fx_enable
@@ -208,15 +234,12 @@ walk_particle:
     lda walk_alive
     and bit_masks,x
     beq walk_next
-    ldy g_fx_dir,x
+    jsr aim_step
     lda g_fx_x,x
-    clc
-    adc g_efdx,y
     cmp #6
     bcc walk_clip
     cmp #250
     bcs walk_clip
-    sta g_fx_x,x
     ; VIC left edge + char margin + fine scroll - sprite center.
     clc
     adc #43
@@ -227,13 +250,10 @@ walk_particle:
     sta grid_fx_msb
 +
     lda g_fx_y,x
-    clc
-    adc g_efdy,y
     cmp #14
     bcc walk_clip
     cmp #132
     bcs walk_clip
-    sta g_fx_y,x
     clc
     adc #56
     sta actor_y,x
@@ -250,10 +270,10 @@ walk_clip:
 walk_next:
     cpx #0
     bne walk_particle
-    rts
+    jmp aim_slots
 
 ; Each number fires a distinct formation. Slots are reused on the next
-; cast. These are visual previews, with no damage or mana cost.
+; cast. Hit detection and damage are still outside the walking test.
 walk_count: !byte 1,2,3,4,4,8
 walk_offset: !byte 0,1,3,6,10,14
 walk_angles:

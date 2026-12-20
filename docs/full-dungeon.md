@@ -9,7 +9,7 @@ character cells. The 2 by 2 knight moves one cell per step.
 
 ## Walk the dungeon
 
-On `experiment/dungeon-walk`, run `python tools/stress.py --tier dungeon --play`
+On `experiment/mouse-aim`, run `python tools/stress.py --tier dungeon --play`
 or add `--build-only` to produce `build/walk/ntsc/walk.prg`. Use
 `--model pal` for PAL. See [controls](controls.md) for the six powers.
 
@@ -18,11 +18,31 @@ reserved lane after placing them. The generator checks connectivity for
 the knight across the whole floor and all 144 camera positions before
 monsters start moving. Monsters block the knight and each other.
 
-The keyboard is sampled every video frame. The knight can move one cell
+The game samples the keyboard and 1351 every video frame. The knight can move one cell
 every eight gameplay ticks. The nearest waypoint to the knight determines
 the camera, so the knight can cross a large room away from the scripted
-path. The camera still pauses gameplay during pans. Each key press casts
-one volley of up to eight sprites. The walk test runs until closed.
+path. Camera pans pause movement. The cursor remains active across both
+raster splits. Sprite zero holds the crosshair at $57c0. The other seven
+hardware sprites draw up to eight shots by alternating two Nova rays in
+one slot. Aim uses the most recent playfield position. Bolt, Twin and
+the center shot of Fan use integer line stepping between pixel coordinates.
+
+The orbs redraw one bitmap row per gameplay tick until the displayed
+level reaches the current value. The header and mana clocks use 30 NTSC
+or 25 PAL video frames per half second. The previous keyboard-only build
+is preserved on `experiment/dungeon-walk` at `59d2601`.
+
+### Verify the interactive build
+
+Run `python tools/stress.py --tier dungeon --check-play --model both`.
+This launches the same playable PRG with host mouse capture disabled.
+The VICE monitor simulates relative POT counter changes and drives CIA1
+PB4 for clicks. It checks the cursor pixels across both splits, the
+knight label, health and mana levels, hover timeout, every slot, Bolt
+direction, regeneration, insufficient mana, a camera pan and timing
+counters. Results and screenshots are in `build/walk-check/<model>/`.
+The command verifies emulated inputs. Use `--play` to assess physical mouse
+feel and the host capture shortcut.
 
 ## Run the automated benchmark
 

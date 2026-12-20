@@ -258,6 +258,27 @@ def check_walk_map(ground, start, columns, rows, sites):
     assert cameras == set(range(len(CENTERS))), 'Unreachable camera position'
 
 
+def orb_tables(table):
+    """One 4-byte bitmap span per interior scanline, bottom to top."""
+    # The 25 interior rows cover y=10..34. Both reservoirs have the same
+    # pixel alignment, so the two shapes can share their empty/full bytes.
+    ys=range(34,9,-1)
+    for name,offset in (('health',8),('mana',224)):
+        address=[0x7900 + y//8*320 + y%8 + offset for y in ys]
+        table(name+'_lo',[a & 255 for a in address])
+        table(name+'_hi',[a >> 8 for a in address])
+    for col in range(4):
+        for full in (False,True):
+            def pixel(x,y):
+                radius=(x-24)**2+(y-22)**2
+                # Keep a narrow glass rim, a dark separation and a glint.
+                glint=(x-19)**2+(y-16)**2<=5
+                return 14**2<=radius<=16**2 or (full and radius<13**2 and not glint)
+            table(('orb_full' if full else 'orb_empty')+str(col),
+                  [sum(128>>bit for bit in range(8) if pixel(8+col*8+bit,y)) for y in ys])
+    table('orb_level',[(value+3)//4 for value in range(101)])
+
+
 def generate(out, playable=False):
     ground,shapes,positions,directions=fixture()
     if playable:
@@ -273,7 +294,7 @@ def generate(out, playable=False):
     table('a_size',SIZES)
     table('a_shape',[0]+SIZES[1:])
     table('a_room_id',ROOM_ID)
-    lines.append('!if * > $5800 { !error "Room IDs overlap phase font" }')
+    lines.append('!if * > $57c0 { !error "Room IDs overlap cursor" }')
     lines.append('* = $ca00')
     table('a_room_width',[48+r.width for r in ROOMS])
     table('a_room_height',[48+r.height for r in ROOMS])
@@ -291,6 +312,7 @@ def generate(out, playable=False):
         table('walk_column',columns)
         table('walk_row',rows)
         table('walk_site',sites)
+        orb_tables(table)
         (out/'anchor-data.asm').write_text('\n'.join(lines)+'\n')
         return
     legs=[edge(i,(i+1)%144) for i in range(144)]

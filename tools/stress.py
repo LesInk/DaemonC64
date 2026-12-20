@@ -358,6 +358,7 @@ def run_model(args, model, out):
     started = time.monotonic()
     out.mkdir(parents=True, exist_ok=True)
     symbols = build(args, model, out)
+    program = out / ("walk.prg" if args.play else "stress.prg")
     profile = 'full' if (args.frames, args.warmup) == (18000, 300) else 'quick' if (args.frames, args.warmup) == (600, 120) else 'custom'
     names = GRID_SCENARIOS if args.tier != 'base' else SCENARIOS
     if args.tier in ('anchors','dungeon'):
@@ -384,7 +385,7 @@ def run_model(args, model, out):
               'long_stall': args.long_stall,
               'forced_scroll_seam': args.scroll_seam,
               'tail_allowance_cycles': TAIL_ALLOWANCE, 'frame_cycles': PERIOD[model],
-              'prg_sha256': hashlib.sha256((out / 'stress.prg').read_bytes()).hexdigest(),
+              'prg_sha256': hashlib.sha256(program.read_bytes()).hexdigest(),
               'scope': 'block-out renderer, collision probes, eight sprites, incremental HUD, tiny SID tone; not full game AI/music',
               'scenarios': [], 'pass': False}
     tail_allowance=1280 if config else TAIL_ALLOWANCE
@@ -408,7 +409,12 @@ def run_model(args, model, out):
                '-model', 'ntsc' if model == 'ntsc' else 'c64', '-speed', '100', '+warp',
                '+autostart-warp', '-autostartprgmode', '1', '+sound', '-jamaction', '5',
                '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{port}',
-               '-logfile', str(out / 'vice.log'), '-autostart', str(out / 'stress.prg')]
+               '-logfile', str(out / 'vice.log'), '-autostart', str(program)]
+    if args.check_play:
+        # The monitor drives repeatable POT changes and PB4 clicks. Keep
+        # the host pointer free throughout the automated run.
+        command += ['-controlport1device', '3', '+mouse']
+        report.update(profile='walk-input', frames=None, scope='1351, casting, orbs and camera')
     if args.visible:
         command += ['-windowxpos', '100', '-windowypos', '100']
     report['vice_command'] = command
@@ -425,6 +431,8 @@ def run_model(args, model, out):
             process = subprocess.Popen(command, cwd=args.vice.parent, startupinfo=startup,
                                        stdout=log, stderr=log)
         deadline = time.monotonic() + (args.frames + args.warmup) * 8 / (50 if model == 'pal' else 59.826) * 2 + 60
+        if args.check_play:
+            deadline = time.monotonic() + 90
         if args.watchdog_seconds is not None:
             deadline = time.monotonic() + args.watchdog_seconds
         for _ in range(100):
@@ -444,6 +452,14 @@ def run_model(args, model, out):
                                          for name in ('Speed', 'InitialWarpMode', 'AutostartWarp')}
         if report['vice_speed_settings'] != {'Speed': 100, 'InitialWarpMode': 0, 'AutostartWarp': 0}:
             raise RuntimeError('VICE speed/initial-warp/autostart-warp settings are not stock')
+        if args.check_play:
+            from walk_reference import verify
+            result = verify(monitor, symbols, model, out)
+            report['scenarios'].append(result)
+            report['frames'] = result['frames']
+            report['pass'] = True
+            print(f"{model} walk-input: PASS | {result}", flush=True)
+            return True
         monitor.checkpoint(symbols['scenario_checkpoint'])
         monitor.checkpoint(symbols['benchmark_done'])
         if args.tier in ('anchors','dungeon'):
@@ -691,6 +707,7 @@ def main():
     parser.add_argument('--scenario', type=int, choices=range(8), help='single-scenario diagnostic; not acceptance')
     parser.add_argument('--warmup', type=int)
     parser.add_argument('--visible', action='store_true')
+    parser.add_argument('--check-play', action='store_true', help='run automated 1351 and orb checks on the playable PRG')
     parser.add_argument('--play', action='store_true', help='interactive dungeon with WASD and 1-6, no timed finish')
     parser.add_argument('--overload', action='store_true', help='negative control: must return failure')
     parser.add_argument('--long-stall', action='store_true', help='negative control exceeding a 16-bit timer period')
@@ -701,12 +718,17 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.check_play:
+        if args.play or args.build_only:
+            parser.error('--check-play runs the playable build automatically. Omit --play and --build-only.')
+        args.play = True
+        args.output = args.output or ROOT / 'build' / 'walk-check'
     if args.play:
         if (args.tier != 'dungeon' or args.effects is not None or args.frames is not None
                 or args.warmup is not None or args.full or args.baseline or args.overload
                 or args.long_stall or args.starve_effects or args.scroll_seam):
             parser.error('--play requires --tier dungeon and uses its own input and effects')
-        if args.model == 'both' and not args.build_only:
+        if args.model == 'both' and not (args.build_only or args.check_play):
             parser.error('Choose one video model to play, or use --build-only for both')
         args.effects = 8
         args.output = args.output or ROOT / 'build' / 'walk'
@@ -791,7 +813,7 @@ def main():
     success = True
     for model in ('ntsc', 'pal') if args.model == 'both' else (args.model,):
         out = root / model
-        if args.build_only or args.play:
+        if args.build_only or (args.play and not args.check_play):
             out.mkdir(parents=True, exist_ok=True)
             build(args, model, out)
             program = out / ('walk.prg' if args.play else 'stress.prg')
@@ -802,6 +824,7 @@ def main():
                 subprocess.Popen([str(args.vice), '+saveres', '-model',
                                   'ntsc' if model == 'ntsc' else 'c64',
                                   '-speed', '100', '+warp', '-autostartprgmode', '1',
+                                  '-controlport1device', '3', '-mouse',
                                   '-autostart', str(program)], cwd=args.vice.parent)
         else:
             success = run_model(args, model, out) and success
