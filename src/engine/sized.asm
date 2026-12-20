@@ -1,6 +1,14 @@
+!if COMPOSITE {
+    HASH_HEAD=$5800 : HASH_NEXT=$5900 : HASH_X=$5980 : HASH_Y=$5a00 : HASH_ITEM=$5a80
+} else {
+    HASH_HEAD=$7000 : HASH_NEXT=$7100 : HASH_X=$7180 : HASH_Y=$7200 : HASH_ITEM=$7280
+}
 ; Experimental footprint actors and smooth X/Y camera. Bank 3 holds eight
 ; precomputed vertical-pair fonts; horizontal phase uses D016. D011 stays fixed.
 grid_init:
+!if COMPOSITE {
+    jmp c_init
+} else {
     ; The bank changes on the blank last header scanline. Give its alphabet
     ; dedicated codes whose last scanline is blank in EVERY playfield font.
     lda #$90
@@ -149,8 +157,10 @@ s_init_header_blank:
     lda #$35
     sta $01
     rts
+}
 
 grid_reset:
+!if COMPOSITE { jsr c_reset }
     lda #0
     ldx #0
 s_reset_occ:
@@ -165,6 +175,15 @@ s_reset_row:
     sta g_tx
 s_reset_cell:
     jsr s_terrain
+!if COMPOSITE {
+    asl
+    sta s_code
+    inc g_ty
+    jsr s_terrain
+    dec g_ty
+    clc
+    adc s_code
+} else {
     sta s_code
     asl
     asl
@@ -178,6 +197,7 @@ s_reset_cell:
     clc
     adc s_code
     adc #128
+}
     ldy g_ty
     sta s_saved_kind
     jsr s_cache_pointer
@@ -190,23 +210,53 @@ s_reset_cell:
     bpl s_reset_row
     ldx #ITEM_COUNT-1
 s_reset_items:
+!if COMPOSITE {
+    txa
+    sec
+    sbc #1
+    and #3
+    sta g_tmp
+    asl
+    clc
+    adc g_tmp
+    adc #18
+} else {
     txa
     and #7
     clc
     adc #18
+}
     sta g_item_x,x
+!if COMPOSITE {
+    txa
+    sec
+    sbc #1
+    lsr
+    lsr
+    sta g_tmp
+    asl
+    clc
+    adc g_tmp
+    adc #19
+} else {
     txa
     lsr
     lsr
     lsr
     clc
     adc #20
+}
     sta g_item_y,x
     txa
     and #3
     clc
     adc #1
     sta g_item_kind,x
+!if COMPOSITE {
+    tay
+    lda c_item_colors_table,y
+    sta g_item_color,x
+}
     lda #1
     ldy g_item_kind,x
     cpy #1
@@ -248,6 +298,15 @@ s_player_size:
     lda #2
 s_store_size:
     sta g_size,x
+!if COMPOSITE {
+    tay
+    lda c_actor_colors_table,y
+    cpx #0
+    bne +
+    lda #1
++
+    sta g_actor_color,x
+}
     stx s_actor
     jsr s_actor_rect
     lda #1
@@ -333,6 +392,13 @@ s_reset_counts:
     sta front
     sta render_count
     sta render_count+1
+!if COMPOSITE {
+    lda c_front_back
+    sta front
+    lda c_bank_back
+    sta c_bank_front
+    jsr c_initial_colors
+}
     rts
 
 ; Terrain returns 0 floor, 1 wall. Operates in 8px world cells.
@@ -380,6 +446,9 @@ s_cache_pointer:
 
 ; Replace a world cell's base glyph and repair BOTH affected vertical pairs.
 s_set_cell:
+!if COMPOSITE {
+    jmp c_set_cell
+} else {
     jsr s_cache_pointer
     ldy #0
     lda (map_a),y
@@ -400,6 +469,7 @@ s_set_cell:
     sta (map_a),y
     inc g_ty
     rts
+}
 
 s_actor_rect:
     lda g_x,x
@@ -410,6 +480,16 @@ s_actor_rect:
     sta s_size
     rts
 s_actor_code:
+!if COMPOSITE {
+    jsr c_capture_actor_ground
+    lda #0
+    cpx #0
+    beq +
+    lda g_size,x
++
+    sta c_shape
+    rts
+}
     lda #2
     cpx #0
     beq +
@@ -420,6 +500,16 @@ s_actor_code:
     sta s_code
     rts
 s_item_shape:
+!if COMPOSITE {
+    clc
+    adc #3
+    sta c_shape
+    tax
+    ldy c_shape_sizes,x
+    sty s_size
+    ldx g_index
+    rts
+}
     ldy #1
     cmp #1
     beq s_gold
@@ -439,6 +529,10 @@ s_item_shaped:
     rts
 
 s_paint:
+!if COMPOSITE { jsr c_note_rect }
+!if COMPOSITE { jmp c_paint_rect }
+!if COMPOSITE { lda #COMPOSITE_PAIRS : sta c_temp_count }
+!if COMPOSITE = 0 {
     lda s_code
     asl
     asl
@@ -446,6 +540,7 @@ s_paint:
     clc
     adc s_code
     sta s_times9
+}
     lda #0
     sta s_row
 s_paint_row:
@@ -460,6 +555,7 @@ s_paint_cell:
     clc
     adc s_row
     sta g_ty
+!if COMPOSITE { jsr c_component }
     jsr s_set_cell
     inc s_col
     lda s_col
@@ -469,6 +565,7 @@ s_paint_cell:
     lda s_row
     cmp s_size
     bne s_paint_row
+!if COMPOSITE { lda #0 : sta c_capture }
     rts
 
 ; Rectangle iterator sets or clears occupancy. Actor index is saved separately.
@@ -593,6 +690,7 @@ s_find_actor:
     bpl s_find_actor
     rts
 s_actor_due:
+!if COMPOSITE { lda #0 : sta c_moved : inc c_defer_colors }
     stx s_actor
     inc g_steps,x
     lda g_steps,x
@@ -718,6 +816,7 @@ s_check_occ_row:
 s_block_far:
     jmp s_blocked
 s_candidate_good:
+!if COMPOSITE { inc c_moved }
     ; Rebuild old cells from ground layers before painting the new footprint.
     ldx s_actor
     jsr s_actor_rect
@@ -727,6 +826,14 @@ s_candidate_good:
     sta g_x,x
     lda s_new_y
     sta g_y,x
+!if COMPOSITE {
+    stx g_tmp
+    lda #(ITEM_COUNT+CREATURE_COUNT)
+    sec
+    sbc g_tmp
+    jsr c_mark_color_record
+    inc c_world_gen
+}
     inc g_moves
     bne s_move_finish
     inc g_moves+1
@@ -742,14 +849,30 @@ s_blocked:
     bne s_move_finish
     inc g_blocked+1
 s_move_finish:
+!if COMPOSITE {
+    ldx s_actor
+    lda g_size,x
+    cmp #3
+    bne c_not_large_move
+    inc c_defer_colors
+c_not_large_move:
+}
     ldx s_actor
     jsr s_actor_rect
     lda #1
     sta s_clear
     jsr s_occupy
+!if COMPOSITE {
+    ; A blocked move changed neither footprint nor artwork. Occupancy was
+    ; temporarily removed for collision testing, so restore its bits, but
+    ; do not repaint the same glyphs or expand every matrix's dirty bounds.
+    lda c_moved
+    beq c_actor_paint_done
+}
     ldx s_actor
     jsr s_actor_code
     jsr s_paint
+!if COMPOSITE { c_actor_paint_done: }
     ldx s_actor
     cpx #1
     bne +
@@ -769,6 +892,29 @@ s_move_done:
 
 ; Restore only the vacated footprint; other actors cannot occupy these cells.
 s_restore:
+!if COMPOSITE {
+    jsr c_note_rect
+    lda #COMPOSITE_PAIRS
+    sta c_temp_count
+    lda #0
+    sta c_capture
+    ldx s_actor
+    lda c_under_valid,x
+    sta c_use_underlay
+    txa
+    asl
+    asl
+    asl
+    sta g_tmp
+    txa
+    clc
+    adc g_tmp
+    sta c_under_index
+    lda c_use_underlay
+    beq +
+    jmp c_restore_rect
++
+}
     lda #0
     sta s_row
 s_restore_row:
@@ -776,6 +922,16 @@ s_restore_row:
     sta s_col
 s_restore_cell:
     jsr s_rect_cell
+!if COMPOSITE {
+    lda c_use_underlay
+    beq c_ground_uncached
+    ldx c_under_index
+    lda c_underlay,x
+    sta s_code
+    inc c_under_index
+    jmp s_ground_ready
+c_ground_uncached:
+}
     jsr s_terrain
     sta s_code
     lda g_ty
@@ -784,18 +940,35 @@ s_restore_cell:
     asl
     eor g_tx
     tax
-    lda $7000,x
+    lda HASH_HEAD,x
     tax
 s_ground_search:
     cpx #255
     beq s_ground_ready
-    lda $7180,x
+    lda HASH_X,x
     cmp g_tx
     bne s_ground_next
-    lda $7200,x
+    lda HASH_Y,x
     cmp g_ty
     bne s_ground_next
-    ldy $7280,x
+    ldy HASH_ITEM,x
+!if COMPOSITE {
+    lda g_item_kind,y
+    beq s_ground_next
+    clc
+    adc #3
+    sta c_ground_shape
+    lda g_ty
+    sec
+    sbc g_item_y,y
+    sta c_ground_row
+    lda g_tx
+    sec
+    sbc g_item_x,y
+    sta c_ground_col
+    jsr c_ground_component
+    jmp s_ground_ready
+} else {
     lda g_item_kind,y
     beq s_ground_next
     cmp #1
@@ -812,8 +985,9 @@ s_ground_potion:
 s_ground_code:
     sta s_code
     jmp s_ground_ready
+}
 s_ground_next:
-    lda $7100,x
+    lda HASH_NEXT,x
     tax
     jmp s_ground_search
 s_ground_ready:
@@ -872,8 +1046,16 @@ s_pick_item:
     lda g_inventory_hi,y
     adc #0
     sta g_inventory_hi,y
+!if COMPOSITE { lda g_item_kind,x : sta c_removed_kind }
     lda #0
     sta g_item_kind,x
+!if COMPOSITE {
+    stx g_index
+    lda c_removed_kind
+    jsr c_invalidate_ground
+    ldx g_index
+    inc c_world_gen
+}
     inc g_pickups
     bne s_pick_next
     inc g_pickups+1
@@ -892,8 +1074,14 @@ s_drop:
     sta g_item_kind
     lda #7
     sta g_item_qty
-    lda #6
-    sta s_code
+!if COMPOSITE {
+    ldx #0
+    lda #1
+    jsr c_invalidate_ground
+    inc c_world_gen
+    lda #4
+    sta c_shape
+} else { lda #6 : sta s_code }
     lda #1
     sta s_size
     lda g_item_x
@@ -941,6 +1129,7 @@ s_loot_absent:
     rts
 
 grid_publication:
+!if COMPOSITE { jsr c_probe_publication }
     lda scenario
     cmp #1
     bne s_probe_done
@@ -974,6 +1163,16 @@ grid_service:
 !if FREEZE_SCROLL { lda #0 } else { lda glyph_phase }
     asl
     sta s_phase_back
+!if COMPOSITE {
+    lda glyph_phase
+    cmp #2
+    lda #0
+    bcs +
+    lda #2
++
+    cmp c_bank_back
+    bne s_need_matrix
+}
     lda step_count
     and #1
     beq s_need_matrix
@@ -982,9 +1181,34 @@ grid_service:
     bne s_need_matrix
     lda coarse_y
     cmp s_old_cy
+!if COMPOSITE {
+    bne s_need_matrix
+    jsr c_prepare_colors
+    ; A fine-only step can expose a new fringe without a matrix change.
+    ; Reuse the displayed layout, keeping its original actor snapshot.
+    jsr c_check_fringe
+    lda c_need_color
     beq s_service_done
+    lda #1
+    sta ready
+    jmp s_service_done
+} else { beq s_service_done }
 s_need_matrix:
     jsr s_render
+!if COMPOSITE {
+    lda c_color_back
+    sta c_color_commit
+    jsr c_check_color_commit
+    lda #1
+    sta c_live_color_ready
+    lda c_matrix_hit
+    bne +
+    inc c_frame_builds
++
+    jsr c_prepare_colors
+}
+
+!if COMPOSITE { jsr c_wait_live_patch }
     lda coarse_x
     sta s_old_cx
     sta g_build_cx
@@ -1005,6 +1229,9 @@ s_service_done:
     rts
 
 s_render:
+!if COMPOSITE {
+    jmp c_render
+} else {
     lda #0
     sta row_index
 s_render_row:
@@ -1041,10 +1268,15 @@ s_copy_call:
 +
     rts
 
+}
+
 !source "src/engine/grid-effects.asm"
 s_times9: !byte 0
+!if COMPOSITE = 0 {
 s_lower: !for code,0,255 { !byte ((code-128) % 9) & 255 }
 s_upper9: !for code,0,255 { !byte (((code-128) / 9)*9) & 255 }
+
+}
 
 ; Hash every occupied ground cell once. Removed records remain in chains but
 ; are ignored, so pickup/drop does not rebuild this index or erase other loot.
@@ -1052,7 +1284,7 @@ s_ground_index:
     ldx #0
     lda #255
 s_hash_clear:
-    sta $7000,x
+    sta HASH_HEAD,x
     inx
     bne s_hash_clear
     stx s_entry
@@ -1074,21 +1306,21 @@ s_hash_cell:
     jsr s_rect_cell
     ldx s_entry
     lda g_tx
-    sta $7180,x
+    sta HASH_X,x
     lda g_ty
-    sta $7200,x
+    sta HASH_Y,x
     lda g_index
-    sta $7280,x
+    sta HASH_ITEM,x
     lda g_ty
     asl
     asl
     asl
     eor g_tx
     tay
-    lda $7000,y
-    sta $7100,x
+    lda HASH_HEAD,y
+    sta HASH_NEXT,x
     txa
-    sta $7000,y
+    sta HASH_HEAD,y
     inc s_entry
     inc s_col
     lda s_col
@@ -1114,12 +1346,18 @@ s_init_phase: !byte 0
 s_init_a: !byte 0
 s_init_b: !byte 0
 
+!if COMPOSITE = 0 {
 s_copy_lo: !byte <s_copy_0,<s_copy_1,<s_copy_2,<s_copy_3,<s_copy_4,<s_copy_5,<s_copy_6,<s_copy_7,<s_copy_8,<s_copy_9,<s_copy_10,<s_copy_11,<s_copy_12,<s_copy_13,<s_copy_14,<s_copy_15,<s_copy_16,<s_copy_17,<s_copy_18,<s_copy_19,<s_copy_20,<s_copy_21,<s_copy_22,<s_copy_23,<s_copy_24,<s_copy_25,<s_copy_26,<s_copy_27,<s_copy_28,<s_copy_29,<s_copy_30,<s_copy_31,<s_copy_32,<s_copy_33,<s_copy_34,<s_copy_35
 s_copy_hi: !byte >s_copy_0,>s_copy_1,>s_copy_2,>s_copy_3,>s_copy_4,>s_copy_5,>s_copy_6,>s_copy_7,>s_copy_8,>s_copy_9,>s_copy_10,>s_copy_11,>s_copy_12,>s_copy_13,>s_copy_14,>s_copy_15,>s_copy_16,>s_copy_17,>s_copy_18,>s_copy_19,>s_copy_20,>s_copy_21,>s_copy_22,>s_copy_23,>s_copy_24,>s_copy_25,>s_copy_26,>s_copy_27,>s_copy_28,>s_copy_29,>s_copy_30,>s_copy_31,>s_copy_32,>s_copy_33,>s_copy_34,>s_copy_35
 
+}
 s_vic_back: !byte 0
 
+!if COMPOSITE = 0 {
 s_header_i: !byte 0
 s_header_codes: !binary "build/stress/assets/header-codes.bin"
 s_header_map: !binary "build/stress/assets/header-map.bin"
 s_sprite_ptrs: !byte 30,31,63,95,127,159,191,223
+
+}
+!if COMPOSITE { !source "src/engine/composite.asm" }

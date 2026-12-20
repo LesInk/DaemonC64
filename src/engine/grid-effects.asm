@@ -1,4 +1,7 @@
 grid_effects:
+    ; Logical particles have independent coordinates and directions.
+    ; Advance every particle each video frame, even when it is not one of
+    ; the <=8 hardware sprites selected for display on this frame.
 !if SIZED {
     lda step_count
     and #31
@@ -44,12 +47,16 @@ g_effect_update:
     sta g_fx_y,x
     jmp g_effect_band
 g_effect_bounce:
+    ; Reject the proposed point outside the effect viewport and reverse
+    ; its direction. Keeping the old coordinates avoids wrapping artifacts.
     lda g_fx_dir,x
     clc
     adc #4
     and #7
     sta g_fx_dir,x
 g_effect_band:
+    ; Two stress scenarios deliberately force all effects into one raster
+    ; band. This tests the worst overlap case instead of helpful spacing.
     lda scenario
     cmp #4
     beq +
@@ -71,6 +78,10 @@ g_effect_next:
     ldy #0
 }
 g_schedule:
+    ; Fair round-robin presentation: copy the next group into eight hardware
+    ; slots, track their maximum invisible age, then resume from this cursor
+    ; next frame. Flicker for >8 logical effects is deliberate; starvation is
+    ; a test failure. World creatures/items never consume these sprite slots.
 !if SIZED = 0 { ldx g_index }
     lda g_fx_age,x
     cmp g_fx_maxgap

@@ -79,6 +79,10 @@ g_fx_start_x: !for i,0,EFFECT_COUNT-1 { !byte 16+((i*13) % 216) }
 g_fx_start_y: !for i,0,EFFECT_COUNT-1 { !byte 24+((i*7) % 88) }
 
 !if SIZED {
+!if COMPOSITE {
+g_actor_color: !fill CREATURE_COUNT+1,1
+g_item_color: !fill ITEM_COUNT,7
+}
 g_build_step: !word 0
 g_front_step: !word 0
 s_phase_back: !byte 0
@@ -99,7 +103,8 @@ s_old_cx: !byte 8
 s_old_cy: !byte 16
 s_saved_kind: !byte 0
 g_size: !fill CREATURE_COUNT+1,1
-s_schedule: !byte 3,5,7,13,15,21,23,29,31
+s_schedule:
+!if COMPOSITE { !byte 3,5,13,29 } else { !byte 3,5,7,13,15,21,23,29,31 }
 s_start_x: !byte 12,13,20,24,28,20,24,28,20,24,28,20
 s_start_y: !byte 22,24,20,20,20,24,24,24,28,28,28,36
 }

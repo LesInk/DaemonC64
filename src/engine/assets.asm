@@ -1,3 +1,6 @@
+!if COMPOSITE {
+    !source "src/engine/composite-assets.asm"
+} else {
 !if SIZED = 0 {
 * = $5000
 !if GRID {
@@ -26,4 +29,5 @@ sized_art: !binary "build/stress/assets/sized-art.bin"
     !binary "build/stress/assets/sized-cache.bin"
     * = $c000
     !binary "build/stress/assets/sized-bank.bin"
+}
 }

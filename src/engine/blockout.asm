@@ -36,10 +36,14 @@ engine_init:
     ldx #0
 copy_font:
 !for page,0,7 {
+!if COMPOSITE {
+!if page < 2 { lda $d000+page*256,x : sta $7000+page*256,x }
+} else {
 !if (SIZED = 0) | (page < 4) {
     lda $d000+page*256,x
     sta $4800+page*256,x
 !if SIZED = 0 { sta $5800+page*256,x }
+}
 }
 }
     inx
@@ -75,7 +79,7 @@ copy_font:
     sta $d01d
     ldx #0
 clear_screens:
-    lda #32
+!if COMPOSITE { lda #0 } else { lda #32 }
 !for page,0,3 {
     sta $4400+page*256,x
 !if SIZED = 0 { sta $5400+page*256,x }
@@ -126,6 +130,7 @@ top_labels:
     dex
     bpl top_labels
 !if GRID { jsr grid_init }
+!if COMPOSITE = 0 {
     ldx #0
 backup_hud:
 !for page,0,6 {
@@ -134,6 +139,7 @@ backup_hud:
 }
     inx
     bne backup_hud
+}
 !if SIZED = 0 { jsr create_world }
     lda #$ff
     sta $dd04
@@ -164,6 +170,10 @@ guard_init:
     rts
 
 engine_reset:
+!if COMPOSITE {
+    jsr c_restore_compressed_hud
+c_hud_restored_checkpoint:
+} else {
     ldx #0
 restore_hud:
 !for page,0,6 {
@@ -172,6 +182,7 @@ restore_hud:
 }
     inx
     bne restore_hud
+}
     ldx #24
 reset_skill_colors:
     lda #$b0
@@ -220,7 +231,7 @@ reset_actors:
     dex
     bpl reset_actors
 !if GRID { jsr grid_reset }
-    lda #40
+!if COMPOSITE { lda #36 } else { lda #40 }
     sta $d012
     sta irq_lines
     lda #$1b
@@ -414,6 +425,7 @@ engine_step:
     sta glyph_phase
 }
 !if GRID_PROFILE { +grid_stamp 0 }
+!if COMPOSITE { lda #0 : sta c_defer_colors : sta c_frame_builds : sta c_stage_used : sta c_live_frame : sta c_rows_copied }
     jsr grid_move
 !if GRID_PROFILE { +grid_stamp 2 }
     jsr grid_effects
@@ -426,16 +438,25 @@ engine_step:
     jsr render_view
     jsr render_glyphs
 }
+!if COMPOSITE {
+    lda step_count
+    and #7
+    cmp #2
+    bne c_ui_idle
+}
     jsr hud_step
 !if SIZED {
     lda step_count
     and #7
+!if COMPOSITE { cmp #2 } else {
     cmp #3
+}
     bne +
     jsr skill_step
 +
 } else { jsr skill_step }
     jsr top_step
+!if COMPOSITE { c_ui_idle: }
 !if GRID_PROFILE { +grid_stamp 8 }
     ; A tiny SID tone models a real register update, not a future music driver.
     lda step_count
@@ -468,6 +489,7 @@ engine_step:
 }
     rts
 
+!if COMPOSITE = 0 {
 render_view:
     lda #0
     sta row_index
@@ -517,6 +539,7 @@ render_row:
 ; Vertical sub-character motion is generated in four pair glyphs rather
 ; than changing D011 mid-display. This keeps both text/bitmap splits fixed.
 ; This block-out uses two terrain patterns; richer tiles need a new budget.
+!if COMPOSITE = 0 {
 render_glyphs:
     lda #0
     sta dstptr
@@ -544,6 +567,7 @@ render_glyphs:
 }
     rts
 
+}
 actors_step:
     ldx #7
 actor_next:
@@ -627,7 +651,9 @@ actor_finish:
 actors_done:
     rts
 
+}
 hud_step:
+!if COMPOSITE { lda #255 : sta ui_dirty }
     lda step_count
     and #7
     bne hud_pressure
@@ -742,14 +768,23 @@ minimap_step:
     lda map_previous+1
     beq first_map_marker
     sta dstptr+1
+!if COMPOSITE = 0 {
     sec
     sbc #$19
     sta srcptr+1
+}
     lda map_previous
     sta dstptr
+!if COMPOSITE = 0 {
     sta srcptr
+}
     ldy #0
+!if COMPOSITE {
+    ; Keep the overwritten bitmap byte, since the HUD is stored compressed.
+    lda c_map_static
+} else {
     lda (srcptr),y
+}
     sta (dstptr),y
 first_map_marker:
     ; View-center marker: four character cells per mini-map pixel.
@@ -783,6 +818,12 @@ first_map_marker:
     tax
     lda pixel_bits,x
     ldy #0
+!if COMPOSITE {
+    pha
+    lda (dstptr),y
+    sta c_map_static
+    pla
+}
     eor (dstptr),y
     sta (dstptr),y
     rts
@@ -806,7 +847,7 @@ top_step:
 !if BENCHMARK {
     lda scenario
     clc
-!if SIZED { adc #212 } else { adc #48 }
+!if SIZED & (COMPOSITE = 0) { adc #212 } else { adc #48 }
     sta $4431
 !if SIZED = 0 { sta $5431 }
 }
@@ -841,20 +882,42 @@ irq_top:
     sta $d011
     lda #8
     sta $d016
-    lda #$12
+!if COMPOSITE { lda #$1c } else { lda #$12 }
     sta $d018
 !if SIZED { lda #2 : sta $dd00 }
+!if COMPOSITE {
+    ; The benchmark charges a conservative generated color-program bound
+    ; when this IRQ has not already interrupted the timed main-loop work.
+    jsr c_apply_colors
+c_color_irq_done:
+    inc c_color_seq
+}
     lda #0
     sta $d015
     lda #1
     sta split_stage
-    lda #64
+!if COMPOSITE { lda #60 } else { lda #64 }
     jmp irq_schedule
 irq_middle:
+!if COMPOSITE { lda #0 : sta c_hold_display }
     lda ready
     beq no_swap
-    lda front
-    eor #1
+!if COMPOSITE {
+    ; Top-border color work must precede the matrix swap. A ready flag
+    ; written after that interrupt waits for the next complete publication.
+    lda c_need_color
+    beq +
+    inc c_hold_display
+    lda measuring
+    beq c_late_color_recorded
+    inc c_late_publications
+    bne c_late_color_recorded
+    inc c_late_publications+1
+c_late_color_recorded:
+    jmp no_swap
++
+}
+!if COMPOSITE { lda c_front_back } else { lda front : eor #1 }
     sta front
     lda fine_back
     sta fine_front
@@ -878,10 +941,32 @@ irq_middle:
     sta ready
 no_swap:
 !if SIZED {
+!if COMPOSITE {
+    lda c_hold_display
+    bne c_keep_display_phase
+}
     lda fine_back
     sta fine_front
     lda s_phase_back
     sta s_phase_front
+!if COMPOSITE {
+    lda c_bank_back
+    sta c_bank_front
+c_keep_display_phase:
+    lda s_phase_front
+    cmp #4
+    bcs +
+    clc
+    adc #2
++
+    sta c_page
+    lda front
+    asl
+    asl
+    asl
+    asl
+    ora c_page
+} else {
     lda front
     asl
     asl
@@ -889,6 +974,7 @@ no_swap:
     asl
     asl
     ora s_phase_front
+}
     sta s_vic_back
 } else {
     lda front
@@ -911,6 +997,17 @@ page_selected:
 wait_playfield:
     cmp $d012
     bne wait_playfield
+!if COMPOSITE {
+    lda fine_front
+    ora #8
+    sta $d016
+    ; Switch after the final header graphics fetch, before the next badline.
+!for delay,0,15 { nop }
+    lda c_bank_front
+    sta $dd00
+    lda s_vic_back
+    sta $d018
+} else {
 !if SIZED {
     lda #0
     sta $dd00
@@ -920,6 +1017,7 @@ wait_playfield:
     lda fine_front
     ora #8
     sta $d016
+}
 !if BENCHMARK { jsr tick_clock }
 !if GRID { jsr grid_publication }
 !if GRID {
@@ -947,9 +1045,18 @@ write_sprites:
     sec
     sbc #64
     tay
+!if COMPOSITE {
+    lda c_ptr_bank1,y
+    sta $43f8,x
+    sta $47f8,x
+    lda c_ptr_bank3,y
+    sta $c3f8,x
+    sta $c7f8,x
+} else {
     lda s_sprite_ptrs,y
     sta $c3f8,x
     sta $cbf8,x
+}
 } else {
     sta $47f8,x
     sta $57f8,x
@@ -968,6 +1075,7 @@ write_sprites:
 +
     lda pending
     beq not_measuring_irq
+!if COMPOSITE { c_missed_frame_checkpoint: }
     inc misses
     bne not_measuring_irq
     inc misses+1
@@ -976,11 +1084,19 @@ not_measuring_irq:
     lda #1
     sta pending
 middle_done:
+!if COMPOSITE { inc c_display_seq }
     lda #2
     sta split_stage
-    lda #210
+!if COMPOSITE { lda #208 } else { lda #210 }
     jmp irq_schedule
 irq_hud:
+!if COMPOSITE {
+    lda #210
+c_wait_hud:
+    cmp $d012
+    bne c_wait_hud
+!for delay,0,21 { nop }
+}
 !if SIZED { lda #2 : sta $dd00 }
     lda #$3b
     sta $d011
@@ -989,8 +1105,9 @@ irq_hud:
     sta $d016
     lda #0
     sta $d015
+!if COMPOSITE { jsr c_apply_live_patch }
     sta split_stage
-    lda #40
+!if COMPOSITE { lda #36 } else { lda #40 }
 irq_schedule:
     sta $d012
     sta irq_lines
@@ -1232,7 +1349,7 @@ bit_masks: !byte 1,2,4,8,16,32,64,128
 fill_masks: !byte 0,128,192,224,240,248,252,255
 terrain_patterns: !byte 0,0,16,0,0,0,0,0,255,129,129,129,255,24,24,24
 hex_digits:
-!if SIZED { !binary "build/stress/assets/header-hex.bin" } else { !scr "0123456789abcdef" }
+!if SIZED & (COMPOSITE = 0) { !binary "build/stress/assets/header-hex.bin" } else { !scr "0123456789abcdef" }
 title: !scr "diablo64 block out   64x64 tiles      00  "
 subtitle: !scr "scenario 0    frame-sync test            "
 cache_lo: !for row,0,127 { !byte (row & 1)*128 }
@@ -1246,5 +1363,9 @@ hud_hi: !byte >$7cd8,>$7db0,>$7e38,>$7e50,>$7e68,>$7e80,>$7e98,>$7eb0
 pixel_bits: !byte 128,64,32,16,8,4,2,1
 bitmap_row_lo: !for row,0,39 { !byte <($7900+(row >> 3)*320+(row & 7)) }
 bitmap_row_hi: !for row,0,39 { !byte >($7900+(row >> 3)*320+(row & 7)) }
+; COMPOSITE selects resident pair fonts; it never calls render_glyphs.
+; Keep the legacy renderer/table byte-identical in the older benchmarks.
+!if COMPOSITE = 0 {
 !align 255,0
 glyph_table: !binary "build/stress/assets/glyphs.bin"
+}

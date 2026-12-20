@@ -204,7 +204,8 @@ def verify_hud(monitor,steps,symbols,scenario,config,camera):
         if monitor.memory(guard, 256) != b'\xa5' * 256:
             raise AssertionError(f'Memory guard ${guard:04x} corrupted')
     sized=config and config.get('footprints')
-    serviced=max(0,steps-(steps-3)%8) if sized else steps
+    service_phase=2 if config and config.get('composite_art') else 3
+    serviced=max(0,steps-(steps-service_phase)%8) if sized else steps
     selected = (serviced & 255) >> 5
     selected = selected if selected < 6 else 0
     hud_matrix = monitor.memory(0x4320, 200)
@@ -214,8 +215,10 @@ def verify_hud(monitor,steps,symbols,scenario,config,camera):
                 if hud_matrix[row * 40 + col] != (0x70 if skill == selected else 0xb0):
                     raise AssertionError('Selected-skill highlight mismatch')
     marker = int.from_bytes(monitor.memory(symbols['map_previous'], 2), 'little')
-    if steps >= (3 if sized else 8):
+    if steps >= (18 if config and config.get('composite_art') else 3 if sized else 8):
         service_step = serviced if sized else steps // 8 * 8
+        if config and config.get('composite_art'):
+            service_step=18+(steps-18)//64*64 if steps>=18 else 0
         mx, my, _ = expected_state(scenario, 0, service_step, config is not None, camera, config['step_period'] if config else 8)
         ox = (((service_step - 1) >> 8) & 3) * 16 if scenario == 1 and config is None else 0
         oy = (((service_step - 1) >> 10) & 3) * 16 if scenario == 1 and config is None else 0
@@ -223,7 +226,8 @@ def verify_hud(monitor,steps,symbols,scenario,config,camera):
         expected_marker = 0x7900 + map_y // 8 * 320 + 272 + (map_x // 8) * 8 + map_y % 8
         if marker != expected_marker:
             raise AssertionError('Mini-map marker address mismatch')
-        static = monitor.memory(marker - 0x1900, 1)[0]
+        static = ((ROOT / 'build/stress/assets/hud.bin').read_bytes()[marker - 0x7900]
+                  if config and config.get('composite_art') else monitor.memory(marker - 0x1900, 1)[0])
         if monitor.memory(marker, 1)[0] != (static ^ (128 >> (map_x & 7))):
             raise AssertionError('Mini-map marker mismatch')
     elif marker:
@@ -235,12 +239,13 @@ def labels(path):
 
 def verify_split_pixels(monitor, symbols):
     width, height, xo, yo, pixels = monitor.last_display
-    font_a = monitor.memory(0x4800, 2048)
+    composite='c_bank_front' in symbols
+    font_a = monitor.memory(0x7000 if composite else 0x4800, 2048)
     header = monitor.memory(0x4400, 32)
 
-    def char_row(codes, font, row):
-        return bytes(12 if font[code * 8 + row] & (128 >> bit) else 0
-                     for code in codes for bit in range(8))
+    def char_row(codes, font, row,colors=None):
+        return bytes((colors[i]&15 if colors is not None else 12) if font[code * 8 + row] & (128 >> bit) else 0
+                     for i,code in enumerate(codes) for bit in range(8))
 
     expected_header = [char_row(header, font_a, row) for row in range(8)]
     # Debug-frame origins differ from the nominal inner rectangle slightly
@@ -266,36 +271,55 @@ def verify_split_pixels(monitor, symbols):
             if pixels[start:start+256]!=expected:
                 raise AssertionError(f'Fixed subtitle scanline {row} corrupted during graphics-bank switch')
     screen = monitor.memory((0xc850 if front else 0xc050) if sized else (0x5450 if front else 0x4450), 40)
-    font = monitor.memory(0xc000+monitor.memory(symbols['s_phase_front'],1)[0]*1024 if sized else (0x5800 if front else 0x4800), 2048, bank=1 if sized else 0)
+    if composite:
+        phase=monitor.memory(symbols['s_phase_front'],1)[0]//2
+        fontbase=(0x4800,0x5000,0xd000,0xd800,0xe000,0xe800,0xf000,0xf800)[phase]
+        base=0x4000 if monitor.memory(symbols['c_bank_front'],1)[0]==2 else 0xc000
+        screen=monitor.memory(base+front*1024+80,720)
+        font=monitor.memory(fontbase,2048,bank=1)
+        attrs=monitor.memory(0xd850,720)
+    else:
+        attrs=None
+        font = monitor.memory(0xc000+monitor.memory(symbols['s_phase_front'],1)[0]*1024 if sized else (0x5800 if front else 0x4800), 2048, bank=1 if sized else 0)
     rows=144 if sized else 8
     if sized:
-        screen=monitor.memory(0xc050+front*2048,720)
+        if not composite:
+            screen=monitor.memory(0xc050+front*2048,720)
         # Sprites are viewport effects, written from the previous completed
         # update. Ignore their bounding boxes while checking every tile pixel.
         from sized_reference import model as sized_model
-        fx=sized_model(monitor.current_scenario,monitor.current_step-1,
-                       monitor.current_config['creatures'],monitor.current_config['effects'],monitor.current_config['items'])
+        fx=sized_model(monitor.current_scenario,monitor.current_step if composite else monitor.current_step-1,
+                       monitor.current_config['creatures'],monitor.current_config['effects'],monitor.current_config['items'],composite)
         boxes=[(fx['fx'][i]+32,fx['fy'][i]+16,24,21) for i in fx['ids'] if i!=255]
     else:
         boxes=[]
     for row in range(rows):
         codes=screen[(row//8)*40:(row//8+1)*40] if sized else screen
-        unshifted = char_row(codes, font, row&7)
+        unshifted = char_row(codes, font, row&7,attrs[(row//8)*40:(row//8+1)*40] if attrs else None)
         expected = (bytes(fine) + unshifted)[:320]
         start = (origin_y + 16 + row) * width + origin_x
-        if any(pixels[start+x]!=expected[x] for x in range(32,288)
-               if not any(bx<=x<bx+bw and by<=16+row<by+bh for bx,by,bw,bh in boxes)):
-            raise AssertionError(f'Text/playfield split pixel mismatch on scanline {row}; possible scroll seam')
+        bad=[(x,pixels[start+x],expected[x]) for x in range(32,288)
+             if pixels[start+x]!=expected[x] and
+             not any(bx<=x<bx+bw and by<=16+row<by+bh for bx,by,bw,bh in boxes)]
+        if bad:
+            raise AssertionError(f'Text/playfield split pixel mismatch on scanline {row}; possible scroll seam; '
+                                 f'pixels (x,actual,expected)={bad[:12]}, phase={phase if composite else None}, fine={fine}')
     return {'origin': [origin_x, origin_y], 'scanlines_checked': rows, 'sprite_boxes_excluded':len(boxes)}
 
 
 def build(args, model, out):
     generate(ROOT / 'build' / 'stress' / 'assets')
+    if args.composite_art:
+        from composite_art import color_templates
+        color_templates(ROOT / 'build' / 'stress' / 'assets',args.creatures,args.items)
     command = [str(args.acme), '--strict-segments', '--cpu', '6510', '-f', 'cbm',
+               f'-DSTART_SCENARIO={args.scenario if args.scenario is not None else 0}',
+               f'-DEND_SCENARIO={args.scenario+1 if args.scenario is not None else 8}',
                f'-DMEASURE_FRAMES={args.frames}', f'-DWARMUP_FRAMES={args.warmup}',
                f'-DFORCE_OVERLOAD={2 if args.long_stall else int(args.overload)}', f'-DPAL={int(model == "pal")}',
                f'-DFORCE_SEAM={int(args.scroll_seam)}',
-               f'-DSIZED={int(args.tier == "sized")}', f'-DGRID={int(args.tier != "base")}', f'-DGRID_CAMERA={int(args.camera == "grid")}',
+               f'-DREPEAT_COMPOSITE={int(args.repeat_composite)}', f'-DWRONG_COMPOSITE_COLOR={int(args.wrong_composite_color)}',
+               f'-DCOMPOSITE={int(args.composite_art)}', f'-DSIZED={int(args.tier == "sized")}', f'-DGRID={int(args.tier != "base")}', f'-DGRID_CAMERA={int(args.camera == "grid")}',
                f'-DCREATURE_COUNT={args.creatures}', f'-DEFFECT_COUNT={args.effects}',
                f'-DITEM_COUNT={args.items}', f'-DSTEP_PERIOD={args.step_period}',
                f'-DERASE_LOOT={int(args.erase_loot)}', f'-DSTARVE_FX={int(args.starve_effects)}',
@@ -323,9 +347,10 @@ def run_model(args, model, out):
     config = dict(creatures=args.creatures, effects=args.effects, items=args.items, step_period=args.step_period) if args.tier != 'base' else None
     if args.tier == 'sized':
         config['footprints'] = True
+        if args.composite_art: config['composite_art']=True
     report = {'schema': 1, 'scenario_version': 1, 'model': model, 'profile': profile,
               'tier': args.tier, 'camera': args.camera, 'configuration': config,
-              'profile_stages': args.profile_stages,
+              'profile_stages': args.profile_stages, 'scenario_filter':args.scenario,
               'point_collision_control':args.point_collision, 'frozen_scroll_control':args.freeze_scroll,
               'erased_loot_control': args.erase_loot, 'starved_effects_control': args.starve_effects,
               'frames': args.frames, 'warmup': args.warmup, 'forced_overload': args.overload or args.long_stall,
@@ -394,11 +419,32 @@ def run_model(args, model, out):
         monitor.checkpoint(symbols['benchmark_done'])
         if config:
             monitor.checkpoint(symbols['grid_loot_probe_checkpoint'])
+        if args.composite_art:
+            monitor.checkpoint(symbols['c_bank_probe_checkpoint'])
+            monitor.checkpoint(symbols['c_hud_restored_checkpoint'])
+            report['composite_bank_probes']=[]
+            report['hud_restore_checks']=0
         scenario_started = time.monotonic()
         monitor.command(0xaa)
         for index, name in enumerate(names):
+            if args.scenario is not None and index!=args.scenario:
+                continue
             while True:
                 pc = monitor.wait_stop()
+                if args.composite_art and pc==symbols['c_hud_restored_checkpoint']:
+                    expected=(ROOT / 'build/stress/assets/hud.bin').read_bytes()
+                    if monitor.memory(0x7900,len(expected)) != expected:
+                        raise AssertionError('Compressed HUD did not restore exactly')
+                    if int.from_bytes(monitor.memory(symbols['dstptr'],2),'little') != 0x7f40:
+                        raise AssertionError('Compressed HUD output pointer mismatch')
+                    report['hud_restore_checks']+=1
+                    monitor.command(0xaa)
+                    continue
+                if args.composite_art and pc==symbols['c_bank_probe_checkpoint']:
+                    from sized_reference import verify_publication
+                    report['composite_bank_probes'].append(verify_publication(monitor,symbols,config))
+                    monitor.command(0xaa)
+                    continue
                 if config and pc == symbols['grid_loot_probe_checkpoint']:
                     turn=int.from_bytes(monitor.memory(symbols['g_front_turn'],2),'little')
                     kind=monitor.memory(symbols['g_item_kind'],1)[0]
@@ -408,10 +454,15 @@ def run_model(args, model, out):
                     front=monitor.memory(symbols['front'],1)[0]
                     cx=monitor.memory(symbols['g_front_cx'],1)[0]
                     cy=monitor.memory(symbols['g_front_cy'],1)[0]
-                    addr=((0xc000 if front==0 else 0xc800) if config.get('footprints') else (0x4400 if front==0 else 0x5400))+(24-cy+2)*40+14-cx+(3 if config.get('footprints') else 4)
+                    addr=((0x4000 if monitor.memory(symbols['c_bank_front'],1)[0]==2 else 0xc000)+front*1024 if config.get('composite_art') else (0xc000 if front==0 else 0xc800) if config.get('footprints') else (0x4400 if front==0 else 0x5400))+(24-cy+2)*40+14-cx+(3 if config.get('footprints') else 4)
                     char=monitor.memory(addr,1)[0]
                     expected_char=146 if turn==1 else 148
-                    if config.get('footprints'):
+                    if config.get('composite_art'):
+                        from composite_art import definition
+                        _,maps,pairs=definition()
+                        expected_char=maps[1 if turn==1 else 4][0][0]
+                        char=pairs[char][0]
+                    elif config.get('footprints'):
                         expected_char=3 if turn==1 else 6
                         char=(char-128)//9
                     if turn not in (1,2) or char!=expected_char:
@@ -445,17 +496,25 @@ def run_model(args, model, out):
             if scenario_wall < stock_seconds * .95 - .1:
                 errors.append('scenario completed faster than stock speed; possible warp')
             budget = worst + tail_allowance
+            late_publications=int.from_bytes(monitor.memory(symbols['c_late_publications'],2),'little') if args.composite_art else 0
+            if late_publications:
+                errors.append(f'{late_publications} late color/matrix publications')
             if budget > PERIOD[model] * .9:
                 errors.append('less than 10% frame reserve')
             if (raw[15], raw[16], checksum) != (expected_x, expected_y, expected_sum):
                 errors.append('scripted movement/checksum mismatch')
             expected_hud = step if index >= 6 else max(0, step - 7)
+            if args.composite_art: expected_hud=max(0,(step-2)//8+1)
             if step != args.frames + args.warmup or rendered != step or hud != expected_hud or raw[10] > 8:
                 errors.append('engine progress or HUD service latency mismatch')
             # Map service runs every eighth update, so its marker can lag seven frames.
             if args.profile_stages:
                 times=struct.unpack('<5H',monitor.memory(symbols['g_stamps'],10))
                 print('stage diagnostic',[(times[i]-times[i+1])&65535 for i in range(4)],flush=True)
+                if args.composite_art:
+                    extra=struct.unpack('<2H',monitor.memory(symbols['g_stamps']+10,4))
+                    print('color build cycles',(extra[0]-extra[1])&65535,flush=True)
+                    print('peak full step',int.from_bytes(monitor.memory(symbols['c_peak_step'],2),'little'),flush=True)
                 if config.get('footprints'):
                     times=struct.unpack('<5H',monitor.memory(symbols['s_peak_stamps'],10))
                     print('peak step',monitor.memory(symbols['s_peak_step'],1)[0],[(times[i]-times[i+1])&65535 for i in range(4)],flush=True)
@@ -469,13 +528,16 @@ def run_model(args, model, out):
             item = {'name': name, 'frames': measured, 'elapsed_frames': elapsed, 'completed_frames': completed,
                     'missed_frames': misses, 'late_splits': late, 'worst_work_cycles': worst,
                     'budgeted_cycles': budget, 'reserve_percent': round(100 * (1 - budget / PERIOD[model]), 2),
-                    'checksum': checksum, 'view_sha256': view_hash, 'actor_sha256': actor_hash, 'max_ui_age_frames': raw[10],
+                    'checksum': checksum, 'view_sha256': view_hash, 'actor_sha256': actor_hash, 'max_ui_age_frames': raw[10]*(8 if args.composite_art else 1),
                     'collisions': collisions, 'display': display, 'pass': not errors, 'errors': errors}
             item['video_frame_interval_cycles'] = [min_interval, max_interval]
+            if args.composite_art: item['late_publications']=late_publications
             item['wall_seconds'] = round(scenario_wall, 3)
             item['split_pixel_check'] = split_check
             if config:
                 item['characters'] = monitor.grid_result
+            if args.composite_art:
+                item['peak_work_step']=int.from_bytes(monitor.memory(symbols['c_peak_step'],2),'little')
             if args.profile_stages:
                 times=struct.unpack('<5H',monitor.memory(symbols['g_stamps'],10))
                 item['stage_cycles']=dict(zip(('movement','effects','board-service','hud'),
@@ -490,11 +552,13 @@ def run_model(args, model, out):
         if monitor.wait_stop() != symbols['benchmark_done'] or monitor.memory(0x3c0c, 1) != b'\x02':
             raise RuntimeError('Missing final completion marker')
         report['pass'] = all(x['pass'] for x in report['scenarios'])
-        if config and [p['covered'] for p in report['loot_visibility_probes']] != [True,False]:
+        if config and args.scenario in (None,1) and [p['covered'] for p in report['loot_visibility_probes']] != [True,False]:
             raise AssertionError('Missing covered/restored treasure publication checks')
+        if args.composite_art and args.scenario in (None,7) and sorted(p['phase'] for p in report['composite_bank_probes'])!=list(range(8)):
+            raise AssertionError('Missing composite pixel-phase publication probes')
         baseline_path = args.baseline
-        if not baseline_path and not args.no_baseline and not args.profile_stages and args.frames == 600 and args.warmup == 120:
-            prefix = f'{args.tier}-c{args.creatures}-e{args.effects}-i{args.items}-s{args.step_period}-{args.camera}' if config else 'blockout'
+        if not baseline_path and not args.no_baseline and not args.profile_stages and args.scenario is None and args.frames == 600 and args.warmup == 120:
+            prefix = f'{"composite" if args.composite_art else args.tier}-c{args.creatures}-e{args.effects}-i{args.items}-s{args.step_period}-{args.camera}' if config else 'blockout'
             candidate = ROOT / 'tests' / 'baselines' / f'{prefix}-{model}-quick.json'
             if candidate.exists():
                 baseline_path = candidate
@@ -554,10 +618,13 @@ def main():
     parser.add_argument('--vice', type=Path, default=Path('G:/Apps/GTK3VICE-3.8-win64/bin/x64sc.exe'))
     parser.add_argument('--model', choices=('ntsc', 'pal', 'both'), default='ntsc')
     parser.add_argument('--tier', choices=('base','characters','sized'), default='base')
+    parser.add_argument('--composite-art', action='store_true')
+    parser.add_argument('--repeat-composite', action='store_true', help='negative control: repeat one tile across an object')
+    parser.add_argument('--wrong-composite-color', action='store_true', help='negative control: paint all objects white')
     parser.add_argument('--camera', choices=('fixed','grid','scroll'))
-    parser.add_argument('--creatures', type=int, default=8)
-    parser.add_argument('--effects', type=int, default=16)
-    parser.add_argument('--items', type=int, default=16)
+    parser.add_argument('--creatures', type=int)
+    parser.add_argument('--effects', type=int)
+    parser.add_argument('--items', type=int)
     parser.add_argument('--step-period', type=int, choices=(8,16,32), default=8)
     parser.add_argument('--erase-loot', action='store_true', help='negative control: creatures delete covered treasure')
     parser.add_argument('--starve-effects', action='store_true', help='negative control: never rotate effect sprite slots')
@@ -566,6 +633,7 @@ def main():
     parser.add_argument('--freeze-scroll', action='store_true', help='negative control: freeze vertical pixel phase')
     parser.add_argument('--full', action='store_true', help='18,000 measured + 300 warmup frames per scenario')
     parser.add_argument('--frames', type=int)
+    parser.add_argument('--scenario', type=int, choices=range(8), help='single-scenario diagnostic; not acceptance')
     parser.add_argument('--warmup', type=int)
     parser.add_argument('--visible', action='store_true')
     parser.add_argument('--overload', action='store_true', help='negative control: must return failure')
@@ -577,6 +645,17 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    args.creatures=args.creatures if args.creatures is not None else (3 if args.composite_art else 8)
+    args.effects=args.effects if args.effects is not None else (8 if args.composite_art else 16)
+    args.items=args.items if args.items is not None else (4 if args.composite_art else 16)
+    if args.composite_art and (args.creatures>3 or args.items>8):
+        parser.error('Composite prototype currently supports up to 3 creatures and 8 items')
+    if args.composite_art and args.creatures+args.items+1>8:
+        parser.error('Composite prototype supports eight actor/item records total, including the player')
+    if args.composite_art and args.tier != 'sized':
+        parser.error('Composite art requires --tier sized')
+    if (args.repeat_composite or args.wrong_composite_color) and not args.composite_art:
+        parser.error('Composite fault controls require --composite-art')
     args.camera = args.camera or ('grid' if args.tier == 'characters' else 'scroll')
     if (args.point_collision or args.freeze_scroll) and args.tier != 'sized':
         parser.error('Footprint/scroll fault controls require --tier sized')
@@ -592,6 +671,8 @@ def main():
             parser.error('Sized tier currently uses the smooth scroll camera')
     if not (1 <= args.creatures <= 31 and 1 <= args.effects <= 32 and 4 <= args.items <= 32):
         parser.error('Supported limits: 1..31 creatures, 1..32 effects, 4..32 item entries')
+    if args.composite_art and args.effects > 24:
+        parser.error('Composite effect state currently supports at most 24 effects')
     if args.tier == 'base' and (args.camera != 'scroll' or args.erase_loot or args.starve_effects or args.profile_stages or (args.creatures,args.effects,args.items,args.step_period)!=(8,16,16,8)):
         parser.error('Grid configuration and controls require --tier characters')
     if args.tier == 'characters' and args.camera == 'scroll':
@@ -608,6 +689,8 @@ def main():
             parser.error(f'Character suite needs at least {minimum} total frames to check treasure cover/reveal')
     if not 1 <= args.frames <= 60000 or not 1 <= args.warmup <= 1000 or args.frames + args.warmup > 65535:
         parser.error('Frames must be 1..60000 and warmup 1..1000, totaling at most 65535')
+    if args.baseline and args.scenario is not None:
+        parser.error('Single-scenario diagnostics cannot use acceptance baselines')
     if args.baseline and args.model == 'both':
         parser.error('Compare one model per baseline')
     if args.baseline and args.no_baseline:

@@ -81,6 +81,8 @@ def generate(out: Path):
             effects.extend(bits.to_bytes(3,'big'))
         effects.append(0)
     (out / 'effects.bin').write_bytes(effects)
+    from composite_art import generate as generate_composite
+    generate_composite(out,effects)
     # Nine base glyphs give 81 vertical pairs. Eight 2KB font slots live in
     # VIC bank 3. Their unused lower halves hold two matrices, and two unused
     # tails hold four effect sprites each. D011 never needs to move the HUD.

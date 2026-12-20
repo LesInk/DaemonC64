@@ -6,6 +6,8 @@ On `experiment/character-creatures`, use `--tier characters` for the [character 
 
 For mixed footprints and per-pixel camera movement, use `--tier sized`; see [sized creatures and smooth scrolling](sized-creatures-and-scrolling.md). The approved single-cell demo remains on `checkpoint/character-grid-demo`.
 
+For actual multi-tile silhouettes and per-instance colors, add `--composite-art` to the sized tier: `python tools/stress.py --tier sized --composite-art --model both --visible`. Its smaller initial population and slower decorative UI service are documented in [composite artwork](composite-art.md).
+
 ## Requirements and commands
 
 Use Python 3 (standard library only), ACME 0.97, and GTK3 VICE 3.8 C64SC. The runner has defaults for this workstation's installed assembler/emulator; pass `--acme PATH --vice PATH` elsewhere. Run from the project root. VICE needs a desktop-capable process outside the restricted sandbox on this workstation.

@@ -28,6 +28,8 @@ def main():
         ('starved-effects', ['--tier', 'characters', '--starve-effects', '--frames', '25', '--warmup', '8']),
         ('point-footprint', ['--tier','sized','--point-collision','--frames','70','--warmup','8']),
         ('frozen-smooth-scroll', ['--tier','sized','--freeze-scroll','--frames','70','--warmup','8']),
+        ('repeated-composite-tiles', ['--tier','sized','--composite-art','--repeat-composite','--frames','70','--warmup','8']),
+        ('wrong-composite-color', ['--tier','sized','--composite-art','--wrong-composite-color','--frames','70','--warmup','8']),
         ('baseline-mismatch', ['--frames', '8', '--warmup', '8', '--baseline', str(bad_baseline)]),
     )
     summary = []
@@ -60,6 +62,11 @@ def main():
                 passed = passed and ('sized reference mismatch' in report.get('error','') or 'Footprint occupancy' in report.get('error',''))
             elif name == 'frozen-smooth-scroll':
                 passed = passed and 'Vertical camera phase' in report.get('error','')
+            elif name == 'repeated-composite-tiles':
+                passed = passed and any(message in report.get('error','') for message in (
+                    'World layers/pairs mismatch', 'Composite atlas', 'world component matrix differs'))
+            elif name == 'wrong-composite-color':
+                passed = passed and 'Composite object colors differ' in report.get('error','')
             else:
                 passed = passed and 'Baseline configuration differs' in report.get('error', '')
         except (OSError, ValueError, KeyError):

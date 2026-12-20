@@ -4,6 +4,11 @@
 !ifndef FORCE_OVERLOAD { FORCE_OVERLOAD = 0 }
 !ifndef PAL { PAL = 0 }
 !ifndef FORCE_SEAM { FORCE_SEAM = 0 }
+!ifndef REPEAT_COMPOSITE { REPEAT_COMPOSITE = 0 }
+!ifndef WRONG_COMPOSITE_COLOR { WRONG_COMPOSITE_COLOR = 0 }
+!ifndef START_SCENARIO { START_SCENARIO = 0 }
+!ifndef END_SCENARIO { END_SCENARIO = 8 }
+!ifndef COMPOSITE { COMPOSITE = 0 }
 !ifndef SIZED { SIZED = 0 }
 !ifndef POINT_COLLISION { POINT_COLLISION = 0 }
 !ifndef FREEZE_SCROLL { FREEZE_SCROLL = 0 }
@@ -25,8 +30,9 @@ BENCHMARK = 1
 
 boot:
     jsr engine_init
-    lda #0
+    lda #START_SCENARIO
     sta scenario
+!if START_SCENARIO { lda #0 }
     sta test_status
 next_scenario:
     jsr engine_reset
@@ -65,6 +71,14 @@ test_loop:
     beq test_loop
     ; IRQ owns pending: clear only when all required work is complete.
     jsr timer_start
+!if COMPOSITE {
+    ; An outstanding late publication cannot be overwritten by the next
+    ; simulation step. Include this wait in timing; elapsed/missed-frame
+    ; checks and the explicit late-publication counter must reject it.
+c_wait_previous_publication:
+    lda ready
+    bne c_wait_previous_publication
+}
     jsr engine_script
     jsr engine_step
 !if FORCE_OVERLOAD {
@@ -87,7 +101,13 @@ overload_inner:
     sei
 }
     lda measuring
+!if COMPOSITE {
+    bne +
+    jmp warming
++
+} else {
     beq warming
+}
     inc completed
     bne +
     inc completed+1
@@ -100,6 +120,12 @@ overload_inner:
     cmp max_cycles
     bcc cycle_recorded
 new_max:
+!if COMPOSITE {
+    lda step_count
+    sta c_peak_step
+    lda step_count+1
+    sta c_peak_step+1
+}
 !if SIZED & GRID_PROFILE {
     ldx #9
 s_peak_copy:
@@ -128,11 +154,35 @@ cycle_recorded:
 !if GRID { sei }
     lda #0
     sta running
+!if COMPOSITE {
+    ; Pixel capture must see the completed current playfield, not a mixture
+    ; of this frame's upper rows and the previous frame's lower rows.
+    ; Drain outside the timed interval, with raster IRQs still enabled.
+    sta pending
+    lda c_display_seq
+    sta c_capture_seq
+    cli
+c_finish_publication:
+    lda c_display_seq
+    cmp c_capture_seq
+    beq c_finish_publication
+c_finish_ready:
+    lda ready
+    bne c_finish_ready
+c_finish_display:
+    lda $d011
+    bmi c_display_complete
+    lda $d012
+    cmp #216
+    bcc c_finish_display
+c_display_complete:
+    sei
+}
     jsr save_result
 scenario_checkpoint:
     inc scenario
     lda scenario
-    cmp #8
+    cmp #END_SCENARIO
     beq all_done
     ; Reset outside the measured run. Raster IRQs remain disabled here.
     jmp next_scenario
@@ -192,6 +242,7 @@ copy_result:
     rts
 
 timer_start:
+!if COMPOSITE { lda c_color_seq : sta c_start_seq }
     ; Cascaded CIA2 A/B give a 32-bit elapsed clock, including DMA/IRQs.
     lda $dd07
     sta start_timer+3
@@ -212,6 +263,18 @@ timer_start:
     bne timer_start
     rts
 timer_finish:
+!if COMPOSITE {
+    lda c_color_seq
+    sta c_end_seq
+    lda #0
+    sta c_extra_color
+    lda ready
+    beq c_no_extra_snapshot
+    lda c_need_color
+    beq c_no_extra_snapshot
+    inc c_extra_color
+c_no_extra_snapshot:
+}
     lda $dd07
     sta end_timer+3
     lda $dd06
@@ -229,6 +292,11 @@ timer_finish:
     lda $dd07
     cmp end_timer+3
     bne timer_finish
+!if COMPOSITE {
+    lda c_color_seq
+    cmp c_end_seq
+    bne timer_finish
+}
     sec
     lda start_timer
     sbc end_timer
@@ -248,11 +316,31 @@ timer_finish:
     sta last_cycles
     sta last_cycles+1
 +
+!if COMPOSITE {
+    lda c_end_seq
+    cmp c_start_seq
+    bne c_color_already_timed
+    lda c_extra_color
+    beq c_color_already_timed
+    clc
+    lda last_cycles
+    adc #<COMPOSITE_COLOR_CYCLES
+    sta last_cycles
+    lda last_cycles+1
+    adc #>COMPOSITE_COLOR_CYCLES
+    sta last_cycles+1
+    bcc +
+    lda #255
+    sta last_cycles
+    sta last_cycles+1
++
+c_color_already_timed:
+}
     rts
 elapsed_high: !byte 0
 
 !if SIZED {
-    * = $2000
+!if COMPOSITE { * = $1600 } else { * = $2000 }
     !source "src/engine/sized.asm"
     !if * > $3800 { !error "Sized engine overlaps state" }
 }
@@ -261,8 +349,9 @@ elapsed_high: !byte 0
 !if * > $3c00 { !error "Code overlaps benchmark ABI" }
 !if GRID {
     !if * > $3800 { !error "Code overlaps character-tier state" }
-    * = $3800
+    !if COMPOSITE { * = $3780 } else { * = $3800 }
     !source "src/engine/grid-data.asm"
+    !if COMPOSITE { !if * > $3a00 { !error "Composite state overlaps fourth color program" } }
     !if * > $3c00 { !error "Character state overlaps benchmark ABI" }
 }
 * = $3c00
