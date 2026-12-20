@@ -41,3 +41,13 @@ VICE on both video standards, use the same executable paths with
 `python tools/stress.py --tier dungeon --check-play --model both`.
 
 [Controls](docs/controls.md) · [Game mechanics and timing results](docs/cavern-combat.md) · [Memory and disk budget](docs/capacity.md) · [All documentation](docs/README.md)
+
+## Offline documentation
+
+Open [html/index.html](html/index.html) in a browser after downloading or
+cloning the repository. The pages use the images and source files in this
+checkout. No server is needed.
+
+Edit the Markdown files and run `python tools/build_docs.py` to refresh
+the HTML. See the [documentation workflow](docs/README.md#updating-the-html)
+to automate this at commit time.

@@ -1,0 +1,3 @@
+.githooks/* text eol=lf
+html/**/*.html text eol=lf linguist-generated=true
+html/style.css text eol=lf

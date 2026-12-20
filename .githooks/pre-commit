@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+if ! git diff --cached --quiet -- '*.md' tools/build_docs.py 'html/*.html'; then
+    python tools/build_docs.py --staged
+fi
