@@ -10,11 +10,9 @@ mouse_down: !byte 0
 mouse_click: !byte 0
 mouse_target: !byte 0
 mouse_cell_x: !byte 0
-health_keys: !byte 0
-health_held: !byte 0
-health: !byte 100
+health: !byte 20
 mana: !byte 100
-mana_cost: !byte 5,8,12,16,16,24
+mana_cost: !byte 5,8,12,16,18,24
 !if PAL { HALF_SECOND = 25 } else { HALF_SECOND = 30 }
 mana_clock: !byte HALF_SECOND
 mouse_init:
@@ -70,7 +68,7 @@ mouse_delta:
 
 mouse_read:
     ; Buttons are read with no keyboard column selected. PB4 is left
-    ; and PB0 is right. A held left button must never repeat a cast.
+    ; and PB0 is right. Only field casts auto-repeat.
     ; Release PA7 first. Leaving the paddle selector low would make
     ; key 1 look like the right button and SPACE look like a left click.
     lda #0
@@ -139,57 +137,75 @@ mouse_first:
     inx
     jmp mouse_delta
 
-; Hit-test before consuming casts. A move into the HUD retains the last
-; target. This lets a click on a numbered slot use the same aim as a key.
 mouse_ui:
     jsr mouse_hit
     sta mouse_target
+    lda action_keys
+    and #16
+    bne toggle_map
+    lda mouse_click
+    beq check_map
+    ldx mouse_target
+    cpx #9
+    beq toggle_map
+    lda map_mode
+    bne check_map
+    cpx #1
+    bcc click_field
+    cpx #7
+    bcs click_field
+    stx walk_cast
+    bne check_map
+toggle_map:
+    lda a_mode
+    bne check_map
+    lda map_mode
+    beq open_map
     cmp #1
-    bcc +
-    cmp #7
-    bcs +
-    ldx mouse_click
-    beq +
-    sta walk_cast
-+
-    lda health_keys
-    cmp health_held
-    beq mouse_regen
-    sta health_held
-    cmp #0
-    beq mouse_regen
-    and #32
-    beq mouse_heal
-    lda health
-    sec
-    sbc #10
-    bcs +
+    bne check_map
+    lda #2
+    bne change_map
+open_map:
+    lda #3
+change_map:
+    sta map_mode
+    lda #64
+    sta c_ptr_bank1
     lda #0
-+
-    sta health
-    jmp mouse_regen
-mouse_heal:
-    lda health
-    clc
-    adc #10
-    cmp #100
-    bcc +
-    lda #100
-+
-    sta health
-mouse_regen:
-    dec mana_clock
-    bne +
-    lda #HALF_SECOND
-    sta mana_clock
-    lda mana
-    cmp #100
-    bcs +
-    inc mana
-+
+    sta grid_fx_msb
+    lda #0
+    sta map_line
+    sta grid_fx_enable
+    sta walk_auto
+check_map:
+    lda map_mode
+    ora a_mode
+    bne mouse_no_cast
+    lda mouse_down
+    beq mouse_finish
+    lda in_field
+    beq mouse_finish
+click_field:
+    lda in_field
+    beq mouse_finish
+    ldx walk_power
+    inx
+    stx walk_cast
+    bne mouse_finish
+mouse_no_cast:
+    lda #0
+    sta walk_cast
+    sta walk_tap
+mouse_finish:
+    lda mouse_right
+    sta last_right
     jmp hud_hover
+last_right: !byte 0
+in_field: !byte 0
 
 mouse_hit:
+    lda #0
+    sta in_field
     lda mouse_y
     cmp #16
     bcc mouse_blank
@@ -271,6 +287,8 @@ mouse_field:
     lda mouse_x+1
     sbc #0
     bne mouse_blank
+    lda map_mode
+    bne mouse_blank
     stx aim_x
     lda mouse_y
     sec
@@ -278,6 +296,7 @@ mouse_field:
     sta aim_y
     lda #1
     sta aim_valid
+    sta in_field
     ; Never identify a stale world tile during a moving camera sweep.
     lda a_mode
     bne mouse_blank
@@ -296,6 +315,17 @@ mouse_field:
     clc
     adc coarse_y
     tax
+    lda mouse_right
+    beq +
+    cmp last_right
+    beq +
+    sty dest_x
+    stx dest_y
+    lda #1
+    sta walk_auto
+    lda #0
+    sta walk_retry
++
     lda cache_lo,x
     sta srcptr
     lda cache_hi,x
@@ -324,6 +354,6 @@ mouse_kind:
     rts
 ; Blank sword and dragon tiles are still inside their parent footprint.
 mouse_tiles:
-    !byte 0,10,11,11,13,13,12,13,13
+    !byte 0,0,11,11,13,13,12,13,13
     !byte 14,14,14,14,14,14,14,14
-    !byte 15,16,16,16,16,17,18,18,14,18,0
+    !byte 15,16,16,16,16,17,18,18,14,18,20,21,22,0,0

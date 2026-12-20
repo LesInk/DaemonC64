@@ -124,7 +124,12 @@ def pan(src,dst):
 TOUR_FRAMES=8*len(walk())+sum(sum(pan(i,(i+1)%144)) for i in range(144))
 
 
-def fixture():
+def door_width(a,b):
+    # Keep some defensible choke points. Both wider sizes fit a dragon.
+    return (2,3,4,4)[(a*3+b//2)%4]
+
+
+def fixture(playable=False):
     rng=Random(64144)
     _,maps,_=definition()
     shapes=[[v or (25 if i==3 else 26) for row in shape for v in row]
@@ -161,8 +166,9 @@ def fixture():
         d,length,_,_=edge(src,dst)
         dx,dy=DELTA[d]
         cx,cy=WAYPOINTS[src]
+        width = door_width(src,dst) if playable else 2
         for step in range(length+1):
-            for p in cells(cx+dx*step-1,cy+dy*step-1,2):
+            for p in cells(cx+dx*step-width//2,cy+dy*step-width//2,width):
                 ground[p]=0
     for _,x,y,_ in walk():
         for p in cells(x,y,2):
@@ -221,6 +227,24 @@ def fixture():
             raise ValueError(f'No room for actor {i}')
     assert all(any(cx-4<=x<cx+4 and cy-4<=y<cy+4 for x,y in positions[1:])
                for cx,cy in WAYPOINTS)
+    if playable:
+        ground=ground.replace(bytes([27]), bytes([0]))
+        for a,b in passages():
+            d,length,_,_=edge(a,b)
+            n=door_width(a,b)
+            x,y=WAYPOINTS[a]
+            dx,dy=DELTA[d]
+            for k in range(length+1):
+                assert all(ground[p]!=1 for p in cells(x+dx*k-n//2,y+dy*k-n//2,n))
+        # Ground codes 27..29 are unique to the interactive build. Put one
+        # of each potion near the entrance as well as throughout the level.
+        for p in rng.sample([p for p,v in enumerate(ground) if v==22],18):
+            ground[p]=27
+        for x,y,tile in [(3,3,28),(122,122,29),(6,3,22),(7,4,27)]:
+            choices=[(x+i,y+j) for j in (0,1,-1,2,-2) for i in (0,1,-1,2,-2)]
+            p=next(128*v+u for u,v in choices
+                   if ground[128*v+u]==0 and 128*v+u not in used)
+            ground[p]=tile
     return ground,shapes,positions,directions
 
 
@@ -240,7 +264,7 @@ def walk_camera():
 
 def check_walk_map(ground, start, columns, rows, sites):
     """Check reachability for a 2x2 knight before actors occupy the floor."""
-    assert 27 not in ground, 'Scripted lane left in walk mode'
+    assert ground.count(27)==19 and ground.count(28)==ground.count(29)==1
     valid = {(x,y) for y in range(127) for x in range(127)
              if all(ground[p] != 1 for p in cells(x,y,2))}
     assert start in valid
@@ -280,11 +304,11 @@ def orb_tables(table):
 
 
 def generate(out, playable=False):
-    ground,shapes,positions,directions=fixture()
-    if playable:
-        # Reuse the same spawns and loot, then erase every reserved lane.
-        ground=ground.replace(bytes([27]), bytes([0]))
+    ground,shapes,positions,directions=fixture(playable)
     single=write_assets(out,ground,shapes,positions,SIZES)
+    if playable:
+        from cavern_art import prepare
+        single=prepare(out,ground,single)
     lines=[]
     def table(name,values):
         lines.append(name+': !byte '+','.join(map(str,values)))
@@ -292,7 +316,10 @@ def generate(out, playable=False):
     table('a_y',[y for x,y in positions])
     table('a_dir',directions)
     table('a_size',SIZES)
-    table('a_shape',[0]+SIZES[1:])
+    if playable:
+        table('enemy_hp',[20]+[{1:4,2:10,3:24}[n] for n in SIZES[1:]])
+    else:
+        table('a_shape',[0]+SIZES[1:])
     table('a_room_id',ROOM_ID)
     lines.append('!if * > $57c0 { !error "Room IDs overlap cursor" }')
     lines.append('* = $ca00')
@@ -302,7 +329,7 @@ def generate(out, playable=False):
     lines.append('* = $e900')
     table('a_count',list(map(len,GROUPS)))
     table('a_single',single)
-    table('a_tint',TINT)
+    table('a_tint',TINT[:27]+[14,14,6,11,12] if playable else TINT)
     table('a_art',[v for shape in shapes[:4] for v in shape+[0]*(9-len(shape))])
     table('a_anchor_x',[x-16 for x,y in CENTERS])
     table('a_anchor_y',[y-9 for x,y in CENTERS])
@@ -313,6 +340,9 @@ def generate(out, playable=False):
         table('walk_row',rows)
         table('walk_site',sites)
         orb_tables(table)
+        for code,name in ((28,'UP'),(29,'DOWN')):
+            pos=ground.index(code)
+            lines.append(f'STAIR_{name} = {(pos//512)*32+(pos%128)//4}')
         (out/'anchor-data.asm').write_text('\n'.join(lines)+'\n')
         return
     legs=[edge(i,(i+1)%144) for i in range(144)]

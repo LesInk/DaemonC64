@@ -1,84 +1,83 @@
-; Signed screen-space vector from knight center to last playfield target.
-; One shared integer line accumulator advances the bolt, both directions
-; of Twin and the central ray of Fan. Retain 8-way artwork for the sprites.
+; Each missile uses world coordinates in units of 1/256 of a character.
+; A signed 8-bit velocity moves at most 3.5 pixels per update. The missile
+; keeps its trajectory across camera changes and never skips a wall cell.
 aim_x: !byte 0
 aim_y: !byte 0
 aim_valid: !byte 0
 aim_dx: !byte 0
 aim_dy: !byte 0
-aim_major: !byte 0
-aim_minor: !byte 0
-aim_error: !byte 0
-aim_vertical: !byte 0
-aim_vx: !byte 0
-aim_vy: !byte 0
 aim_sign_x: !byte 0
 aim_sign_y: !byte 0
-aim_vector:
-    ; Radial spells have fixed axes, independent of the mouse angle.
-    lda walk_power
-    cmp #3
-    bcc +
-    lda #0
-    sta aim_major
-    sta walk_facing
-    rts
-+
-    lda aim_valid
-    beq aim_default
-    lda #1
-    sta aim_sign_x
-    sta aim_sign_y
+aim_major: !byte 0
+aim_minor: !byte 0
+aim_speed: !byte 0
+aim_vx: !byte 0
+aim_vy: !byte 0
+aim_octant: !byte 0
+aim_vertical: !byte 0
+aim_ratio: !byte 0
+player_aim:
+    lda a_x
+    sec
+    sbc coarse_x
+    asl
+    asl
+    asl
+    adc #8
+    sta g_tmp
     lda aim_x
     sec
-    sbc walk_origin_x
-    bcs +
-    ldx #255
-    stx aim_sign_x
-    eor #255
-    clc
-    adc #1
-+
+    sbc g_tmp
     sta aim_dx
+    lda #0
+    sbc #0
+    sta aim_sign_x
+    lda a_y
+    sec
+    sbc coarse_y
+    asl
+    asl
+    asl
+    adc #8
+    sta g_tmp
     lda aim_y
     sec
-    sbc walk_origin_y
-    bcs +
-    ldx #255
-    stx aim_sign_y
-    eor #255
-    clc
-    adc #1
-+
+    sbc g_tmp
     sta aim_dy
-    ora aim_dx
-    bne aim_choose
-aim_default:
-    ; Without a target (or exactly over the knight) use WASD facing.
-    lda a_dir
-    asl
-    sta walk_facing
     lda #0
-    sta aim_major
-    rts
-aim_choose:
-    ; Start with the dominant cardinal heading, then turn one octant
-    ; toward the minor component for diagonal artwork and the fan wings.
+    sbc #0
+    sta aim_sign_y
+    lda #112
+    sta aim_speed
+aim_vector:
+    bit aim_sign_x
+    bpl +
+    lda #0
+    sec
+    sbc aim_dx
+    sta aim_dx
++
+    bit aim_sign_y
+    bpl +
+    lda #0
+    sec
+    sbc aim_dy
+    sta aim_dy
++
     lda #0
     sta aim_vertical
-    ldx #0
+    tax
     lda aim_dx
     cmp aim_dy
-    bcc aim_y_major
+    bcc aim_steep
     sta aim_major
     lda aim_dy
     sta aim_minor
     bit aim_sign_x
-    bpl +
+    bpl aim_angle
     ldx #4
-+
-    jmp aim_octant
-aim_y_major:
+    bne aim_angle
+aim_steep:
     inc aim_vertical
     lda aim_dy
     sta aim_major
@@ -86,157 +85,180 @@ aim_y_major:
     sta aim_minor
     ldx #2
     bit aim_sign_y
-    bpl +
+    bpl aim_angle
     ldx #6
-+
-aim_octant:
+aim_angle:
     lda aim_major
     lsr
-    sta aim_error
     cmp aim_minor
-    bcs aim_heading
+    bcs +
     ldx #1
     bit aim_sign_x
-    bpl +
+    bpl aim_down
     ldx #3
-+
+aim_down:
     bit aim_sign_y
-    bpl aim_heading
+    bpl +
     txa
     eor #6
     tax
-aim_heading:
-    txa
-    and #7
-    sta walk_facing
-    rts
-
-; Called once per volley tick. Take three unit steps along the major
-; axis, handling 9-bit error sums for long shots across the full screen.
-aim_advance:
-    lda aim_major
-    beq aim_done
-    lda aim_sign_x
-    sta aim_vx
-    asl
-    clc
-    adc aim_vx
-    sta aim_vx
-    lda aim_sign_y
-    sta aim_vy
-    asl
-    clc
-    adc aim_vy
-    sta aim_vy
-    ldx aim_vertical
-    ldy #3
-    lda aim_error
++
+    stx aim_octant
+    ; Compute floor(minor*speed/major) using binary long division.
+    ; Speeds are multiples of 16. A seven-bit fraction is sufficient.
+    lda aim_minor
+    cmp aim_major
+    bcc aim_divide
+    lda aim_speed
+    bne aim_components
+aim_divide:
+    ldx #7
+    ldy #0
+    sty aim_ratio
 -
-    clc
-    adc aim_minor
+    asl
     bcs +
     cmp aim_major
-    bcc aim_skip
+    bcc aim_bit
 +
     sbc aim_major
-    jmp aim_more
-aim_skip:
-    pha
-    ; X is zero for a horizontal major axis. For a vertical one, the
-    ; minor component is X, so select it explicitly.
-    cpx #0
-    bne aim_trim_x
-    lda aim_vy
-    sec
-    sbc aim_sign_y
-    sta aim_vy
-    jmp aim_trimmed
-aim_trim_x:
-    lda aim_vx
-    sec
-    sbc aim_sign_x
-    sta aim_vx
-aim_trimmed:
-    pla
-aim_more:
-    dey
+    sec                         ; a ninth remainder bit also counts as a 1
+aim_bit:
+    rol aim_ratio
+    dex
     bne -
-    sta aim_error
-aim_done:
-    rts
-
-aim_step:
-    lda aim_major
-    beq aim_fixed
-    lda walk_power
-    beq aim_forward
-    cmp #2
-    bcc aim_twin
-    bne aim_fixed
-    cpx #1
-    beq aim_forward
-aim_fixed:
-    ldy g_fx_dir,x
-    lda g_fx_x,x
-    clc
-    adc g_efdx,y
-    sta g_fx_x,x
-    lda g_fx_y,x
-    clc
-    adc g_efdy,y
-    sta g_fx_y,x
-    rts
-aim_twin:
+    ; 112/128, 64/128 and 48/128.
+    lda aim_ratio
+    lsr
+    lsr
+    lsr
+    sta g_tmp
+    lda aim_ratio
+    ldx aim_speed
+    cpx #112
+    beq aim_fast
+    lsr
+    cpx #64
+    beq aim_components
+aim_fast:
+    sec
+    sbc g_tmp
+aim_components:
+    ldx aim_vertical
+    sta aim_vy
+    ldy aim_speed
+    sty aim_vx
     cpx #0
-    beq aim_forward
-    lda g_fx_x,x
+    beq +
+    sta aim_vx
+    sty aim_vy
++
+    bit aim_sign_x
+    bpl +
+    lda #0
     sec
     sbc aim_vx
-    sta g_fx_x,x
-    lda g_fx_y,x
+    sta aim_vx
++
+    bit aim_sign_y
+    bpl +
+    lda #0
     sec
     sbc aim_vy
-    sta g_fx_y,x
-    rts
-aim_forward:
-    lda g_fx_x,x
-    clc
-    adc aim_vx
-    sta g_fx_x,x
-    lda g_fx_y,x
-    clc
-    adc aim_vy
-    sta g_fx_y,x
+    sta aim_vy
++
     rts
 
-; Slot zero belongs to the cursor in all three screen regions. Publish
-; projectile zero through slot seven. Only an eight-ray nova shares this
-; slot, alternating the two rays each frame until one leaves the view.
-aim_slots:
-    lda grid_fx_enable
-    lsr
-    bcc aim_done
-    and #$40
-    beq aim_copy
-    lda walk_life
-    and #1
-    bne aim_done
-aim_copy:
-    lda actor_x
-    sta actor_x+7
-    lda actor_y
-    sta actor_y+7
-    lda grid_fx_pointer
-    sta grid_fx_pointer+7
-    lda grid_fx_enable
-    ora #$80
-    sta grid_fx_enable
-    lda grid_fx_msb
-    lsr
-    lda grid_fx_msb
-    and #$7f
-    bcc +
-    ora #$80
-+
-    sta grid_fx_msb
+; Anchor position is the upper-left cell. Odd footprints start at +0.5.
+shot_spawn:
+    ldx shot_cursor
+    ldy #16
+-
+    inx
+    txa
+    and #15
+    tax
+    lda shot_life,x
+    beq shot_found
+    dey
+    bne -
     rts
+shot_found:
+    stx shot_cursor
+    ldy cast_type
+    tya
+    sta shot_type,x
+    lda ranges,y
+    sta shot_life,x
+    ldy shooter
+    lda a_size,y
+    lsr
+    sta g_tmp
+    lda #0
+    ror
+    sta shot_fx,x
+    sta shot_fy,x
+    lda a_x,y
+    clc
+    adc g_tmp
+    sta shot_x,x
+    lda a_y,y
+    clc
+    adc g_tmp
+    sta shot_y,x
+    lda aim_octant
+    clc
+    adc spread
+    and #7
+    sta shot_art,x
+    tay
+    lda spread
+    beq spawn_precise
+    cmp #4
+    bne spawn_fixed
+    lda cast_type
+    cmp #1
+    bne spawn_fixed
+    lda #0
+    sec
+    sbc aim_vx
+    sta shot_vx,x
+    lda #0
+    sec
+    sbc aim_vy
+    sta shot_vy,x
+    rts
+spawn_precise:
+    lda cast_type
+    cmp #3
+    bcc +
+    cmp #6
+    bcc spawn_fixed
++
+    lda aim_vx
+    sta shot_vx,x
+    lda aim_vy
+    sta shot_vy,x
+    rts
+spawn_fixed:
+    lda fixed_x,y
+    sta shot_vx,x
+    lda fixed_y,y
+    sta shot_vy,x
+    lda cast_type
+    cmp #8
+    bne +
+    lda cone_x,y
+    sta shot_vx,x
+    lda cone_y,y
+    sta shot_vy,x
++
+    rts
+ranges: !byte 36,36,32,32,32,36,52,80,20
+fixed_x: !byte 112,79,0,-79,-112,-79,0,79
+fixed_y: !byte 0,79,112,79,0,-79,-112,-79
+cone_x: !byte 64,45,0,-45,-64,-45,0,45
+cone_y: !byte 0,45,64,45,0,-45,-64,-45
+spread: !byte 0
+shooter: !byte 0
+cast_type: !byte 0

@@ -9,27 +9,59 @@ walk_cast: !byte 0
 walk_power: !byte 0
 walk_life: !byte 0
 
-; Scan CIA1 even during a pan. Keep a short tap until the next player turn
-; and latch each new power press once. Port B stays input. Between scans
+; Scan CIA1 outside the tight camera copy loop. Keep a tap until the
+; next player turn. Held power keys repeat as their timers allow. Port B stays input. Between scans
 ; drive only the two SID paddle selector lines, selecting control port 1.
+queued_drinks: !byte 0
+pan_drink:
+    lda #$ff
+    sta $dc02
+    lda #$7f
+    sta $dc00
+    lda $dc01
+    eor #255
+    and #64
+    lsr
+    tax
+    lda #$fd
+    sta $dc00
+    lda $dc01
+    eor #255
+    and #64
+    sta action_keys
+    txa
+    ora action_keys
+    tax
+    eor held_keys
+    stx held_keys
+    and held_keys
+    ora queued_drinks
+    sta queued_drinks
+    lda #$c0
+    sta $dc02
+    lda #$40
+    sta $dc00
+    rts
 walk_scan:
     lda #$ff
     sta $dc00
     sta $dc02
-    ; H and J exercise both directions of the health gauge until combat.
-    lda #$f7
+    ; RETURN resumes after defeat. M shares its keyboard row with
+    ; the fire line, so ignore PB4 when the left button is held.
+    lda #$fe
     sta $dc00
     lda $dc01
-    eor #$ff
-    and #32
-    sta health_keys
+    eor #255
+    and #2
+    sta action_keys
     lda #$ef
     sta $dc00
     lda $dc01
-    eor #$ff
-    and #4
-    ora health_keys
-    sta health_keys
+    eor #255
+    and #16
+    eor mouse_down
+    ora action_keys
+    sta action_keys
     lda #$fd
     sta $dc00
     lda $dc01
@@ -40,10 +72,24 @@ walk_scan:
     lda $dc01
     eor #$ff
     tay                            ; 5 ... D 6
+    lda walk_keys
+    and #64
+    ora action_keys
+    sta action_keys
     lda #$7f
     sta $dc00
     lda $dc01
     eor #$ff
+    pha
+    and #64
+    lsr
+    ora action_keys
+    tax
+    eor held_keys
+    stx held_keys
+    and held_keys
+    sta action_keys
+    pla
     ldx #$c0
     stx $dc02
     ldx #$40
@@ -73,8 +119,6 @@ walk_number:
     bne +
     inx
 +
-    cpx walk_held
-    beq walk_no_number
     stx walk_cast
 walk_no_number:
     stx walk_held
@@ -106,26 +150,91 @@ walk_save:
     stx walk_move
     rts
 
+action_keys: !byte 0
+held_keys: !byte 0
+walk_auto: !byte 0
+dest_x: !byte 0
+dest_y: !byte 0
+walk_retry: !byte 0
+
 walk_step:
-    jsr orb_step
-    ; Keep the original eight-tick movement cadence and dirty-cell budget.
     lda a_tick
     and #7
-    bne walk_powers
+    bne walk_done
     ldx walk_tap
-    bne +
+    bne walk_manual
     ldx walk_move
-    beq walk_powers
-+
+    bne walk_manual
+    lda walk_auto
+    beq walk_done
+    ; Follow the largest remaining component. If a wall blocks it, try
+    ; the other axis on the next step. WASD always cancels the target.
+    lda dest_x
+    sec
+    sbc a_x
+    jsr magnitude
+    sta g_tmp
+    lda dest_y
+    sec
+    sbc a_y
+    jsr magnitude
+    cmp g_tmp
+    bcc walk_horizontal
+    cmp #0
+    beq walk_cancel
+    ldy walk_retry
+    beq walk_vertical
+    lda g_tmp
+    beq walk_cancel
+    bne walk_eastwest
+walk_horizontal:
+    ldy walk_retry
+    beq walk_eastwest
+    cmp #0
+    beq walk_cancel
+walk_vertical:
+    ldx #2
+    lda dest_y
+    cmp a_y
+    bcs walk_try
+    ldx #4
+    bne walk_try
+walk_eastwest:
+    ldx #1
+    lda dest_x
+    cmp a_x
+    bcs walk_try
+    ldx #3
+    bne walk_try
+walk_cancel:
+    lda #0
+    sta walk_auto
+walk_done:
+    rts
+walk_manual:
+    lda #0
+    sta walk_auto
+walk_try:
     dex
     stx a_dir
     ldx #0
     stx walk_tap
     jsr a_move
-    jsr minimap_step
-    ; The knight's actual position determines the camera, including after
-    ; a blocked step or immediate reversal in a doorway. Each move changes
-    ; only one axis, so a pan always fits the existing frozen-strip kernel.
+    lda a_x
+    cmp a_oldx
+    bne walk_moved
+    lda a_y
+    cmp a_oldy
+    bne walk_moved
+    inc walk_retry
+    lda walk_retry
+    cmp #2
+    bcs walk_cancel
+    rts
+walk_moved:
+    lda #0
+    sta walk_retry
+    jsr collect_items
     ldx a_x
     ldy a_y
     lda walk_column,x
@@ -134,146 +243,9 @@ walk_step:
     tax
     lda walk_site,x
     cmp a_anchor
-    beq walk_powers
-    ldx #0
-    stx walk_life
+    beq walk_done
     jmp a_start_pan
 
-walk_powers:
-    ldx walk_cast
-    beq walk_continue
-    lda #0
-    sta walk_cast
-    dex
-    lda mana
-    sec
-    sbc mana_cost,x
-    bcs walk_fire
-    jsr hud_empty
-walk_continue:
-    lda walk_life
-    beq walk_dark
-    dec walk_life
-    beq walk_dark
-    jmp walk_fly
-walk_dark:
-    lda #0
-    sta grid_fx_enable
-    rts
-walk_fire:
-    sta mana
-    stx walk_power
-    jsr skill_step
-    lda walk_power
-    asl
-    asl
-    asl
-    tax
-    ldy #0
--
-    lda walk_names,x
-    sta $441d,y
-    inx
-    iny
-    cpy #8
-    bne -
-    ; Pixel centers relative to the 32x18 playfield. Convert to VIC
-    ; sprite coordinates only when publishing the active slots below.
-    lda a_x
-    sec
-    sbc coarse_x
-    asl
-    asl
-    asl
-    clc
-    adc #8
-    sta walk_origin_x
-    lda a_y
-    sec
-    sbc coarse_y
-    asl
-    asl
-    asl
-    clc
-    adc #8
-    sta walk_origin_y
-    jsr aim_vector
-    ldx walk_power
-    lda walk_count,x
-    sta walk_slots
-    ldy walk_offset,x
-    ldx #0
-walk_spawn:
-    lda walk_angles,y
-    clc
-    adc walk_facing
-    and #7
-    sta g_fx_dir,x
-    ora #64
-    sta grid_fx_pointer,x
-    lda walk_origin_x
-    sta g_fx_x,x
-    lda walk_origin_y
-    sta g_fx_y,x
-    inx
-    iny
-    cpx walk_slots
-    bne walk_spawn
-    lda #$ff
-    sta walk_alive
-    lda #90
-    sta walk_life
-walk_fly:
-    jsr aim_advance
-    lda #0
-    sta grid_fx_msb
-    sta grid_fx_enable
-    ldx walk_slots
-walk_particle:
-    dex
-    lda walk_alive
-    and bit_masks,x
-    beq walk_next
-    jsr aim_step
-    lda g_fx_x,x
-    cmp #6
-    bcc walk_clip
-    cmp #250
-    bcs walk_clip
-    ; VIC left edge + char margin + fine scroll - sprite center.
-    clc
-    adc #43
-    sta actor_x,x
-    bcc +
-    lda grid_fx_msb
-    ora bit_masks,x
-    sta grid_fx_msb
-+
-    lda g_fx_y,x
-    cmp #14
-    bcc walk_clip
-    cmp #132
-    bcs walk_clip
-    clc
-    adc #56
-    sta actor_y,x
-    lda grid_fx_enable
-    ora bit_masks,x
-    sta grid_fx_enable
-    jmp walk_next
-walk_clip:
-    ; Never wrap into a different edge or draw over the fixed HUD.
-    lda bit_masks,x
-    eor #$ff
-    and walk_alive
-    sta walk_alive
-walk_next:
-    cpx #0
-    bne walk_particle
-    jmp aim_slots
-
-; Each number fires a distinct formation. Slots are reused on the next
-; cast. Hit detection and damage are still outside the walking test.
 walk_count: !byte 1,2,3,4,4,8
 walk_offset: !byte 0,1,3,6,10,14
 walk_angles:

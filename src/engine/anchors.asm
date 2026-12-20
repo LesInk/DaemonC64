@@ -36,8 +36,8 @@ c_apply_live_patch:
     lda #0
     rts
 
-; A pan advances only the camera clock. Each gameplay tick advances all
-; projectiles, one scheduled group of monsters, and occasionally the player.
+; A pan advances the camera clock. The tour updates each effect per tick.
+; Play mode alternates shot groups and schedules monsters within a budget.
 a_play: !word 0
 a_frozen: !word 0
 a_transitions: !word 0
@@ -92,7 +92,7 @@ a_init_fx:
     ; No reserved cells under the knight, including at the initial spawn.
     sta grid_fx_enable
     jsr mouse_init
-    jsr minimap_step
+    jsr game_init
 } else {
     lda #27
 !for plane,0,3 { sta A_SAVED+plane*(CREATURE_COUNT+1) }
@@ -100,6 +100,9 @@ a_init_fx:
     ; Boot-time full redraw. Subsequent stationary updates patch dirty cells.
     ldx #0
 a_initial_row:
+!if WALK { jsr a_restore_row : jmp a_restore_next
+a_restore_row:
+}
     stx row_index
     txa
     clc
@@ -134,6 +137,9 @@ a_initial_row:
     dey
     bpl -
     ldx row_index
+!if WALK { rts
+a_restore_next:
+}
     inx
     cpx #18
     bne a_initial_row
@@ -142,8 +148,18 @@ a_initial_row:
 a_step:
 !if WALK {
     jsr mouse_read
+    lda a_mode
+    cmp #2
+    bne +
+    ; The strip copy leaves room for a short Q/E scan. Retain the
+    ; rising edges and apply them when gameplay resumes.
+    jsr pan_drink
+    jmp input_done
++
     jsr walk_scan
-    jsr mouse_ui
+    jsr game_ui
+input_done:
+
 }
     inc step_count
     bne +
@@ -153,6 +169,19 @@ a_step:
     bne +
     inc render_count+1
 +
+!if WALK {
+    lda map_mode
+    beq +
+    jmp map_frame
++
+    lda game_started
+    beq game_idle
+    lda health
+    bne +
+game_idle:
+    rts
++
+}
     lda a_mode
     beq a_gameplay
     inc a_frozen
@@ -175,6 +204,16 @@ a_gameplay:
 !if WALK = 0 { jsr grid_effects }
     lda #0
     sta a_queue
+!if WALK {
+    jsr walk_step
+    lda a_mode
+    bne a_publish
+    dec $01
+    jsr combat_step
+    inc $01
+    jsr game_present
+    jmp a_publish
+} else {
     ldx a_tick
     lda a_count,x
     clc
@@ -194,9 +233,7 @@ a_group:
     lda #1
     sta a_cursor
 +
-!if WALK {
-    jsr walk_step
-} else {
+
     lda a_tick
     and #7
     bne a_no_hero
@@ -244,6 +281,7 @@ a_publish:
 +
     jsr a_flush
 a_play_done:
+!if WALK { jmp player_tint }
     ; Initial loot coverage and uncovering, then each departure.
     lda a_play+1
     bne +
@@ -298,6 +336,7 @@ a_room_number:
 !if WALK {
     !source "src/engine/walk.asm"
     !source "src/engine/mouse.asm"
+    !source "src/engine/game.asm"
 }
 !if * > $2000 { !error "Anchor front overlaps copy kernel" }
 * = $2000

@@ -1,45 +1,53 @@
 # Controls
 
-## Play the mixed-room dungeon
+## Play cavern combat
 
-Run `python tools/stress.py --tier dungeon --play` to open the walking test
-in VICE 3.8. The launcher selects a proportional Commodore 1351 mouse
-on port 1 for this session. **Alt+M** releases or recaptures the mouse
-with the standard GTK3 VICE hotkeys. Click the window for keyboard focus.
-The white knight starts in Room 001. Try **D** for the east door or **S**
-for the south door.
+Run `python tools/stress.py --tier dungeon --play` for NTSC or append
+`--model pal`. The launcher uses VICE 3.8 with sound and a proportional
+Commodore 1351 on port 1. Click the window for keyboard focus. **Alt+M**
+releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 
-Move with **WASD** and aim the crosshair at a point on the playfield.
-Use the top number row to cast, or left-click a numbered slot. Clicking
-uses the last point the cursor crossed in the playfield. Press or click
-once per cast. A new cast replaces the previous volley.
+The white knight starts beside the light-blue stairs. Take a moment to
+look around. Monsters wait until your first movement command or cast.
 
-| Key or slot | Effect | Mana |
-| --- | --- | ---: |
-| 1 | Bolt travels toward the crosshair. | 5 |
-| 2 | Twin fires toward the crosshair and in the opposite direction. | 8 |
-| 3 | Fan spreads three shots around the aimed center shot. | 12 |
-| 4 | Cross fires up, down, left and right. | 16 |
-| 5 | Diagonal fires toward all four corners. | 16 |
-| 6 | Nova fires in all eight directions. | 24 |
+| Input | Action |
+| --- | --- |
+| **W A S D** | Step north, west, south or east. Cancels mouse travel. |
+| **Right-click** the floor | Walk toward a cell. The knight tries the other axis if blocked and stops if neither works. |
+| Move the mouse | Aim anywhere in the playfield. Hover over a creature, item, stair, power or bulb to keep its information on the top line. |
+| **1** through **6** | Cast and select a power. Hold to repeat as soon as it is ready. |
+| **Left-click** the playfield | Fire the active power. Hold for repeated shots. |
+| **Left-click** a power | Cast it once using the last aim point in the playfield. |
+| **Q** / **E** | Drink a health / mana potion. Each restores half of the maximum, capped at full. |
+| **M** or click the minimap | Pause and open the discovered map. Repeat to return. |
+| **Return** after defeat | Stand back up in place at full health with a short grace period. |
 
-The crosshair travels over the header, dungeon and HUD. Point at a
-creature, item, wall, minimap or power for a half-second description on
-the top line. The power label includes its mana cost. Hover over the
-red or blue orb to see current and maximum health or mana. Move away
-and back to show the value again.
+| Key | Power | Pattern | Mana | Damage per hit | Cooldown in ticks |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 1 | Bolt | One aimed shot | 5 | 4 | 8 |
+| 2 | Twin | Aimed shot plus its reverse | 8 | 5 | 16 |
+| 3 | Fan | Aimed center with two flanking shots | 12 | 5 | 32 |
+| 4 | Cross | Four cardinal directions | 16 | 7 | 32 |
+| 5 | Diagonal | Four diagonals | 18 | 8 | 64 |
+| 6 | Nova | All eight directions | 24 | 10 | 128 |
 
-Both orbs start at 100. Mana regenerates by one point every half second.
-Insufficient mana prevents a cast. Use **H** to subtract 10 health and
-**J** to restore 10 for testing. Shots have no hit detection or damage yet.
+The top right names the active power. A gray number and shrinking bar
+show a cooldown. Each active second has about 60 NTSC or 50 PAL ticks.
+Shots already in flight continue independently. A cast needs enough mana
+and room for the entire volley.
 
-Walls and monsters stop the knight. Loot stays on the floor. Monsters
-can cross room centers and block doorways. Pans pause movement and clear
-the current volley. The minimap tracks the knight. Close VICE to end the test.
+Start with **20 health**, **100 mana** and **two potions of each kind**.
+Mana recovers one point every half second. Walk over gold or potions to
+collect them. Each belt stack holds four. Spare bottles stay on the floor.
+Gold briefly overrides the hover line. Swords and shields remain scenery.
 
-The [automated dungeon tour](full-dungeon.md) runs separately with
-`python tools/stress.py --tier dungeon --visible`. It follows a scripted
-route through all 57 rooms.
+The yellow diamond on the minimap marks the knight. The cyan outline
+shows the current view. The larger map fits the whole level and reveals
+the entrance and dark-blue exit as you explore. Stairs are landmarks for
+now. Close VICE to quit.
+
+See [combat and timing](cavern-combat.md) for the interactive checks or
+[the automated dungeon tour](full-dungeon.md) for the scripted benchmark.
 
 ## Original joystick prototype
 

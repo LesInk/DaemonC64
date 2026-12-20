@@ -13,9 +13,14 @@ a_first = $36
 a_second = $38
 a_pair = $3a
 a_strip = $3c
+!if WALK {
+a_group_hi: !for i,0,31 { !byte $cc+(i >> 3) }
+a_group_lo: !for i,0,31 { !byte (i & 7)*32 }
+
+} else {
 a_group_hi: !for i,0,27 { !byte $cc+(i >> 3) }
 a_group_lo: !for i,0,27 { !byte (i & 7)*32 }
-
+}
 !if WALK = 0 {
 ; The input script supplies a direction only. Test the resulting world
 ; position against exits for this anchor, never a frame number or path index.
@@ -169,6 +174,7 @@ a_camera_step:
     lda a_mode
     cmp #1
     bne a_scroll
+!if WALK { jsr map_reveal_slice }
 !if DUNGEON {
     jsr a_pack_row
     lda a_prep_row

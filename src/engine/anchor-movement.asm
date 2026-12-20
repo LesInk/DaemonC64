@@ -1,5 +1,6 @@
-; Stable world IDs 1..CREATURE_COUNT. Cell codes 1..16 and 25 are solid, 17..24/26
-; are treasure, 27 is reserved for the scripted hero. Check only the leading
+; Stable world IDs 1..CREATURE_COUNT. 1..16 and 25 are solid. In the game,
+; 17..24 and 26..29 are passable loot/stairs, 30..31 are rock. The tour
+; reserves 27 for the scripted hero. Check only the leading
 ; edge of a cardinal step: the rest overlaps the actor's own legal footprint.
 a_dx: !byte 1,0,255,0
 a_dy: !byte 0,1,0,255
@@ -20,10 +21,12 @@ a_columns = $35
 
 a_move:
     stx a_actor
+!if WALK = 0 {
     inc a_turns,x
     bne +
     inc a_turns_hi,x
 +
+}
     lda a_size,x
     sta a_n
     sta a_width
@@ -88,6 +91,7 @@ a_edge_probe_cell:
     bcc a_blocked
     cmp #25
     beq a_blocked
+!if WALK { cmp #30 : bcs a_blocked }
 !if WALK = 0 {
     cmp #27
     bne a_open
@@ -127,17 +131,34 @@ a_blocked:
     rts
 
 a_allowed:
+!if WALK { lda a_actor : beq + : jsr actor_relink
++
+}
     ldx a_actor
     lda a_newx
     sta a_x,x
     lda a_newy
     sta a_y,x
+!if WALK {
+    lda a_n
+    cpx #0
+    bne +
+    lda #0
++
+    sta a_art_index
+    asl
+    asl
+    asl
+    clc
+    adc a_art_index
+} else {
     lda a_shape,x
     asl
     asl
     asl
     clc
     adc a_shape,x
+}
     sta a_art_index
     lda a_n
     cmp #2
@@ -152,6 +173,14 @@ a_allowed:
 ; X remains the actor ID. The nine underlay planes have one entry per ID.
 !macro a_stamp .n {
 !for pass,0,1 {
+!if WALK & (pass = 1) {
+    ; Dead monsters stop after restoring their underlay. ID 0 keeps
+    ; a sentinel HP byte so the same stamp handles the knight.
+    lda enemy_hp,x
+    bne +
+    jmp a_dirty
++
+}
 !for row,0,.n-1 {
 !if pass = 0 { ldy a_oldy } else { ldy a_newy }
     lda cache_lo+row,y
@@ -187,6 +216,14 @@ a_one:
 ; Offscreen movement ends here. Test the union of both footprints, so an
 ; actor entering, leaving or straddling the viewport repairs all touched cells.
 a_dirty:
+!if WALK {
+    ldx a_actor
+    lda enemy_flash,x
+    beq +
+    lda #128
++
+    sta red_bit
+}
     lda a_left
     sec
     sbc coarse_x
@@ -239,6 +276,7 @@ a_dirty_cell:
     adc #0
     sta $0240,x
     lda (srcptr),y
+!if WALK { ora red_bit }
     sta $0280,x
     inx
 +
@@ -264,10 +302,24 @@ a_flush:
     sta dstptr
     lda $0240,x
     sta dstptr+1
+!if WALK {
+    lda $0280,x
+    bpl +
+    and #127
+    tay
+    lda a_single,y
+    sta g_tmp
+    lda #2
+    bne flush_color
++
+    tay
+} else {
     ldy $0280,x
+}
     lda a_single,y
     sta g_tmp
     lda a_tint,y
+flush_color:
     ldy #0
     pha
     lda g_tmp
@@ -282,3 +334,5 @@ a_flush:
     cpx a_queue
     bne -
     rts
+
+!if WALK { red_bit: !byte 0 }

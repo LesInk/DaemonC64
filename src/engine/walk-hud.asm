@@ -1,53 +1,44 @@
-; The first 20 characters of the header are temporary. The rest holds the
-; selected power and the second line always retains the room and size.
+; Permanent hover text yields only to brief priority events.
 hud_target: !byte 0
 hud_time: !byte 0
 hud_value: !byte 255
 hud_empty:
-    ; Keep the warning visible even when the pointer remains on a slot.
-    lda #19
-    bne hud_message
-hud_hover:
-    lda hud_target
-    cmp #19
-    bne +
     lda hud_time
-    bne hud_countdown
+    bne hud_done
+    lda #19
+hud_notice:
+    ldx #HALF_SECOND
+    stx hud_time
+    jmp hud_message
+hud_hover:
+    lda map_mode
+    beq +
+    lda #25
+    bne hud_compare
++
+    lda health
+    bne +
+    lda #24
+    bne hud_compare
++
+    lda hud_time
+    beq +
+    dec hud_time
+    bne hud_done
 +
     lda mouse_target
+hud_compare:
     cmp hud_target
-    beq hud_countdown
-    sta hud_target
-    cmp #0
     bne hud_message
-hud_countdown:
-    lda hud_time
-    beq hud_done
-    dec hud_time
-    beq hud_restore
-    ; Keep a displayed number current if regeneration or H/J changes it.
-    lda hud_target
     cmp #7
     beq hud_number
     cmp #8
     beq hud_number
 hud_done:
     rts
-hud_restore:
-    ldx #19
--
-    lda title,x
-    sta $4400,x
-    dex
-    bpl -
-    rts
-
 hud_message:
-    ; Entry triggers a single half-second label. Re-enter to show again.
     sta hud_target
     tax
-    lda #HALF_SECOND
-    sta hud_time
     lda #255
     sta hud_value
     lda hud_text_lo,x
@@ -61,6 +52,7 @@ hud_message:
     dey
     bpl -
     lda hud_target
+    beq hud_done
     cmp #7
     bcc hud_cost
     cmp #9
@@ -109,17 +101,17 @@ hud_digits:
     rts
 
 ; Labels are screen codes in a fixed-width table. Digits start at column 8.
-hud_text_lo: !for i,0,19 { !byte <(hud_messages+20*i) }
-hud_text_hi: !for i,0,19 { !byte >(hud_messages+20*i) }
+hud_text_lo: !for i,0,25 { !byte <(hud_messages+20*i) }
+hud_text_hi: !for i,0,25 { !byte >(hud_messages+20*i) }
 hud_messages:
-    !scr "                    "
+    !scr "wasd move   1-6 cast"
     !scr "bolt        mana    "
     !scr "twin        mana    "
     !scr "fan         mana    "
     !scr "cross       mana    "
     !scr "diagonal    mana    "
     !scr "nova        mana    "
-    !scr "health      / 100   "
+    !scr "health      / 20    "
     !scr "mana        / 100   "
     !scr "dungeon map         "
     !scr "stone wall          "
@@ -129,10 +121,16 @@ hud_messages:
     !scr "dragon              "
     !scr "gold                "
     !scr "shield              "
-    !scr "potion              "
+    !scr "health potion       "
     !scr "sword               "
     !scr "not enough mana     "
-!if * != hud_messages+400 { !error "Unexpected tooltip width" }
+    !scr "mana potion         "
+    !scr "stairs up           "
+    !scr "stairs down         "
+    !scr "+1 gold             "
+    !scr "fallen  return: rise"
+    !scr "map   m to close    "
+!if * != hud_messages+520 { !error "Unexpected tooltip width" }
 
 ; Keep values and presentation independent. Each update paints at most
 ; one scanline of each bulb. The outline and other HUD pixels stay intact.
@@ -147,6 +145,15 @@ orb_step:
     ldx #1
 orb_next:
     ldy health,x
+    cpx #0
+    bne +
+    tya
+    asl
+    asl
+    clc
+    adc health
+    tay
++
     lda orb_level,y
     cmp orb_rows,x
     beq orb_skip

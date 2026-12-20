@@ -82,14 +82,19 @@ copy_font:
     ldx #0
 clear_screens:
 !if COMPOSITE { lda #0 } else { lda #32 }
+!if WALK {
+!for page,0,2 { sta $4400+page*256,x }
+    sta $4620,x
+} else {
 !for page,0,3 {
     sta $4400+page*256,x
 !if SIZED = 0 { sta $5400+page*256,x }
 }
+}
     lda #12
 !for page,0,3 { sta $d800+page*256,x }
     lda #$b0
-!for page,0,3 { sta $4000+page*256,x }
+!if WALK = 0 { !for page,0,3 { sta $4000+page*256,x } }
     inx
     bne clear_screens
     ldx #39
@@ -165,8 +170,8 @@ backup_hud:
     ldx #0
 guard_init:
     lda #$a5
-    sta $3f00,x
-    sta $7800,x
+!if WALK = 0 { sta $3f00,x }
+!if WALK = 0 { sta $7800,x }
     inx
     bne guard_init
     rts
@@ -246,6 +251,7 @@ reset_actors:
 ; Deterministic inputs belong to the harness, not to the engine.
 !if BENCHMARK {
 engine_script:
+!if WALK { rts } else {
 !if GRID {
 !if SIZED {
 !if ANCHORS { rts }
@@ -395,6 +401,7 @@ script_up:
     rts
 }
 
+}
 engine_step:
 !if ANCHORS {
     jmp a_step
@@ -659,6 +666,7 @@ actors_done:
     rts
 
 }
+!if WALK = 0 {
 hud_step:
 !if COMPOSITE { lda #255 : sta ui_dirty }
     lda step_count
@@ -724,6 +732,7 @@ hud_advance:
 +
     rts
 
+}
 skill_step:
 !if WALK {
     lda walk_power
@@ -775,6 +784,7 @@ skill_cell:
     bpl skill_cell
     rts
 
+!if WALK = 0 {
 minimap_step:
     lda map_previous+1
     beq first_map_marker
@@ -880,12 +890,19 @@ top_step:
 }
     rts
 
+}
 irq:
     pha
     txa
     pha
     tya
     pha
+!if WALK {
+    lda $01
+    pha
+    ora #1
+    sta $01
+}
     lda $d012
     sec
     sbc irq_lines ; modified below to expected line each stage
@@ -1076,6 +1093,10 @@ write_sprites:
     txa
     asl
     tay
+!if WALK {
+    lda shot_color,x
+    sta $d027,x
+}
     lda actor_x,x
     sta $d000,y
     lda actor_y,x
@@ -1150,8 +1171,12 @@ c_wait_hud:
     lda #$08
     sta $d018
     sta $d016
-!if WALK { lda #1 } else { lda #0 }
+!if WALK {
+    jsr map_sprites
+} else {
+    lda #0
     sta $d015
+}
 !if COMPOSITE { jsr c_apply_live_patch }
     sta split_stage
 !if COMPOSITE { lda #36 } else { lda #40 }
@@ -1160,6 +1185,10 @@ irq_schedule:
     sta irq_lines
     lda #1
     sta $d019
+!if WALK {
+    pla
+    sta $01
+}
     pla
     tay
     pla
@@ -1223,6 +1252,7 @@ first_tick:
     rts
 }
 
+!if WALK = 0 {
 create_world:
     ; 64x64 logical tiles. Rooms are eight tiles wide, with door gaps.
     lda #0
@@ -1324,6 +1354,7 @@ cache_cell:
     rts
 
 ; First 32 bytes are saved verbatim in each benchmark record.
+}
 measured: !word 0
 misses: !word 0
 late_splits: !word 0
@@ -1415,8 +1446,10 @@ subtitle: !scr "scenario 0    frame-sync test            "
 }
 cache_lo: !for row,0,127 { !byte (row & 1)*128 }
 cache_hi: !for row,0,127 { !byte $80+(row >> 1) }
+!if WALK = 0 {
 tile_lo: !for row,0,63 { !byte <($c000+row*64) }
 tile_hi: !for row,0,63 { !byte >($c000+row*64) }
+}
 screen_lo: !for row,2,19 { !byte <($4400+row*40+4) }
 screen_hi: !for row,2,19 { !byte >($4400+row*40+4) }
 hud_lo: !byte <$7cd8,<$7db0,<$7e38,<$7e50,<$7e68,<$7e80,<$7e98,<$7eb0

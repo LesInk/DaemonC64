@@ -1,6 +1,7 @@
 # Project documentation
 
-- [Controls](controls.md): current prototype controls and emulator setup.
+- [Controls](controls.md) covers the game and VICE setup.
+- [Cavern combat](cavern-combat.md) explains the playable dungeon, combat rules, maps and timing tests.
 - [Display and performance design](display-and-performance.md): screen layout, HUD, frame-rate priorities, scrolling milestones, and open decisions.
 - [Repeatable stress test](stress-test.md): workloads, acceptance policy, and implementation progress.
 - [Running stress tests](running-stress-tests.md): build/run commands, automated checks, artifacts, and current coverage limits.

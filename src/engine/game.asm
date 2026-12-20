@@ -1,0 +1,448 @@
+; Interactive game state. The $0400 BASIC screen is unused in VIC bank 1.
+row_heads = $0400
+actor_next = $0480
+shot_life = $0580
+shot_x = $0590
+shot_y = $05a0
+shot_fx = $05b0
+shot_fy = $05c0
+shot_vx = $05d0
+shot_vy = $05e0
+shot_type = $05f0
+shot_art = $0600
+shot_color = $0610
+flash_ring = $0620
+skill_delay = $0630
+gold: !word 0
+potions: !byte 2,2
+skill_max: !byte 8,16,32,32,64,128
+skill_shift: !byte 0,0,1,1,2,3
+skill_damage: !byte 4,5,5,7,8,10
+hud_cursor: !byte 0
+invincible: !byte 0
+shot_cursor: !byte 0
+game_init:
+    lda #0
+    tax
+-
+    sta $0400,x
+    sta $0500,x
+    sta $0600,x
+    inx
+    bne -
+    ; Horizontal row lists give exact hit ownership without a second
+    ; 16 KB occupancy map. Update only on a vertical step or death.
+    ldx #1
+-
+    ldy a_y,x
+    lda row_heads,y
+    sta actor_next,x
+    txa
+    sta row_heads,y
+    inx
+    bne -
+    ldx #17
+    lda #$30
+-
+    sta $4327,x
+    dex
+    bpl -
+    ; The paused map assigns pixels to all 256 characters, including
+    ; glyph zero. Keep the unused side columns black in every font.
+    ldx #3
+    lda #0
+-
+!for row,2,19 {
+    sta $d800+40*row,x
+    sta $d800+40*row+36,x
+}
+    dex
+    bmi +
+    jmp -
++
+    jsr map_init
+    jsr sound_init
+    jsr game_select
+    jsr potion_digits
+    ldx #5
+-
+    txa
+    pha
+    jsr skill_draw
+    pla
+    tax
+    dex
+    bpl -
+    rts
+
+; Give the player time to focus VICE before monsters start attacking.
+; Menus and hover text already work while waiting at the entrance.
+game_started: !byte 0
+game_ui:
+    jsr mouse_ui
+    lda map_mode
+    beq +
+    jmp sound_pause
++
+    lda a_mode
+    beq +
+    lda action_keys
+    and #$60
+    ora queued_drinks
+    sta queued_drinks
+    rts
++
+    lda action_keys
+    ora queued_drinks
+    sta action_keys
+    lda #0
+    sta queued_drinks
+    lda game_started
+    bne game_awake
+    lda walk_tap
+    ora walk_move
+    ora walk_cast
+    ora walk_auto
+    bne +
+    jsr audio_tick
+    jmp game_present
++
+    inc game_started
+game_awake:
+    lda health
+    bne game_live
+    jsr orb_step
+    jsr audio_tick
+    lda #0
+    sta grid_fx_enable
+    lda action_keys
+    and #2
+    bne +
+    rts
++
+    lda #20
+    sta health
+    lda #90
+    sta invincible
+    lda #5
+    sta player_flash
+game_live:
+    jsr audio_tick
+    jsr orb_step
+    lda invincible
+    beq +
+    dec invincible
++
+    dec mana_clock
+    bne +
+    lda #HALF_SECOND
+    sta mana_clock
+    lda mana
+    cmp #100
+    bcs +
+    inc mana
++
+    lda action_keys
+    and #32
+    beq +
+    lda potions
+    beq +
+    lda health
+    cmp #20
+    bcs +
+    adc #10
+    cmp #20
+    bcc game_heal
+    lda #20
+game_heal:
+    sta health
+    dec potions
+    jsr potion_digits
++
+    lda action_keys
+    and #64
+    beq +
+    lda potions+1
+    beq +
+    lda mana
+    cmp #100
+    bcs +
+    adc #50
+    cmp #100
+    bcc game_drink
+    lda #100
+game_drink:
+    sta mana
+    dec potions+1
+    jsr potion_digits
++
+    ldx #5
+-
+    lda skill_delay,x
+    beq +
+    dec skill_delay,x
++
+    dex
+    bpl -
+    ldx hud_cursor
+    jsr skill_draw
+    inc hud_cursor
+    lda hud_cursor
+    cmp #6
+    bcc game_quiet
+    lda #0
+    sta hud_cursor
+game_quiet:
+    rts
+
+; The knight's four saved tiles are the authoritative ground while covered.
+; Removing a pickup here prevents a step or camera sweep from resurrecting it.
+collect_items:
+    lda #>A_SAVED
+    sta collect_plane
+    sta srcptr+1
+    lda #0
+    sta srcptr
+    tay
+collect_cell:
+    lda (srcptr),y
+    cmp #17
+    bne collect_bottle
+    inc gold
+    bne +
+    inc gold+1
++
+    lda #23
+    jsr hud_notice
+    ; The message routine borrows srcptr. Keep the current plane instead.
+    lda collect_plane
+    sta srcptr+1
+    lda #0
+    sta srcptr
+    tay
+    jmp collect_clear
+collect_bottle:
+    ldx #0
+    cmp #22
+    beq +
+    inx
+    cmp #27
+    bne collect_next
++
+    lda potions,x
+    cmp #4
+    bcs collect_next
+    inc potions,x
+    jsr potion_digits
+    ldy #0
+collect_clear:
+    lda #0
+    sta (srcptr),y
+collect_next:
+    inc srcptr+1
+    lda srcptr+1
+    sta collect_plane
+    cmp #>(A_SAVED+$400)
+    bcc collect_cell
+    rts
+collect_plane: !byte >A_SAVED
+
+; Five scanlines fit within one bitmap character at either end of the belt.
+potion_digits:
+    ldx potions
+    lda digit_index,x
+    tax
+    ldy #0
+-
+    lda numbers,x
+    sta $7bb0+2,y
+    inx
+    iny
+    cpy #5
+    bne -
+    ldx potions+1
+    lda digit_index,x
+    tax
+    ldy #0
+-
+    lda numbers,x
+    sta $7c48+2,y
+    inx
+    iny
+    cpy #5
+    bne -
+    lda #$10
+    sta $4370+6
+    sta $4370+25
+    rts
+digit_index: !byte 0,5,10,15,20,25,30,35,40,45
+numbers:
+    !byte 56,40,40,40,56,16,48,16,16,56,56,8,56,32,56,56,8,56,8,56
+    !byte 40,40,56,8,8,56,32,56,8,56,56,32,56,40,56,56,8,16,16,16
+    !byte 56,40,56,40,56,56,40,56,8,56
+
+game_select:
+    lda walk_power
+    sta selected_skill
+    asl
+    asl
+    asl
+    tax
+    ldy #0
+-
+    lda walk_names,x
+    sta $441d,y
+    inx
+    iny
+    cpy #8
+    bne -
+    ldx walk_power
+    jmp skill_draw
+
+; One belt slot per frame. Six different timers run every simulation tick.
+; The 16-pixel timer occupies two bitmap lines just above each box.
+skill_draw:
+    stx belt_slot
+    lda skill_delay,x
+    beq skill_ready
+    sec
+    sbc #1
+    ldy skill_shift,x
+    beq +
+-
+    lsr
+    dey
+    bne -
++
+    ldy belt_slot
+    bne +
+    asl
+    ora #1
++
+    tay
+    lda timer_left,y
+    sta belt_left
+    lda timer_right,y
+    sta belt_right
+    lda #$b0
+    bne skill_paint
+skill_ready:
+    sta belt_left
+    sta belt_right
+    lda #$f0
+    cpx walk_power
+    bne skill_paint
+    lda #$70
+skill_paint:
+    jsr skill_color
+    ldx belt_slot
+    lda belt_col,x
+    tax
+    lda belt_left
+    sta $7906,x
+    sta $7907,x
+    lda belt_right
+    sta $790e,x
+    sta $790f,x
+    rts
+belt_left: !byte 0
+belt_right: !byte 0
+belt_slot: !byte 0
+belt_col: !byte 56,80,104,128,152,176
+timer_left: !byte 128,192,224,240,248,252,254,255,255,255,255,255,255,255,255,255
+timer_right: !byte 0,0,0,0,0,0,0,0,128,192,224,240,248,252,254,255
+
+; A slow moving band of highlights ripples through the liquid. Changing
+; two color bytes per orb leaves the bitmap outline and level intact.
+game_present:
+    jsr map_position
+    inc glint_clock
+    lda glint_clock
+    and #7
+    bne +
+    ldx glint
+    lda #$20
+    sta $4322,x
+    sta $4323,x
+    lda #$60
+    sta $433d,x
+    sta $433e,x
+    txa
+    sec
+    sbc #40
+    bcs game_swirl
+    lda #160
+game_swirl:
+    tax
+    stx glint
+    lda #$80
+    sta $4322,x
+    sta $4323,x
+    lda #$e0
+    sta $433d,x
+    sta $433e,x
++
+    rts
+glint: !byte 160
+glint_clock: !byte 0
+
+magnitude:
+    cmp #128
+    bcc +
+    eor #255
+    clc
+    adc #1
++
+    rts
+
+; Player color wins over dirty-cell publication while taking a hit.
+player_flash: !byte 0
+player_tint:
+    ldx player_flash
+    beq tint_done
+    dec player_flash
+    lda #1
+    cpx #6
+    bcc +
+    lda #2
++
+    pha
+    lda a_y
+    sec
+    sbc coarse_y
+    tax
+    lda screen_lo,x
+    sta dstptr
+    lda screen_hi,x
+    clc
+    adc #$94
+    sta dstptr+1
+    lda a_x
+    sec
+    sbc coarse_x
+    tay
+    dey
+    pla
+    sta (dstptr),y
+    iny
+    sta (dstptr),y
+    pha
+    tya
+    clc
+    adc #40
+    tay
+    pla
+    sta (dstptr),y
+    dey
+    sta (dstptr),y
+tint_done:
+    rts
+
+; The timer read must execute outside the bank it switches away.
+sample_budget:
+    inc $01
+    lda start_timer+1
+    sec
+    sbc $dd05
+    dec $01
+    rts

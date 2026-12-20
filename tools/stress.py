@@ -414,7 +414,8 @@ def run_model(args, model, out):
         # The monitor drives repeatable POT changes and PB4 clicks. Keep
         # the host pointer free throughout the automated run.
         command += ['-controlport1device', '3', '+mouse']
-        report.update(profile='walk-input', frames=None, scope='1351, casting, orbs and camera')
+        config.update(items=146, logical_projectiles=16)
+        report.update(profile='cavern-combat', frames=None, scope='1351, combat, pickups, maps, SID and camera')
     if args.visible:
         command += ['-windowxpos', '100', '-windowypos', '100']
     report['vice_command'] = command
@@ -454,11 +455,11 @@ def run_model(args, model, out):
             raise RuntimeError('VICE speed/initial-warp/autostart-warp settings are not stock')
         if args.check_play:
             from walk_reference import verify
-            result = verify(monitor, symbols, model, out)
+            result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance)
             report['scenarios'].append(result)
             report['frames'] = result['frames']
             report['pass'] = True
-            print(f"{model} walk-input: PASS | {result}", flush=True)
+            print(f"{model} cavern-combat: PASS | {result}", flush=True)
             return True
         monitor.checkpoint(symbols['scenario_checkpoint'])
         monitor.checkpoint(symbols['benchmark_done'])
@@ -707,7 +708,7 @@ def main():
     parser.add_argument('--scenario', type=int, choices=range(8), help='single-scenario diagnostic; not acceptance')
     parser.add_argument('--warmup', type=int)
     parser.add_argument('--visible', action='store_true')
-    parser.add_argument('--check-play', action='store_true', help='run automated 1351 and orb checks on the playable PRG')
+    parser.add_argument('--check-play', action='store_true', help='run automated combat, 1351, exploration and timing checks on the playable PRG')
     parser.add_argument('--play', action='store_true', help='interactive dungeon with WASD and 1-6, no timed finish')
     parser.add_argument('--overload', action='store_true', help='negative control: must return failure')
     parser.add_argument('--long-stall', action='store_true', help='negative control exceeding a 16-bit timer period')
@@ -824,7 +825,7 @@ def main():
                 subprocess.Popen([str(args.vice), '+saveres', '-model',
                                   'ntsc' if model == 'ntsc' else 'c64',
                                   '-speed', '100', '+warp', '-autostartprgmode', '1',
-                                  '-controlport1device', '3', '-mouse',
+                                  '-controlport1device', '3', '-mouse', '-sound',
                                   '-autostart', str(program)], cwd=args.vice.parent)
         else:
             success = run_model(args, model, out) and success
