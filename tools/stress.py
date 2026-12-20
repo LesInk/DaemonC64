@@ -457,7 +457,7 @@ def run_model(args, model, out):
             raise RuntimeError('Unexpected VICE speed/initial-warp/autostart-warp settings')
         if args.check_play:
             from walk_reference import verify
-            result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance, args.check_depths)
+            result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance, args.check_depths, args.check_gear)
             report['scenarios'].append(result)
             report['frames'] = result['frames']
             report['pass'] = True
@@ -710,6 +710,7 @@ def main():
     parser.add_argument('--scenario', type=int, choices=range(8), help='single-scenario diagnostic; not acceptance')
     parser.add_argument('--warmup', type=int)
     parser.add_argument('--visible', action='store_true')
+    parser.add_argument('--check-gear', action='store_true', help='exercise gear, drops and powers in accelerated VICE')
     parser.add_argument('--check-depths', action='store_true', help='tour all floors and test monster tactics in accelerated VICE')
     parser.add_argument('--check-play', action='store_true', help='run automated combat, 1351, exploration and timing checks on the playable PRG')
     parser.add_argument('--play', action='store_true', help='interactive dungeon with WASD and 1-6, no timed finish')
@@ -722,6 +723,11 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.check_gear:
+        if args.check_depths:
+            parser.error('Run --check-gear separately from --check-depths')
+        args.output = args.output or ROOT / 'build' / 'gear-check'
+        args.check_depths = True
     if args.check_depths:
         if args.check_play:
             parser.error('Run --check-play separately at stock speed')

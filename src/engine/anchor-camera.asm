@@ -103,6 +103,7 @@ a_vertical_pan: !byte 0
 }
 a_start_pan:
     sta a_target
+!if WALK { jsr cancel_tip : lda #0 : sta tip_rows : lda a_target }
     tax
     lda coarse_x
     cmp a_anchor_x,x

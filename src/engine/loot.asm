@@ -5,6 +5,7 @@ loot_dy: !byte 0,0,1,1,0,0,1,0,0
 loot_code: !byte 0,26,32,33,34,35,18,36,37,38,39
 loot_kind: !byte 2,3,4,5,7,8,9,10
 loot_check:
+    jsr plain
     cmp #28
     beq use_stair
     cmp #29
@@ -27,6 +28,7 @@ stair_pending:
     beq sword_last
     tax
     lda loot_kind-32,x
+    ora loot_rank
     jsr bag_add
     bcs loot_return
     lda #0
@@ -48,7 +50,11 @@ loot_large:
     bcc loot_offset
     ldx #1
 loot_offset:
-    stx loot_type
+    pha
+    txa
+    ora loot_rank
+    sta loot_type
+    pla
     tax
     lda collect_plane
     sec
@@ -110,6 +116,9 @@ loot_world:
     lda loot_pass
     bne loot_erase
     lda (dstptr),y
+    stx loot_index
+    jsr plain
+    ldx loot_index
     cmp #18
     bcc loot_exit
     cmp #22
@@ -156,6 +165,7 @@ stair_lock: !byte 0
 loot_pass: !byte 0
 loot_type: !byte 0
 loot_local: !byte 0
+loot_index: !byte 0
 
 ; Carry is set if all sixteen slots were occupied.
 bag_add:
@@ -184,6 +194,28 @@ place_item:
     sta dstptr+1
     lda placed_tile
     sta (dstptr),y
+    cmp #160
+    bcc place_normal
+    and #15
+    cmp #8
+    bcs place_done
+    lda placed_tile
+    clc
+    adc #1
+    iny
+    sta (dstptr),y
+    tya
+    ora #128
+    tay
+    lda placed_tile
+    clc
+    adc #3
+    sta (dstptr),y
+    dey
+    sbc #0
+    sta (dstptr),y
+    rts
+place_normal:
     cmp #18
     beq place_shield
     cmp #26

@@ -1,6 +1,9 @@
 ; Full restart keeps the user's sound/preferences and discards run data.
 new_adventure:
     lda #0
+    sta tip
+    sta tip_rows
+    sta recovery_phase
     sta ascending
     sta stair_cmd
     sta must_generate
@@ -61,7 +64,6 @@ new_adventure:
     sta potions
     sta potions+1
     jsr potion_digits
-    jsr recalc
     jsr game_select
     ldx #5
 -
@@ -149,27 +151,6 @@ enter_floor:
     lda #0
     jmp panel_open
 
-recalc:
-    lda #2
-    ldx pack
-    beq +
-    lda #4
-+
-    sta attack_rating
-    lda #0
-    ldx #10
--
-    ldy pack,x
-    beq +
-    clc
-    adc #1
-+
-    dex
-    cpx #4
-    bcs -
-    sta armor_rating
-    rts
-
 ; Held items stay in the source slot until a legal swap, sale or drop
 ; commits. Cancelling can never delete an item or create a duplicate.
 select_item:
@@ -179,6 +160,7 @@ select_item:
     beq select_return
     sta held
     stx origin
+    and #15
     asl
     asl
     asl
@@ -196,14 +178,15 @@ select_item:
     lda #$5c
     sta $43f8
     sta $47f8
-    ldx held
-    lda item_ink,x
+    lda held
+    jsr gear_color
     sta $d027
 select_return:
     rts
 swapping:
     cpx #11
     bcs +
+    and #15
     cmp slot_type,x
     bne reject_item
 +
@@ -212,16 +195,27 @@ swapping:
     beq +
     cpy #11
     bcs +
+    and #15
     cmp slot_type,y
     bne reject_item
+    lda pack,x
 +
     sta pack,y
     lda held
     sta pack,x
 commit_item:
     jsr release_item
-    jsr recalc
-    jmp redraw
+    lda #128
+    sta repaint
+    rts
 reject_item:
     jmp deny
+gear_color:
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+    lda rarity_ink,x
+    rts
 adventure_end:

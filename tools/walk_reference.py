@@ -2,7 +2,7 @@
 import struct
 
 
-def verify(monitor, symbols, model, out, period, allowance, depths=False):
+def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=False):
     half = 25 if model == 'pal' else 30
     stop = symbols['finish_work']
 
@@ -171,10 +171,10 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False):
                 start=(row+dy)*128+col
                 world[start:start+len(line)]=bytes(line)
         stamp(5,5,((2,3),(4,5)))
-        write(0x400,bytes(768))
+        write(0x400,bytes(0x250))
         write('enemy_hp',bytes([20])+bytes(255))
         write('enemy_phase',bytes(512))
-        write(0xf400,bytes(2304))
+        write(0xf400,bytes(4*256+5*32))
         write('a_x',5)
         write('a_y',5)
         if actor:
@@ -215,6 +215,12 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False):
                     budgeted_cycles=budget,reserve_percent=reserve,misses=0,late_splits=0,
                     peak_step=read('c_peak_step',2),passed=True)
 
+    if gear:
+        from gear_reference import check_items
+        descend(0x4213)
+        check_items(monitor, symbols, out, advance, read, write, expect, plane,
+                    click, point, button, sheet, arena, half)
+        return report('equipment')
     if depths:
         from depth_reference import tour
         counts = tour(monitor, symbols, out, frame_break, advance, read, write,
@@ -297,6 +303,8 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False):
     if plane('enemy_hp')[2] or not plane('enemy_flash')[2]:
         raise AssertionError('Lethal hit did not trigger a red flash')
     monitor.screenshot(out/'impact.png')
+    # Fix the new optional death roll to a single coin for this path.
+    write('seed',bytes((2,0)))
     advance(10)
     if plane('enemy_flash')[2] or plane('enemy_hp')[2]:
         raise AssertionError('Goblin still active after the lethal flash')
@@ -387,20 +395,20 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False):
     sheet(3)
     button(17,3)
     expect('held',1)
-    button(7,2)
+    button(1,2)
     expect('pack',1)
     expect('held',0)
     expect('attack_rating',4)
     button(21,3)
-    button(7,8)
+    button(9,5)
     expect('armor_rating',1)
     monitor.screenshot(out/'equipment.png')
     button(25,3)
-    button(7,2)  # Bow cannot replace the sword in the melee slot.
+    button(1,2)  # Bow cannot replace the sword in the melee slot.
     expect('held',2)
     click(right=True)
     expect('held',0)
-    button(7,2)
+    button(1,2)
     button(17,3)
     expect('bag',1)
     expect('attack_rating',2)
@@ -421,7 +429,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False):
         if any(monitor.memory(0x8000+128*y+7,2,1)):
             raise AssertionError('Sword quadrants survived pickup')
     sheet(1)
-    button(7,8)
+    button(9,5)
     button(17,8)
     expect('armor_rating',0)
     sheet(0)

@@ -296,19 +296,63 @@ pose_done:
 
 ; A short grace interval prevents overlapping hits in a single frame.
 ; Priority 3 preempts shooting or monster-hit sounds on the next SID tick.
-hurt_player:
-    ldy invincible
+hurt_fire:
+    ; Normal fire protection leaves at least one point. Frost can
+    ; absorb the remainder. Physical armor only applies to weapons.
+    sec
+    sbc fire_res
     beq +
+    bcs ++
++
+    lda #1
+++
+    ldy power+6
+    beq protect
+    sec
+    sbc #2
+    beq no_harm
+    bcs protect
+no_harm:
     rts
-+
-    sta g_tmp
-    lda armor_rating
+hurt_player:
+    ldy #PHYSICAL
+    sty incoming_type
+    ldy power+5
     beq +
-    lda g_tmp
-    cmp #2
-    bcc +
-    dec g_tmp
+    sec
+    sbc #1
+    beq no_harm
 +
+    sec
+    sbc armor_rating
+    beq +
+    bcs protect
++
+    lda #1
+protect:
+    ldy invincible
+    bne no_harm
+    sta g_tmp
+    lda ward
+    beq unprotected
+    sec
+    sbc g_tmp
+    bcc shatter
+    beq shatter
+    sta ward
+    rts
+shatter:
+    lda g_tmp
+    sec
+    sbc ward
+    sta g_tmp
+    lda #0
+    sta ward
+    tax
+    jsr paint_power
+    lda g_tmp
+    beq no_harm
+unprotected:
     lda health
     sec
     sbc g_tmp
@@ -317,7 +361,9 @@ hurt_player:
 +
     sta health
     lda #12
-    sta invincible
     sta player_flash
+    clc
+    adc power+8
+    sta invincible
     lda #3
     jmp request_sound

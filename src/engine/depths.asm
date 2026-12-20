@@ -268,5 +268,5 @@ stamp_depth:
     tya
     cmp #4
     bne -
-    rts
+    jmp floor_badge
 room_names: !scr "cave","keep","nest","mine","tomb","maze","hive","rift"

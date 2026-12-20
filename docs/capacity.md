@@ -15,22 +15,28 @@ at runtime even though much of each region is zero or repeated in the PRG.
 
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
-| adventure_end | $1f2f | $2000 | 209 |
-| loot_end | $4196 | $42f8 | 354 |
-| generator_end | $5c66 | $6000 | 922 |
-| panels_end | $6dc5 | $7000 | 571 |
-| depth_end | $cc84 | $cd00 | 124 |
+| adventure_end | $1f63 | $2000 | 157 |
+| loot_end | $41cf | $42f8 | 297 |
+| hover_end | $5f02 | $6000 | 254 |
+| panels_end | $6f17 | $7000 | 233 |
+| effects_end | $7350 | $7400 | 176 |
+| depth_end | $cc86 | $cd00 | 122 |
 | panel_data_end | $cff2 | $d000 | 14 |
-| trade_end | $e7aa | $e900 | 342 |
-| options_end | $f37b | $f400 | 133 |
-| **Total** | | | **2,669** |
+| trade_end | $e7cf | $e900 | 305 |
+| options_end | $f3ad | $f400 | 83 |
+| tips_end | $fc47 | $fd00 | 185 |
+| **Total** | | | **1,826** |
 
-Hardware scrolling increased this budget from 2,476 bytes at v0.01 to
-6,040 bytes. The 64-floor build spends 3,371 of those bytes. The eight
-bestiary pages occupy $c000 through $c7ff. The travel, tactic and room
-routines follow them. The regression guards the last 124 bytes below
-$cd00 against stray writes. PRG length stays the same because the file
-still spans the gaps between segments.
+Hardware scrolling raised the budget from 2,476 bytes at v0.01 to
+6,040 bytes. Adding the 64 floors left 2,669 bytes at v0.02. The current
+equipment build shares the header alphabet with the game font and
+uses the former header and unused benchmark space for stats and effects.
+The first four underlay planes still hold 256 entries each. The remaining
+five use 32 entries each because at most one 3x3 monster occurs per group
+of eight IDs. This releases 1,120 bytes for inspection routines.
+The game copies tints and power labels to $0300 and $0700 from the
+initial world area before generating the first floor. The regression
+guards the final 122 bytes below $cd00.
 
 The game removed a 2,048-byte half-step font and a 1,024-byte vertical
 pair table. The paused map now shares $6000 with the camera strip.
@@ -45,13 +51,16 @@ fit at $cf00 because the icons now live permanently in the game font.
 | 64-83 | Item icons and frames |
 | 84-96 | Available (13) |
 | 97-136 | World artwork, including separately colored item markers |
-| 137-239 | Available (103) |
+| 137-139 | Larger coin piles |
+| 140-193 | Colored swords, shields and satchels |
+| 194 | Dotted bag background |
+| 195 | Available (1) |
+| 196-235 | Ten 2x2 equipment icons |
+| 236-239 | Available (4) |
 | 240-255 | Attack poses |
 
-The 116 spare character codes provide 928 bytes for artwork inside the
-existing font. They are separate from the 2,669 bytes above. A new 3x3
-pose can use nine codes even if every neighbor differs. Adding a monster
-still requires a type ID, collision and combat rules, and timing checks.
+The 18 free character codes provide 144 bytes for artwork inside the
+existing font. They are separate from the 1,826 bytes above.
 
 ### Planning estimates
 
@@ -84,7 +93,7 @@ bytes** before a loader, file rounding or saves. One possible disk budget
 would reserve 10 KB for loading and tables, 60 KB for six themed packs of
 about 10 KB each, 15 KB for spell and enemy definitions, and the balance
 for saved changes. A complete snapshot needs at least the 16 KB world,
-roughly 4.5 KB of creature state and underlays, discovery and other state.
+roughly 3 KB of creature state and underlays, discovery and other state.
 A seed plus a log of collected items, slain enemies and changes is cheaper.
 
 The current PRG runs from RAM under BASIC, I/O and KERNAL ROM. A disk
@@ -100,5 +109,4 @@ the return cell and floor seed, animate one blue portal endpoint and reuse
 the shop suspension path. Consume the connection on returning to the
 dungeon. A walkable town would need a second small scene or a regenerated
 town map. Random item stats will also need instance records instead of
-only the current type IDs. Reserve the open character rows under attack
-and defense for page controls when there are more stats to show.
+the current packed type and rarity byte.

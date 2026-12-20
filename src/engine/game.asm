@@ -112,13 +112,14 @@ game_awake:
     bne +
     rts
 +
-    lda #20
+    lda max_hp
     sta health
     lda #90
     sta invincible
     lda #5
     sta player_flash
 game_live:
+    jsr powers_tick
     jsr audio_tick
     jsr orb_step
     lda invincible
@@ -127,10 +128,16 @@ game_live:
 +
     dec mana_clock
     bne +
-    lda #HALF_SECOND
+    lda regen_ticks
     sta mana_clock
     lda mana
-    cmp #100
+    cmp max_mp
+    bcs +
+    inc mana
+    lda power+4
+    beq +
+    lda mana
+    cmp max_mp
     bcs +
     inc mana
 +
@@ -140,16 +147,16 @@ game_live:
     lda potions
     beq bad_health
     lda health
-    cmp #20
+    cmp max_hp
     bcc use_health
 bad_health:
     jsr deny
     jmp +
 use_health:
-    adc #10
-    cmp #20
+    adc heal_size
+    cmp max_hp
     bcc game_heal
-    lda #20
+    lda max_hp
 game_heal:
     sta health
     dec potions
@@ -161,16 +168,16 @@ game_heal:
     lda potions+1
     beq bad_mana
     lda mana
-    cmp #100
+    cmp max_mp
     bcc use_mana
 bad_mana:
     jsr deny
     jmp +
 use_mana:
-    adc #50
-    cmp #100
+    adc mana_size
+    cmp max_mp
     bcc game_drink
-    lda #100
+    lda max_mp
 game_drink:
     sta mana
     dec potions+1
@@ -216,10 +223,13 @@ collect_items:
 collect_cell:
     lda (srcptr),y
     cmp #17
-    bne collect_bottle
-    jsr add_coin
-    lda #23
-    jsr hud_notice
+    beq +
+    cmp #41
+    bcc collect_bottle
+    cmp #44
+    bcs collect_bottle
++
+    jsr coin_count
     ; The message routine borrows srcptr. Keep the current plane instead.
     lda collect_plane
     sta srcptr+1
@@ -299,6 +309,8 @@ numbers:
 game_select:
     lda walk_power
     sta selected_skill
+    ldx tip
+    bne selected_icon
     asl
     asl
     asl
@@ -311,6 +323,7 @@ game_select:
     iny
     cpy #8
     bne -
+selected_icon:
     ldx walk_power
     jmp skill_draw
 

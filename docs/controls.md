@@ -10,7 +10,7 @@ releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 **Start in town** with 20 gold. Click a gear row to buy it for 5 gold,
 or click HP / MP to buy a potion for 2. Click a bag item, then **SELL
 HELD** for 3 gold. **DESCEND** enters floor 1. Allow about five seconds to
-build each floor. The header shows your floor and room style beside the power.
+build each floor. The header shows the floor and room style. **FL** beside the minimap keeps the two-digit floor visible while you inspect an item.
 
 Walk over dark-blue stairs to go down or light-blue stairs to go up.
 Floor 1 leads up to the shop. Returning from the shop resumes the same
@@ -23,9 +23,9 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.
 | **Left-click** a monster | Fire the selected power. Hold for repeated shots. If you lack the mana and the monster is adjacent, you swing for free. |
 | **Left-click** elsewhere in the playfield | Walk toward a cell when aim assistance finds no creature. The knight tries the other axis if blocked and stops if neither works. |
 | **Right-click** | Cancel walking or put a held item back. |
-| Move the mouse | Hover over a creature, item, stair, power or bulb for details. |
+| Move the mouse | Hover over a creature, item, stair, power icon or bulb for details. |
 | **1** through **6** or click a power | Select a power without casting, including during a cooldown. |
-| **Q** / **E** | Drink a health / mana potion. Each restores half of the maximum, capped at full. A descending tone signals an empty stack or a full bulb. |
+| **Q** / **E** | Drink a health / mana potion. Each normally restores half the maximum, capped at full. A descending tone signals an empty stack or a full bulb. |
 | **C** | Toggle the character sheet and equipment on the left. |
 | **I** | Toggle the 16-slot inventory and gold total on the right. |
 | **Esc** | Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Restart asks for confirmation. |
@@ -42,10 +42,11 @@ Open just one sheet to drop an item on the exposed half of the floor.
 A sword or shield needs a clear 2 by 2 patch. You can safely cancel a
 selection with right-click. Both sheets pause combat.
 
-Equipment slots are melee weapon, bow, two rings, amulet, armor, shield,
-helmet, leggings, belt and shoes. A sword raises the fallback strike from
-2 to 4 damage. Defense counts occupied armor slots, with a provisional
-one-point reduction on hits above one damage when any armor is worn.
+Empty silhouettes show the slot type on hover. Dotted spaces are free bag
+slots. The character sheet lists STR, INT, DEX and CON with derived stats
+and potion counts below the slots. Hover over loot to read its name, stats
+and any power. Hover above the skills to inspect active effects.
+See [equipment and treasure](equipment.md) for rarities, bonuses and drops.
 
 ### Powers
 
@@ -58,6 +59,9 @@ one-point reduction on hits above one damage when any armor is worn.
 | 5 | Diagonal | Four diagonals | 18 | 8 | 64 |
 | 6 | Nova | All eight directions | 24 | 10 | 128 |
 
+Damage in the table is before gear bonuses. Bolt and Twin are physical,
+Fan and Diagonal are fire, and Cross and Nova are arcane.
+
 If you point at open ground within one character of a monster, the
 label and aim move to that monster. Direct hits take priority. Ties go
 up, down, left, then right. Diagonals stay unassisted. The crosshair stays where you pointed.
@@ -68,7 +72,7 @@ Shots already in flight continue independently. A cast needs enough mana
 and room for the entire volley.
 
 Start with **20 health**, **100 mana** and **two potions of each kind**.
-Mana recovers one point every half second. Walk over gold or potions to
+Base mana recovery is one point every half second. Walk over gold or potions to
 collect them. Each belt stack holds four. Spare bottles stay on the floor.
 Gold briefly overrides the hover line. Walk over equipment to collect it. A full bag leaves the item on the ground.
 

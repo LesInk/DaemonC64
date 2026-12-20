@@ -24,6 +24,9 @@
     !source "src/engine/walk-hud.asm"
     !source "src/engine/options.asm"
     !if * > $f400 { !error "Walk HUD overlaps actor underlays" }
+    * = $f8a0
+    !source "src/engine/inspect.asm"
+    !if * > $fd00 { !error "Inspection overlaps aim" }
     * = $fd00
     !source "src/engine/walk-aim.asm"
     !source "src/engine/gold.asm"
@@ -71,6 +74,8 @@ a_turns_hi: !fill 101,0
 * = $5800
 !if WALK {
     !source "src/engine/generate.asm"
+    !source "src/engine/treasure.asm"
+    !source "src/engine/hover.asm"
     !if * > $6000 { !error "Generator overlaps camera/map scratch" }
     ; $6000..$67ff is scratch. Only the paused map and camera use it.
     * = $6800
@@ -93,7 +98,24 @@ a_palette: !binary "build/stress/assets/anchor-colors.bin"
 !binary "build/stress/assets/anchor-hud.bin"
 * = $8000
 !if WALK {
-    !fill 16384,1
+    ; Boot-only data is consumed before the generator fills this region.
+boot_inks: !binary "build/stress/assets/ground-inks.bin"
+    ; Copied to unused RAM below BASIC before the first floor is built.
+power_words = $0700
+boot_words:
+    !scr "ward 5s every 10s     "
+    !scr "leech +1 hp per swing "
+    !scr "pierce +3 bow damage  "
+    !scr "siphon +1 mp per hit  "
+    !scr "focus +1 mp per pulse "
+    !scr "stone -1 physical     "
+    !scr "frost -2 fire damage  "
+    !scr "haste 2x mana regen   "
+    !scr "grace +6 immune ticks "
+    !scr "brew full heal potion "
+    !scr "stride 2x walk speed  "
+    !if * != boot_words+242 { !error "Power label length" }
+    !fill $c000-*,1
 world_end:
     !if * != $c000 { !error "Unexpected world size" }
 } else {
@@ -109,6 +131,7 @@ world_end:
     * = $d000
     !source "src/engine/combat.asm"
     !source "src/engine/melee.asm"
+combat_end:
     !if * > $d800 { !error "Combat overlaps level plan" }
     * = $d800
     map_plan: !fill 2048,0

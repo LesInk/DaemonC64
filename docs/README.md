@@ -1,6 +1,7 @@
 # Project documentation
 
 - [Controls](controls.md) covers the game and VICE setup.
+- [Equipment and treasure](equipment.md) covers item names, powers, attributes and drop chances.
 - [Dungeon floors](depths.md) covers stair travel, room styles and monster tactics.
 - [Content budget](capacity.md) estimates RAM and D64 expansion options.
 - [Cavern combat](cavern-combat.md) explains the playable dungeon, combat rules, maps and timing tests.

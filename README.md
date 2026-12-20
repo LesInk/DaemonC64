@@ -6,6 +6,10 @@ The C64 generates 64 floors, one at a time, in about five seconds each.
 Each floor has a different combination of three enemy types. Find the
 dark-blue stairs to descend or the light-blue stairs to go back up.
 
+Collect [equipment and treasure](docs/equipment.md) in seven rarities.
+Hover to see bonuses and powers. Press **C** and **I** together to equip
+an item or compare your character's stats.
+
 ## Play in VICE
 
 The playable build uses Python 3, ACME 0.97 and GTK3 VICE 3.8.

@@ -54,10 +54,11 @@ get stuck at obstacles. Click-to-walk uses local steering too.
 
 The player has 12 ticks of protection after a hit. A monster flashes red
 for eight active ticks before resuming or dying. Death restores all covered
-ground. A coin goes on an empty square in the footprint, then on a free
-neighbor if necessary. If both are completely occupied the player gets
-the coin directly. Picking up gold shows `+1 GOLD` for 30 NTSC or 25 PAL
-ticks. A hover label otherwise persists until the target changes.
+ground before placing loot. The roll gives gold 50% of the time,
+equipment 27%, and a health potion up to 10%, depending on monster size
+and the player's belt. An occupied drop area can prevent placement.
+Gold shows a half-second notice with the actual amount. See
+[equipment and treasure](equipment.md) for damage types and item stats.
 
 ## Town, inventory and settings
 
@@ -65,8 +66,9 @@ The shop is a paused trading screen. Entering it leaves the live dungeon
 in RAM, including enemies, loot, discovery and missiles. It sells the ten
 equipment types and two potions. The two ring positions accept the same
 class of item. The 24-bit unsigned wallet saturates at 16,777,215 gold.
-Prices and combat bonuses are temporary balance choices. Individual item
-rolls, teleport scrolls, a walkable town and persistent floor state remain open.
+Prices and combat bonuses are temporary balance choices. Each type and
+tier has fixed stats. Independent stat rolls, teleport scrolls, a walkable
+town and persistent floor state remain open.
 
 See [content budget](capacity.md) for resident expansion and disk options.
 
@@ -86,7 +88,7 @@ to town. The next descent creates a fresh dungeon.
 ## Frame scheduling and memory
 
 - `anchors.asm` runs input, the HUD, movement, combat and a final dirty-cell
-  flush. The knight moves at most once per eight active frames. Pans freeze
+  flush. The knight can move every eight active frames, or four with Stride. Pans freeze
   combat and preserve shots. The tight copy loop samples the mouse and
   buffers Q/E. Hold movement or fire through the pan to resume.
   The keyboard scanner checks that the shared PB4 line is released
@@ -149,6 +151,12 @@ it. The seven projectile slots update during the blank header interval.
 Turning smooth scrolling off still publishes the aligned destination
 directly. The [memory budget](capacity.md) lists the free pages and glyphs.
 
+The header uses the same alphabet as the playfield. Inspection borrows
+the top one or two playfield rows. Dirty-cell updates skip covered rows.
+Leaving the item repaints them from the world or open sheet. Restart and
+equipment changes split stat calculation, liquid scales and panel repaint
+across paused frames.
+
 ## Reproduce the checks
 
 Run `python tools/stress.py --tier dungeon --check-play --model both`.
@@ -162,7 +170,7 @@ all six powers, cardinal aim assistance, overlapping shots, walls, trim,
 range, capacity, regeneration, attack poses, the complete music loop,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
 map discovery and restoration. A separate arrangement within the same
-run mixes all 41 world tile IDs. For 15 frames in each direction the test
+run mixes the original 41 world tile IDs. For 15 frames in each direction the test
 compares all 256 by 144 visible pixels with the unshifted artwork at the
 expected world offset. It checks the fixed bands during the pan and
 guards the remaining gap below enemy RAM throughout the test. The automated run mutes host audio.
@@ -171,7 +179,7 @@ Check sound balance and physical pointer feel in the interactive build.
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | NTSC | 10,175 | 13,939 | 15,219 | 10.97% | 0 | 0 |
-| PAL | 9,041 | 13,900 | 15,180 | 22.77% | 0 | 0 |
+| PAL | 9,041 | 13,906 | 15,186 | 22.74% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

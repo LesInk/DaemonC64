@@ -1,6 +1,10 @@
 ; The left and right sheets are independent bits. Options, confirmation
 ; and the town counter are modal. All these states freeze the simulation.
 panel_input:
+    lda repaint
+    bpl +
+    rts
++
     lda a_mode
     ora generating
     beq +
@@ -50,21 +54,90 @@ check_sheet:
     jmp panel_open
 ui_mouse:
     lda panel
-    beq ui_return
+    bne +
+    rts
++
     lda mouse_right
     beq +
     jmp release_item
 +
+    jsr ui_probe
     lda mouse_click
-    beq ui_return
+    bne ui_click
+    lda repaint
+    bne ui_return
+    cpx #255
+    beq no_hover
+    cpx #11
+    bcs inspect_slot
+    lda panel
+    cmp #6
+    bne inspect_slot
+    lda slot_type,x
+    bne show_hover
+inspect_slot:
+    lda pack,x
+    bne show_hover
+    cpx #11
+    bcs no_hover
+    txa
+    ora #128
+    bne show_hover
+no_hover:
+    lda panel
+    cmp #4
+    bcs no_icon
+    jsr badge_hint
+    jmp show_hover
+no_icon:
+    lda #0
+show_hover:
+    jmp inspect
+ui_click:
+    lda ui_y
+    bmi ui_return
+    lda panel
+    cmp #4
+    bcc select_slot
+    cmp #6
+    bcc ui_options
+    lda ui_x
+    cmp #16
+    bcs select_slot
+    jmp shop_click
+ui_options:
+    jmp menu_click
+select_slot:
+    cpx #255
+    beq check_drop
+    jmp select_item
+check_drop:
+    lda panel
+    cmp #3
+    bcs ui_return
+    lda ui_x
+    cmp #16
+    lda #1
+    adc #0
+    and panel
+    bne ui_return
+    jmp drop_held
+ui_return:
+    rts
+
+; Both halves share the same 4-column layout and mouse hit boxes.
+; The shop retains its 11 single-line purchase buttons.
+ui_probe:
+    ldx #255
+    stx ui_y
     lda mouse_x
     sec
     sbc #31
-    tax
+    tay
     lda mouse_x+1
     sbc #0
     bne ui_return
-    txa
+    tya
     lsr
     lsr
     lsr
@@ -80,53 +153,45 @@ ui_mouse:
     sta ui_y
     lda panel
     cmp #6
-    bcs ui_sheet
+    beq +
     cmp #4
-    bcc ui_sheet
-    jmp menu_click
-ui_return:
-    rts
-ui_sheet:
-    lda ui_x
-    cmp #16
-    bcs ui_right
-    lda panel
-    cmp #6
-    bne +
-    jmp shop_click
-+
-    and #1
-    beq ui_drop
-    lda ui_y
-    sec
-    sbc #2
-    cmp #11
     bcs ui_return
-    tax
-    jmp select_item
-ui_drop:
-    jmp drop_held
-ui_right:
-    lda panel
-    and #2
-    beq ui_drop
++
     lda ui_y
     sec
     sbc #2
     cmp #12
     bcs ui_return
-    ldx #11
--
-    cmp #3
-    bcc +
-    sbc #3
-    inx
-    inx
-    inx
-    inx
-    bne -
-+
-    stx g_tmp
+    tay
+    lda ui_x
+    cmp #16
+    bcs right_probe
+    lda panel
+    cmp #6
+    beq shop_probe
+    and #1
+    beq ui_return
+    lda #0
+    jsr grid_slot
+    cpx #11
+    bcc ui_return
+    ldx #255
+    rts
+shop_probe:
+    cpy #11
+    bcs ui_return
+    tya
+    tax
+    rts
+right_probe:
+    lda panel
+    and #2
+    beq ui_return
+    lda #11
+grid_slot:
+    clc
+    adc grid_offsets,y
+    sta g_tmp
     lda ui_x
     and #15
     lsr
@@ -134,7 +199,7 @@ ui_right:
     clc
     adc g_tmp
     tax
-    jmp select_item
+    rts
 
 panel_open:
     sta panel
@@ -158,6 +223,9 @@ panel_open:
 release_redraw:
     jsr release_item
 redraw:
+    jsr cancel_tip
+    lda #0
+    sta tip_rows
     lda #1
     sta repaint
     rts
@@ -175,9 +243,21 @@ release_item:
 panel_tick:
     lda repaint
     bpl normal_paint
-    lda #1
+    ; Spread a restart, a full stat pass, liquid scales and the two
+    ; overlay rows across separate frames. Ignore clicks between phases.
+    cmp #255
+    bne +
+    lda #128
     sta repaint
     rts
++
+    cmp #128
+    bne +
+    inc repaint
+    jmp recalc
++
+    jsr refresh_scales
+    jmp redraw
 normal_paint:
     cmp #0
     bne +
@@ -202,6 +282,20 @@ draw_rows:
 ui_row:
     ldx repaint
     dex
+    jsr paint_row
+    inc repaint
+    lda repaint
+    cmp #19
+    bcc +
+    lda panel
+    beq ui_finished
+    jmp panel_done
++
+    dec ui_batch
+    bne ui_row
+ui_finished:
+    rts
+paint_row:
     stx ui_line
     jsr a_restore_row
     lda panel
@@ -230,17 +324,6 @@ left_row:
     beq ui_next
     jsr inventory_row
 ui_next:
-    inc repaint
-    lda repaint
-    cmp #19
-    bcc +
-    lda panel
-    beq ui_finished
-    jmp panel_done
-+
-    dec ui_batch
-    bne ui_row
-ui_finished:
     rts
 ui_batch: !byte 0
 
@@ -297,8 +380,11 @@ equipment_row:
     lda #2
     bne ui_label
 +
+    lda panel
+    cmp #6
+    bne character_grid
     cpx #13
-    bcs equip_bottom
+    bcs shop_bottom
     dex
     dex
     stx ui_index
@@ -316,31 +402,9 @@ equipment_row:
     cpy #10
     bne -
     ldx ui_index
-    lda panel
-    cmp #6
-    bne equipped
     lda slot_type,x
-    jmp equip_icon
-equipped:
-    lda pack,x
-equip_icon:
+    ora #64
     ldy #12
-    jmp draw_icon
-equip_bottom:
-    lda panel
-    cmp #6
-    beq shop_bottom
-    cpx #14
-    bne equip_blank
-    lda #3
-    jsr ui_label
-    lda attack_rating
-    ora #48
-    ldy #6
-    sta (dstptr),y
-    lda armor_rating
-    ora #48
-    ldy #13
     sta (dstptr),y
 equip_blank:
     rts
@@ -349,18 +413,10 @@ shop_bottom:
     jmp ui_label
 shop_labels: !byte 7,8,5,6,10
 ui_index: !byte 0
-draw_icon:
-    tax
-    beq empty_icon
-    ora #64
-    sta (dstptr),y
-    lda item_ink,x
-    sta (map_a),y
-    rts
-empty_icon:
-    lda #83
-    sta (dstptr),y
-    rts
+character_grid:
+    cpx #11
+    bcc grid_cells
+    jmp character_stats
 
 inventory_row:
     ldy #16
@@ -373,7 +429,7 @@ inventory_row:
     jmp ui_label
 +
     cpx #14
-    bcc inv_cells
+    bcc grid_cells
     cpx #15
     beq inv_money
     cpx #17
@@ -389,42 +445,142 @@ inv_money:
     jmp print_gold
 inv_done:
     rts
-inv_cells:
+grid_cells:
     dex
     dex
-    lda grid_offsets,x
-    sta ui_index
     lda grid_parts,x
+    bmi inv_done
     sta ui_part
-    ldy #16
-inv_repeat:
-    ldx ui_part
-    lda grid_chars,x
-    sta (dstptr),y
-    iny
-    lda grid_chars+1,x
-    sta (dstptr),y
-    cpx #3
-    bne +
-    ldx ui_index
-    lda bag,x
-    jsr draw_icon
+    lda grid_offsets,x
+    ldy ui_side
+    beq +
+    clc
+    adc #11
 +
-    inc ui_index
-    ldx ui_part
+    sta ui_index
     iny
-    lda grid_chars+2,x
+inv_repeat:
+    ldx ui_index
+    cpy #16
+    bcs bag_icon
+    cpx #11
+    bcs inv_done
+bag_icon:
+    lda pack,x
+    beq slot_empty
+    jsr gear_color
+    sta ui_ink
+    ldx ui_index
+    lda pack,x
+    and #15
+    bne large_icon
+slot_empty:
+    lda #11
+    sta ui_ink
+    cpy #16
+    bcc silhouette
+    lda #194
     sta (dstptr),y
     iny
+    sta (dstptr),y
+    jmp next_icon
+silhouette:
+    lda slot_type,x
+large_icon:
+    asl
+    asl
+    clc
+    adc #192
+    adc ui_part
+    sta (dstptr),y
+    tax
+    lda ui_ink
+    sta (map_a),y
     iny
-    cpy #32
-    bcc inv_repeat
+    sta (map_a),y
+    inx
+    txa
+    sta (dstptr),y
+next_icon:
+    inc ui_index
+    iny
+    iny
+    iny
+    tya
+    and #15
+    cmp #1
+    bne inv_repeat
     rts
-grid_chars: !byte 75,76,77,78,32,79,80,81,82
 grid_offsets: !byte 0,0,0,4,4,4,8,8,8,12,12,12
-grid_parts: !byte 0,3,6,0,3,6,0,3,6,0,3,6
+grid_parts: !byte 0,2,255,0,2,255,0,2,255,0,2,255
 ui_part: !byte 0
+ui_ink: !byte 0
 
+; Leave two rows above the slots for inspection, and show derived
+; ratings and both potion counts below the equipment silhouettes.
+character_stats:
+    cpx #16
+    bcc +
+    beq paint_potions
+    rts
+paint_potions:
+    ldy #2
+    lda #118
+    sta (dstptr),y
+    lda #2
+    sta (map_a),y
+    ldy #9
+    lda #123
+    sta (dstptr),y
+    lda #14
+    sta (map_a),y
+    lda potions
+    ora #48
+    ldy #4
+    sta (dstptr),y
+    lda potions+1
+    ora #48
+    ldy #11
+    sta (dstptr),y
+    rts
++
+    lda char_lines-11,x
+    tax
+    ldy #1
+-
+    lda stat_text,x
+    sta (dstptr),y
+    inx
+    iny
+    cpy #15
+    bcc -
+    ldx ui_line
+    lda stat_l-11,x
+    tax
+    lda strength,x
+    jsr two_digits
+    ldy #6
+    sta (dstptr),y
+    dey
+    txa
+    sta (dstptr),y
+    ldx ui_line
+    lda stat_r-11,x
+    tax
+    lda strength,x
+    jsr two_digits
+    ldy #14
+    sta (dstptr),y
+    dey
+    txa
+    sta (dstptr),y
+    rts
+char_lines: !byte 0,14,28,42,56
+stat_l: !byte 0,2,5,6,4
+stat_r: !byte 1,3,7,spell_bonus-strength,hp_recovery-strength
+stat_text:
+    !scr "str 00  int 00","dex 00  con 00","mel 00  def 00"
+    !scr "bow 00  spl 00","fir 00  reg 00"
 options_row:
     ldy #0
     jsr clear_half

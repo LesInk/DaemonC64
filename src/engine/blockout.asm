@@ -44,7 +44,10 @@ engine_init:
 copy_font:
 !for page,0,7 {
 !if COMPOSITE {
-!if page < 2 { lda $d000+page*256,x : sta $7000+page*256,x }
+!if page < 2 {
+    lda $d000+page*256,x
+    !if WALK { sta $4800+page*256,x } else { sta $7000+page*256,x }
+}
 } else {
 !if (SIZED = 0) | (page < 4) {
     lda $d000+page*256,x
@@ -58,15 +61,7 @@ copy_font:
     lda #$35
     sta $01
 !if WALK {
-    ; Install the panel alphabet once. Glyph zero stays empty floor.
-    ldx #0
--
-    lda $7000,x
-    sta $4800,x
-    lda $7100,x
-    sta $4900,x
-    inx
-    bne -
+    ; Header and playfield share the same alphabet.
     ldx #7
     lda #0
     sta $7fff             ; VIC idle fetch during the header gap
@@ -952,7 +947,7 @@ irq_top:
     sta $d011
     lda #8
     sta $d016
-!if COMPOSITE { lda #$1c } else { lda #$12 }
+!if COMPOSITE & (WALK = 0) { lda #$1c } else { lda #$12 }
     sta $d018
 !if SIZED { lda #2 : sta $dd00 }
 !if COMPOSITE {

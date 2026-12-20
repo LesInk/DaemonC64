@@ -337,12 +337,15 @@ def generate(out, playable=False):
     if not playable: table('a_count',list(map(len,GROUPS)))
     if playable:
         single,tints=attack_tables(single,TINT[:27]+[14,14,6,11,12])
-        palette=bytearray(max(single[:41])+1)
-        for code,color in zip(single[:41],tints[:41]):
-            palette[code]=color
+        palette=bytearray(255)
+        for t in (*range(44),*range(160,256)):
+            palette[single[t]]=tints[t]
+        (out/'ground-inks.bin').write_bytes(bytes(tints))
+        assert all(i%8==1 for i,n in enumerate(SIZES) if n==3)
         (out/'cavern-colors.bin').write_bytes(palette)
     table('a_single',single)
-    table('a_tint',tints if playable else TINT)
+    if playable: lines.append('a_tint = $0300')
+    else: table('a_tint',TINT)
     table('a_art',[v for shape in shapes[:4] for v in shape+[0]*(9-len(shape))])
     table('a_anchor_x',[x-16 for x,y in CENTERS])
     table('a_anchor_y',[y-9 for x,y in CENTERS])

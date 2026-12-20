@@ -21,7 +21,7 @@ FAMILIES = (
 # One byte per row, leftmost pixel in bit 7.
 SMALL = (
     '810024ff7e5a8100', '81245a3c7edb7e81', '18997e3c7e189924',
-    '00183c7eff7e3c18', '00003c7efbb60c72', '99423cff3c5a1800',
+    '00183c7eff7e3c18', '00003c7efbb60c72', '663c80f75edc3000',
     '0c1e333c786cf800',
 )
 # Helmets, eyes, hoods and shoulders in the upper half of a humanoid.
@@ -88,6 +88,9 @@ def art_page(n):
             attacks[5+side]=tiles[1+side][:6]+bytes((0xff,0x7e))
         attacks[9]=tiles[4][:5]+bytes((0xff,0x81,0xff))
         attacks[12]=tiles[4][:5]+bytes((0x18,0x3c,0x7e))
+    if n==6:
+        # Side-on wings, striped abdomen and a trailing stinger.
+        attacks[0]=bytes.fromhex('c3663cff5edc3000')
     names=b''.join(bytes(ord(c)-96 if c!=' ' else 32 for c in name.ljust(8))
                    for name,_,_ in FAMILIES[n])
     data=(b''.join(tiles+attacks)+names+ROCK[n]+bytes(f[1] for f in FAMILIES[n])

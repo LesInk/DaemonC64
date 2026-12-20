@@ -93,17 +93,19 @@ Far enemies wander on alternate passes. The AI does local steering and can
 get stuck at obstacles. Click-to-walk uses local steering too.</p>
 <p>The player has 12 ticks of protection after a hit. A monster flashes red
 for eight active ticks before resuming or dying. Death restores all covered
-ground. A coin goes on an empty square in the footprint, then on a free
-neighbor if necessary. If both are completely occupied the player gets
-the coin directly. Picking up gold shows <code>+1 GOLD</code> for 30 NTSC or 25 PAL
-ticks. A hover label otherwise persists until the target changes.</p>
+ground before placing loot. The roll gives gold 50% of the time,
+equipment 27%, and a health potion up to 10%, depending on monster size
+and the player's belt. An occupied drop area can prevent placement.
+Gold shows a half-second notice with the actual amount. See
+<a href="equipment.html">equipment and treasure</a> for damage types and item stats.</p>
 <h2 id="town-inventory-and-settings">Town, inventory and settings</h2>
 <p>The shop is a paused trading screen. Entering it leaves the live dungeon
 in RAM, including enemies, loot, discovery and missiles. It sells the ten
 equipment types and two potions. The two ring positions accept the same
 class of item. The 24-bit unsigned wallet saturates at 16,777,215 gold.
-Prices and combat bonuses are temporary balance choices. Individual item
-rolls, teleport scrolls, a walkable town and persistent floor state remain open.</p>
+Prices and combat bonuses are temporary balance choices. Each type and
+tier has fixed stats. Independent stat rolls, teleport scrolls, a walkable
+town and persistent floor state remain open.</p>
 <p>See <a href="capacity.html">content budget</a> for resident expansion and disk options.</p>
 <p>The game keeps the selected item in its original slot until both ends of
 a trade or swap are valid. Drops test the whole footprint. A large item
@@ -119,7 +121,7 @@ to town. The next descent creates a fresh dungeon.</p>
 <h2 id="frame-scheduling-and-memory">Frame scheduling and memory</h2>
 <ul>
 <li><code>anchors.asm</code> runs input, the HUD, movement, combat and a final dirty-cell
-flush. The knight moves at most once per eight active frames. Pans freeze
+flush. The knight can move every eight active frames, or four with Stride. Pans freeze
 combat and preserve shots. The tight copy loop samples the mouse and
 buffers Q/E. Hold movement or fire through the pan to resume.
 The keyboard scanner checks that the shared PB4 line is released
@@ -178,6 +180,11 @@ the code waits for the current bottom row to be fetched before reusing
 it. The seven projectile slots update during the blank header interval.
 Turning smooth scrolling off still publishes the aligned destination
 directly. The <a href="capacity.html">memory budget</a> lists the free pages and glyphs.</p>
+<p>The header uses the same alphabet as the playfield. Inspection borrows
+the top one or two playfield rows. Dirty-cell updates skip covered rows.
+Leaving the item repaints them from the world or open sheet. Restart and
+equipment changes split stat calculation, liquid scales and panel repaint
+across paused frames.</p>
 <h2 id="reproduce-the-checks">Reproduce the checks</h2>
 <p>Run <code>python tools/stress.py --tier dungeon --check-play --model both</code>.
 The runner builds the same PRGs as <code>--play</code>, drives a private VICE binary
@@ -190,7 +197,7 @@ all six powers, cardinal aim assistance, overlapping shots, walls, trim,
 range, capacity, regeneration, attack poses, the complete music loop,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
 map discovery and restoration. A separate arrangement within the same
-run mixes all 41 world tile IDs. For 15 frames in each direction the test
+run mixes the original 41 world tile IDs. For 15 frames in each direction the test
 compares all 256 by 144 visible pixels with the unshifted artwork at the
 expected world offset. It checks the fixed bands during the pan and
 guards the remaining gap below enemy RAM throughout the test. The automated run mutes host audio.
@@ -220,9 +227,9 @@ Check sound balance and physical pointer feel in the interactive build.</p>
 <tr>
 <td>PAL</td>
 <td style="text-align:right">9,041</td>
-<td style="text-align:right">13,900</td>
-<td style="text-align:right">15,180</td>
-<td style="text-align:right">22.77%</td>
+<td style="text-align:right">13,906</td>
+<td style="text-align:right">15,186</td>
+<td style="text-align:right">22.74%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

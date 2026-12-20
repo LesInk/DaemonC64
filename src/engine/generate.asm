@@ -108,7 +108,11 @@ gen_clear:
     sta actor_next,x
     sta enemy_phase,x
     sta enemy_flash,x
-!for page,0,8 { sta A_SAVED+page*256,x }
+!for page,0,3 { sta A_SAVED+page*256,x }
+    cpx #160
+    bcs +
+    sta $f800,x
++
     inx
     dey
     bne -
@@ -465,7 +469,7 @@ pop_loot:
     jsr random
     and #7
     tax
-    lda loot_cycle,x
+    jsr floor_loot
     jsr place_item
 pop_next:
     jsr next_center

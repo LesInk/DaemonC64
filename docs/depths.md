@@ -78,8 +78,8 @@ results go to `build/depth-check/<model>/`.
 
 | VICE 3.8 tour | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 22,153 | 13,699 | 14,979 | 12.38% | 0 | 0 |
-| PAL | 22,153 | 13,740 | 15,020 | 23.59% | 0 | 0 |
+| NTSC | 22,153 | 13,221 | 14,501 | 15.17% | 0 | 0 |
+| PAL | 22,153 | 13,187 | 14,467 | 26.40% | 0 | 0 |
 
 The second command runs the [normal gameplay checks](cavern-combat.md)
 at 100% speed. Both check emulated cycles. Different seeds and encounters

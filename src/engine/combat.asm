@@ -177,13 +177,17 @@ advance_bolt:
     jmp bolt_show
 +
     cmp #1
-    beq bolt_stop
+    beq hit_rock
     cmp #31
-    beq bolt_stop
+    bne +
+hit_rock:
+    jmp bolt_stop
++
     cmp #25
     beq bolt_actor
     cmp #17
-    bcs bolt_show
+    bcc bolt_actor
+    jmp bolt_show
 bolt_actor:
     ; Knight and skeleton share two glyphs. Test coordinates to determine
     ; which side owns a cell. Friendly projectiles pass through allies.
@@ -200,6 +204,13 @@ bolt_actor:
     ldy shot_type,x
     cpy #6
     bcc bolt_show
+    lda damage_school,y
+    sta incoming_type
+    beq physical_bolt
+    lda spell_harm-6,y
+    jsr hurt_fire
+    jmp bolt_stop
+physical_bolt:
     lda spell_harm-6,y
     jsr hurt_player
     jmp bolt_stop
@@ -318,6 +329,14 @@ bolt_show:
     rts
 bolt_colors: !byte 3,14,5,7,10,1,15,7,8
 spell_harm: !byte 2,4,3
+; Physical weapons, fire magic and arcane magic. Classify each
+; projectile at impact so arrows still use DEX after a skill switch.
+PHYSICAL = 0
+FIRE = 1
+ARCANE = 2
+damage_school: !byte PHYSICAL,PHYSICAL,FIRE,ARCANE,FIRE,ARCANE,PHYSICAL,FIRE,FIRE
+incoming_type: !byte 0
+outgoing_type: !byte 0
 shown: !byte 0
 bolts_left: !byte 0
 bolt_index: !byte 0
@@ -398,8 +417,25 @@ impact:
     ldy bolt_index
     lda shot_type,y
     tay
+    lda damage_school,y
+    sta outgoing_type
+    bne spell_attack
     lda skill_damage,y
+    clc
+    adc shot_bonus
+    jmp hit_value
+spell_attack:
+    lda skill_damage,y
+    clc
+    adc spell_bonus
+hit_value:
     sta damage
+    lda power+3
+    beq take_hit
+    lda mana
+    cmp max_mp
+    bcs take_hit
+    inc mana
 take_hit:
     lda enemy_hp,x
     beq impact_done
@@ -427,7 +463,7 @@ impact_done:
 impact_x: !byte 0
 
 ; A lethal hit still gets eight visible ticks of red. Hold that monster
-; still until the flash ends, then restore its ground and leave a coin.
+; still until the flash ends, then restore the ground and roll for loot.
 expire_flash:
     lda a_play
     and #7
@@ -475,20 +511,12 @@ actor_rect:
 ; Prefer a free cell in the dead monster's underlay. If the footprint
 ; is completely covered by treasure or stairs, use a nearby bare cell.
 drop_coin:
-    ldy a_size,x
-    lda plane_end-1,y
-    sta srcptr+1
-    lda #0
-    sta srcptr
-    txa
-    tay
--
-    lda (srcptr),y
+    jsr roll_loot
+    beq coin_none
+    sta drop_tile
+    ldy a_actor
+    lda A_SAVED,y
     beq coin_here
-    dec srcptr+1
-    lda srcptr+1
-    cmp #>A_SAVED
-    bcs -
     ldx #7
 -
     ldy a_actor
@@ -510,24 +538,22 @@ drop_coin:
     beq nearby_coin
     dex
     bpl -
-    ; A surrounded goblin standing on treasure has no free square.
-    ; Credit the coin directly rather than erasing a protected drop.
-    jsr add_coin
-    lda #23
-    jmp hud_notice
+    ; No space. Never overwrite stairs, trim or another item.
+coin_none:
+    rts
 nearby_coin:
     sty a_left
-    lda #17
+    lda drop_tile
     sta (srcptr),y
     lda #1
     sta a_width
     sta a_height
     jmp a_dirty
 coin_here:
-    lda #17
-    sta (srcptr),y
+    lda drop_tile
+    sta A_SAVED,y
     rts
-plane_end: !byte $f4,$f7,$fc
+drop_tile: !byte 0
 around_x: !byte -1,0,1,-1,1,-1,0,1
 around_y: !byte -1,-1,-1,0,0,1,1,1
 !source "src/engine/enemies.asm"

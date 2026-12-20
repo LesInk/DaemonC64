@@ -90,7 +90,13 @@ a_init_fx:
     tax
 -
 !if DUNGEON {
-!for page,0,8 { sta A_SAVED+256*page,x }
+!if WALK {
+!for page,0,3 { sta A_SAVED+256*page,x }
+    cpx #160
+    bcs +
+    sta $f800,x
++
+} else { !for page,0,8 { sta A_SAVED+256*page,x } }
 } else {
 !for page,0,3 { sta A_SAVED+256*page,x }
 }
@@ -99,10 +105,20 @@ a_init_fx:
 !if WALK {
     ; No reserved cells under the knight, including at the initial spawn.
     sta grid_fx_enable
+-
+    lda boot_inks,x
+    sta a_tint,x
+    lda boot_words,x
+    sta power_words,x
+    inx
+    bne -
     jsr mouse_init
     jsr game_init
     jsr init_hud
-    jmp new_adventure
+    jsr new_adventure
+    jsr recalc
+    jsr refresh_scales
+    jmp orb_init
 } else {
     lda #27
 !for plane,0,3 { sta A_SAVED+plane*(CREATURE_COUNT+1) }

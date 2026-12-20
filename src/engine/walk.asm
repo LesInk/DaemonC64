@@ -172,6 +172,10 @@ walk_retry: !byte 0
 
 walk_step:
     lda a_tick
+    ldx power+10
+    beq +
+    and #3
++
     and #7
     bne walk_done
     ldx walk_tap
