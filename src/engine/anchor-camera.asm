@@ -1,0 +1,221 @@
+; Four directed edges. The trigger is reached by a successful player step.
+; Each pan reads the frozen world, including creatures that moved off screen.
+; Local strip coordinates let the second pair of anchors have a different
+; distance and vertical direction without changing the screen kernel.
+a_min_x: !byte 0
+a_min_y: !byte 0
+a_len: !byte 0
+a_progress: !byte 0
+a_strip_x: !byte 0
+a_strip_y: !byte 0
+a_prep_row: !byte 0
+a_first = $36
+a_second = $38
+a_pair = $3a
+a_strip = $3c
+a_group_hi: !for i,0,27 { !byte $cc+(i >> 3) }
+a_group_lo: !for i,0,27 { !byte (i & 7)*32 }
+
+; The input script supplies a direction only. Test the resulting world
+; position against exits for this anchor, never a frame number or path index.
+a_check_doors:
+    ldx #A_DOORS-1
+a_check_door:
+    lda a_anchor
+    cmp a_door_from,x
+    bne a_next_door
+    lda a_x
+    cmp a_door_x,x
+    bne a_next_door
+    lda a_y
+    cmp a_door_y,x
+    bne a_next_door
+    lda a_dir
+    cmp a_door_dir,x
+    bne a_next_door
+    lda a_door_to,x
+    jmp a_start_pan
+a_next_door:
+    dex
+    bpl a_check_door
+    rts
+
+a_start_pan:
+    sta a_target
+    tax
+    lda coarse_x
+    cmp a_anchor_x,x
+    bcc +
+    lda a_anchor_x,x
++
+    sta a_min_x
+    lda coarse_y
+    cmp a_anchor_y,x
+    bcc +
+    lda a_anchor_y,x
++
+    sta a_min_y
+    lda coarse_x
+    sec
+    sbc a_anchor_x,x
+    bcs +
+    eor #255
+    clc
+    adc #1
++
+    asl
+    sta a_len
+    lda #0
+    sta a_progress
+    sta a_prep_row
+    sta grid_fx_enable
+    lda #1
+    sta a_mode
+    rts
+
+a_camera_step:
+    lda a_mode
+    cmp #1
+    bne a_scroll
+    ; Compile two rows per frozen frame. 53 by 28 includes the extra
+    ; horizontal cell and the longest diagonal's complete swept rectangle.
+    jsr a_pack_row
+    jsr a_pack_row
+    lda a_prep_row
+    cmp #28
+    bne +
+    inc a_mode
++
+    rts
+
+a_scroll:
+    inc a_progress
+    ldx a_target
+    lda a_progress
+    ldy coarse_x
+    cpy a_min_x
+    beq +
+    lda a_len
+    sec
+    sbc a_progress
++
+    lsr
+    sta a_strip_x
+    lda #7
+    bcc +
+    lda #3
++
+    sta fine_back
+    lda a_progress
+    ldy coarse_y
+    cpy a_min_y
+    beq +
+    lda a_len
+    sec
+    sbc a_progress
++
+    pha
+    and #3
+    sta s_phase_back
+    pla
+    lsr
+    lsr
+    sta a_strip_y
+    ; Empty upper halves borrow the incoming glyph color only while
+    ; scrolling. Restore gray when exactly aligned, including on arrival.
+    lda s_phase_back
+    beq a_aligned
+!for i,4,19 {
+    lda a_fringe+i-4
+    sta a_palette+i
+}
+    jmp a_paint
+a_aligned:
+    lda #12
+!for i,4,19 { sta a_palette+i }
+a_paint:
+    jsr a_draw_strip
+    lda a_progress
+    cmp a_len
+    beq a_arrive
+    cmp #5
+    bcs a_pan_done
+    inc a_probe
+    rts
+a_arrive:
+    inc a_probe
+    ldx a_target
+    stx a_anchor
+    lda a_anchor_x,x
+    sta coarse_x
+    lda a_anchor_y,x
+    sta coarse_y
+    lda #0
+    sta a_mode
+    inc a_transitions
+    bne a_pan_done
+    inc a_transitions+1
+a_pan_done:
+    rts
+
+a_pack_row:
+    lda a_prep_row
+    clc
+    adc a_min_y
+    tax
+    lda cache_lo,x
+    clc
+    adc a_min_x
+    sta a_first
+    lda cache_hi,x
+    sta a_first+1
+    lda cache_lo+1,x
+    clc
+    adc a_min_x
+    sta a_second
+    lda cache_hi+1,x
+    sta a_second+1
+    ldx a_prep_row
+    lda a_strip_lo,x
+    sta a_strip
+    lda a_strip_hi,x
+    sta a_strip+1
+    ldy #52
+a_pack_cell:
+    lda (a_first),y
+    tax
+    lda a_group_lo,x
+    sta a_pair
+    lda a_group_hi,x
+    sta a_pair+1
+    lda (a_second),y
+    tax
+    sty g_tmp
+    txa
+    tay
+    lda (a_pair),y
+    ldy g_tmp
+    sta (a_strip),y
+    cmp #255
+    bne +
+    inc a_fault
++
+    dey
+    bpl a_pack_cell
+    inc a_prep_row
+    rts
+
+a_fringe: !binary "build/stress/assets/anchor-colors.bin",16,4
+a_strip_lo: !for i,0,31 { !byte <($c000+64*i) }
+a_strip_hi: !for i,0,31 { !byte >($c000+64*i) }
+a_draw_strip:
+    ; No indexed page crossings: the maximum offset is 20+32 in a
+    ; 64-byte aligned row. Only the camera uses these zero-page pointers.
+    ldx a_strip_y
+!for i,0,17 {
+    lda a_strip_lo+i,x
+    sta $02+i*2
+    lda a_strip_hi+i,x
+    sta $03+i*2
+}
+    jmp a_copy_strip

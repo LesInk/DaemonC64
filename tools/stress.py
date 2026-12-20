@@ -239,6 +239,7 @@ def labels(path):
 
 def verify_split_pixels(monitor, symbols):
     width, height, xo, yo, pixels = monitor.last_display
+    anchors='a_play' in symbols
     composite='c_bank_front' in symbols
     font_a = monitor.memory(0x7000 if composite else 0x4800, 2048)
     header = monitor.memory(0x4400, 32)
@@ -274,15 +275,19 @@ def verify_split_pixels(monitor, symbols):
     if composite:
         phase=monitor.memory(symbols['s_phase_front'],1)[0]//2
         fontbase=(0x4800,0x5000,0xd000,0xd800,0xe000,0xe800,0xf000,0xf800)[phase]
+        if anchors:
+            fontbase=(0x4800,0x5800,0x6000,0x6800)[monitor.memory(symbols['s_phase_front'],1)[0]]
         base=0x4000 if monitor.memory(symbols['c_bank_front'],1)[0]==2 else 0xc000
-        screen=monitor.memory(base+front*1024+80,720)
+        screen=monitor.memory(0x4450 if anchors else base+front*1024+80,720)
         font=monitor.memory(fontbase,2048,bank=1)
         attrs=monitor.memory(0xd850,720)
     else:
         attrs=None
         font = monitor.memory(0xc000+monitor.memory(symbols['s_phase_front'],1)[0]*1024 if sized else (0x5800 if front else 0x4800), 2048, bank=1 if sized else 0)
     rows=144 if sized else 8
-    if sized:
+    if anchors:
+        boxes=monitor.anchor_boxes
+    elif sized:
         if not composite:
             screen=monitor.memory(0xc050+front*2048,720)
         # Sprites are viewport effects, written from the previous completed
@@ -309,6 +314,9 @@ def verify_split_pixels(monitor, symbols):
 
 def build(args, model, out):
     generate(ROOT / 'build' / 'stress' / 'assets')
+    if args.tier == "anchors":
+        from anchor_level import generate as generate_anchors
+        generate_anchors(ROOT / "build/stress/assets")
     if args.composite_art:
         from composite_art import color_templates
         color_templates(ROOT / 'build' / 'stress' / 'assets',args.creatures,args.items)
@@ -319,7 +327,7 @@ def build(args, model, out):
                f'-DFORCE_OVERLOAD={2 if args.long_stall else int(args.overload)}', f'-DPAL={int(model == "pal")}',
                f'-DFORCE_SEAM={int(args.scroll_seam)}',
                f'-DREPEAT_COMPOSITE={int(args.repeat_composite)}', f'-DWRONG_COMPOSITE_COLOR={int(args.wrong_composite_color)}',
-               f'-DCOMPOSITE={int(args.composite_art)}', f'-DSIZED={int(args.tier == "sized")}', f'-DGRID={int(args.tier != "base")}', f'-DGRID_CAMERA={int(args.camera == "grid")}',
+               f'-DCOMPOSITE={int(args.composite_art or args.tier == "anchors")}', f'-DSIZED={int(args.tier in ("sized","anchors"))}', f'-DGRID={int(args.tier != "base")}', f'-DGRID_CAMERA={int(args.camera == "grid")}',
                f'-DCREATURE_COUNT={args.creatures}', f'-DEFFECT_COUNT={args.effects}',
                f'-DITEM_COUNT={args.items}', f'-DSTEP_PERIOD={args.step_period}',
                f'-DERASE_LOOT={int(args.erase_loot)}', f'-DSTARVE_FX={int(args.starve_effects)}',
@@ -327,6 +335,8 @@ def build(args, model, out):
                f'-DPOINT_COLLISION={int(args.point_collision)}', f'-DFREEZE_SCROLL={int(args.freeze_scroll)}',
                '-l', str(out / 'stress.labels'), '-r', str(out / 'stress.report'),
                '-o', str(out / 'stress.prg'), 'src/stress.asm']
+    if args.tier == "anchors":
+        command.insert(1,"-DANCHORS=1")
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     (out / 'build.log').write_text(result.stdout + result.stderr)
     if result.returncode:
@@ -340,6 +350,9 @@ def run_model(args, model, out):
     symbols = build(args, model, out)
     profile = 'full' if (args.frames, args.warmup) == (18000, 300) else 'quick' if (args.frames, args.warmup) == (600, 120) else 'custom'
     names = GRID_SCENARIOS if args.tier != 'base' else SCENARIOS
+    if args.tier == 'anchors':
+        names=('anchor-tour',)
+        profile={(1000,32):'quick',(18000,32):'full'}.get((args.frames,args.warmup),'custom')
     if args.tier == 'sized':
         names=GRID_SCENARIOS[:6]+('horizontal-scroll','diagonal-scroll')
     if args.tier != 'base' and args.camera == 'fixed':
@@ -367,6 +380,8 @@ def run_model(args, model, out):
         report['scope'] = 'character-grid actors, persistent ground items, frame-cycled sprite effects; prototype movement and pickup rules'
     if args.tier == 'sized':
         report['scope'] = 'mixed character footprints, 2x2 player, persistent 1x1/2x2 treasure, per-pixel X/Y camera, frame-cycled effects; scripted block-out'
+    if args.tier == 'anchors':
+        report['scope']='100 persistent monsters, overlapping camera anchors, frozen diagonal pans, frame-cycled projectiles'
     report['commit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     report['dirty'] = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT))
     report['acme'] = subprocess.check_output([str(args.acme), '--version'], text=True).strip()
@@ -417,7 +432,11 @@ def run_model(args, model, out):
             raise RuntimeError('VICE speed/initial-warp/autostart-warp settings are not stock')
         monitor.checkpoint(symbols['scenario_checkpoint'])
         monitor.checkpoint(symbols['benchmark_done'])
-        if config:
+        if args.tier == 'anchors':
+            from anchor_reference import Tour
+            tour=Tour(args.effects)
+            monitor.checkpoint(symbols['a_checkpoint'])
+        elif config:
             monitor.checkpoint(symbols['grid_loot_probe_checkpoint'])
         if args.composite_art:
             monitor.checkpoint(symbols['c_bank_probe_checkpoint'])
@@ -445,7 +464,11 @@ def run_model(args, model, out):
                     report['composite_bank_probes'].append(verify_publication(monitor,symbols,config))
                     monitor.command(0xaa)
                     continue
-                if config and pc == symbols['grid_loot_probe_checkpoint']:
+                if args.tier == 'anchors' and pc==symbols['a_checkpoint']:
+                    tour.probe(monitor,symbols)
+                    monitor.command(0xaa)
+                    continue
+                if args.tier != 'anchors' and config and pc == symbols['grid_loot_probe_checkpoint']:
                     turn=int.from_bytes(monitor.memory(symbols['g_front_turn'],2),'little')
                     kind=monitor.memory(symbols['g_item_kind'],1)[0]
                     quantity=monitor.memory(symbols['g_item_qty'],1)[0]
@@ -501,6 +524,20 @@ def run_model(args, model, out):
                 errors.append(f'{late_publications} late color/matrix publications')
             if budget > PERIOD[model] * .9:
                 errors.append('less than 10% frame reserve')
+            if args.tier=='anchors':
+                info=tour.finish(monitor,symbols,args.frames+args.warmup,out,verify_split_pixels)
+                item=dict(name=name,frames=measured,elapsed_frames=elapsed,completed_frames=completed,
+                          missed_frames=misses,late_splits=late,worst_work_cycles=worst,
+                          budgeted_cycles=budget,reserve_percent=round(100*(1-budget/PERIOD[model]),2),
+                          video_frame_interval_cycles=[min_interval,max_interval],errors=errors,**info)
+                item['pass']=not errors
+                report['scenarios'].append(item)
+                status='PASS' if not errors else 'FAIL'
+                print(f"{model} {name}: {status} | {info['monsters_moved']} monsters moved | "
+                      f"{info['transitions']} pans | {worst} cycles | {item['reserve_percent']}% reserve | "
+                      f"misses {misses}, late splits {late}",flush=True)
+                monitor.command(0xaa)
+                continue
             if (raw[15], raw[16], checksum) != (expected_x, expected_y, expected_sum):
                 errors.append('scripted movement/checksum mismatch')
             expected_hud = step if index >= 6 else max(0, step - 7)
@@ -617,7 +654,7 @@ def main():
     parser.add_argument('--acme', type=Path, default=Path(shutil.which('acme') or 'G:/Apps/acme0.97win/acme/acme.exe'))
     parser.add_argument('--vice', type=Path, default=Path('G:/Apps/GTK3VICE-3.8-win64/bin/x64sc.exe'))
     parser.add_argument('--model', choices=('ntsc', 'pal', 'both'), default='ntsc')
-    parser.add_argument('--tier', choices=('base','characters','sized'), default='base')
+    parser.add_argument('--tier', choices=('base','characters','sized','anchors'), default='base')
     parser.add_argument('--composite-art', action='store_true')
     parser.add_argument('--repeat-composite', action='store_true', help='negative control: repeat one tile across an object')
     parser.add_argument('--wrong-composite-color', action='store_true', help='negative control: paint all objects white')
@@ -645,6 +682,24 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.tier == 'anchors':
+        if (args.creatures not in (None,100) or args.items not in (None,12)
+                or args.scenario is not None or args.camera is not None or args.step_period not in (8,32)
+                or args.profile_stages or args.erase_loot):
+            parser.error('Anchors uses a single scripted route, 100 monsters, 12 drops and a 32-tick schedule')
+        if args.effects is not None and not 8 <= args.effects <= 32:
+            parser.error('Anchor workload supports 8..32 projectiles')
+        if args.frames is None and not args.full:
+            args.frames=1000
+        if args.warmup is None:
+            args.warmup=32
+        args.camera='anchors'
+        if args.effects is None:
+            args.effects=32
+        args.creatures=100
+        args.items=12
+        args.scenario=0
+        args.step_period=32
     args.creatures=args.creatures if args.creatures is not None else (3 if args.composite_art else 8)
     args.effects=args.effects if args.effects is not None else (8 if args.composite_art else 16)
     args.items=args.items if args.items is not None else (4 if args.composite_art else 16)
@@ -669,7 +724,7 @@ def main():
             parser.error('Sized tier currently supports at most 8 creatures')
         if args.camera != 'scroll':
             parser.error('Sized tier currently uses the smooth scroll camera')
-    if not (1 <= args.creatures <= 31 and 1 <= args.effects <= 32 and 4 <= args.items <= 32):
+    if not ((1 <= args.creatures <= 31 or args.tier == "anchors") and 1 <= args.effects <= 32 and 4 <= args.items <= 32):
         parser.error('Supported limits: 1..31 creatures, 1..32 effects, 4..32 item entries')
     if args.composite_art and args.effects > 24:
         parser.error('Composite effect state currently supports at most 24 effects')

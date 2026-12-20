@@ -3,7 +3,7 @@ grid_effects:
     ; Advance every particle each video frame, even when it is not one of
     ; the <=8 hardware sprites selected for display on this frame.
 !if SIZED {
-    lda step_count
+!if ANCHORS { lda a_play } else { lda step_count }
     and #31
     sta g_phase
 }

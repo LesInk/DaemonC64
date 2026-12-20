@@ -1,0 +1,242 @@
+; Single-scenario anchor stress target. Shared benchmark owns the raster,
+; CIA timing, screen guards, effects scheduler and HUD. Unlike the continuous
+; renderer, this target keeps one physical matrix and one physical VIC bank.
+s_vic_back: !byte $12
+c_bank_back: !byte 2
+c_bank_front: !byte 2
+c_front_back: !byte 0
+c_hold_display: !byte 0
+c_need_color: !byte 0
+c_color_seq: !byte 0
+c_start_seq: !byte 0
+c_end_seq: !byte 0
+c_extra_color: !byte 0
+c_display_seq: !byte 0
+c_capture_seq: !byte 0
+c_late_publications: !word 0
+c_peak_step: !word 0
+c_map_static: !byte 0
+COMPOSITE_COLOR_CYCLES = 0
+c_ptr_bank1: !byte 64,65,66,67,68,69,70,71
+a_fonts: !byte $12,$16,$18,$1a
+grid_init:
+c_restore_compressed_hud:
+c_apply_colors:
+    rts
+grid_publication:
+    lda a_probe
+    beq +
+    lda #0
+    sta a_probe
+a_checkpoint:
+    rts
++
+    rts
+c_apply_live_patch:
+    lda #0
+    rts
+
+; A pan advances only the camera clock. Each gameplay tick advances all
+; projectiles, one scheduled group of monsters, and occasionally the player.
+a_play: !word 0
+a_frozen: !word 0
+a_transitions: !word 0
+a_anchor: !byte 0
+a_target: !byte 0
+a_mode: !byte 0
+a_path: !byte 0
+a_fault: !byte 0
+a_cursor: !byte 1
+a_next: !byte 0
+a_queue: !byte 0
+a_probe: !byte 0
+a_tick: !byte 0
+grid_reset:
+    lda #7
+    sta fine_back
+    sta fine_front
+    lda a_anchor_x
+    sta coarse_x
+    lda a_anchor_y
+    sta coarse_y
+    ldx #EFFECT_COUNT-1
+a_init_fx:
+    lda g_fx_start_x,x
+    sta g_fx_x,x
+    lda g_fx_start_y,x
+    sta g_fx_y,x
+    txa
+    and #7
+    sta g_fx_dir,x
+    dex
+    bpl a_init_fx
+    ; Every spawn was checked to be on bare floor (reserved lane for hero).
+    lda #0
+    tax
+-
+!for page,0,3 { sta $c800+256*page,x }
+    inx
+    bne -
+    lda #27
+    sta $c800
+    sta $c800+101
+    sta $c800+202
+    sta $c800+303
+    ; Boot-time full redraw. Subsequent stationary updates patch dirty cells.
+    ldx #0
+a_initial_row:
+    stx row_index
+    txa
+    clc
+    adc coarse_y
+    tax
+    lda cache_lo,x
+    clc
+    adc coarse_x
+    sta srcptr
+    lda cache_hi,x
+    sta srcptr+1
+    ldx row_index
+    lda screen_lo,x
+    sec
+    sbc #1
+    sta dstptr
+    sta map_a
+    lda screen_hi,x
+    sbc #0
+    sta dstptr+1
+    clc
+    adc #$94
+    sta map_a+1
+    ldy #32
+-
+    lda (srcptr),y
+    tax
+    lda a_single,x
+    sta (dstptr),y
+    lda a_tint,x
+    sta (map_a),y
+    dey
+    bpl -
+    ldx row_index
+    inx
+    cpx #18
+    bne a_initial_row
+    rts
+
+a_step:
+    inc step_count
+    bne +
+    inc step_count+1
++
+    inc render_count
+    bne +
+    inc render_count+1
++
+    lda a_mode
+    beq a_gameplay
+    inc a_frozen
+    bne +
+    inc a_frozen+1
++
+    jmp a_camera_step
+a_gameplay:
+    lda #255
+    sta grid_fx_enable
+    lda a_play
+    and #31
+    sta a_tick
+    inc a_play
+    bne +
+    inc a_play+1
++
+    jsr grid_effects
+    lda #0
+    sta a_queue
+    ldx a_tick
+    lda a_count,x
+    clc
+    adc a_cursor
+    sta a_next
+a_group:
+    ldx a_cursor
+    jsr a_move
+    inc a_cursor
+    lda a_cursor
+    cmp a_next
+    bne a_group
+    cmp #101
+    bne +
+    lda #1
+    sta a_cursor
++
+    lda a_tick
+    and #7
+    bne a_no_hero
+    ldx a_path
+    lda a_walk_dir,x
+    sta a_dir
+    ldx #0
+    jsr a_move
+    jsr a_check_doors
+    inc a_path
+    lda a_path
+    cmp #A_PATH_LEN
+    bne a_publish
+    lda #0
+    sta a_path
+    beq a_publish
+a_no_hero:
+    cmp #2
+    bne a_publish
+    jsr hud_step
+    jsr skill_step
+    jsr top_step
+a_publish:
+    ; Wait until the last playfield fetch. Both colors and glyphs commit
+    ; in the lower border, with the wait inside the measured frame budget.
+    lda a_queue
+    beq a_play_done
+-
+    lda $d011
+    bmi +
+    lda $d012
+    cmp #212
+    bcc -
++
+    jsr a_flush
+a_play_done:
+    ; Initial loot coverage and uncovering, then each departure.
+    lda a_play+1
+    bne +
+    lda a_play
+    cmp #1
+    beq a_probe_now
+    cmp #33
+    beq a_probe_now
++
+    lda a_mode
+    beq +
+a_probe_now:
+    inc a_probe
++
+    rts
+
+!if * > $2000 { !error "Anchor front overlaps copy kernel" }
+* = $2000
+; One 6510 LAX loads the pair code into A for the matrix and X for color.
+; Each row starts with its own zero-page pointer into a frozen 64-wide strip.
+; Work follows the raster from top to bottom after the VIC latched each row.
+a_copy_strip:
+!for r,0,17 {
+    ldy a_strip_x
+!for col,0,32 {
+    lax ($02+2*r),y
+    sta $4400+(r+2)*40+3+col
+    lda a_palette,x
+    sta $d800+(r+2)*40+3+col
+!if col < 32 { iny }
+}
+}
+    rts
+!if * > $3c00 { !error "Anchor copy kernel overlaps ABI" }

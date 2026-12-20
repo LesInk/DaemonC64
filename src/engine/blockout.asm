@@ -1,3 +1,4 @@
+!ifndef ANCHORS { ANCHORS = 0 }
 ; Shared block-out engine. BENCHMARK controls scripted inputs/diagnostic code.
 ; VIC bank $4000: HUD matrix $4000, screen A $4400, font A $4800,
 ; sprites $5000, screen B $5400, font B $5800, bitmap $6000.
@@ -246,6 +247,7 @@ reset_actors:
 engine_script:
 !if GRID {
 !if SIZED {
+!if ANCHORS { rts }
     lda scenario
     cmp #6
     bcc sized_camera_done
@@ -393,6 +395,9 @@ script_up:
 }
 
 engine_step:
+!if ANCHORS {
+    jmp a_step
+} else {
     inc step_count
     bne +
     inc step_count+1
@@ -489,6 +494,7 @@ engine_step:
 }
     rts
 
+}
 !if COMPOSITE = 0 {
 render_view:
     lda #0
@@ -847,6 +853,7 @@ top_step:
 !if BENCHMARK {
     lda scenario
     clc
+!if ANCHORS { lda a_anchor }
 !if SIZED & (COMPOSITE = 0) { adc #212 } else { adc #48 }
     sta $4431
 !if SIZED = 0 { sta $5431 }
@@ -953,6 +960,11 @@ no_swap:
     lda c_bank_back
     sta c_bank_front
 c_keep_display_phase:
+!if ANCHORS {
+    ; All four scroll fonts and both fixed bands share VIC bank 1.
+    ldx s_phase_front
+    lda a_fonts,x
+} else {
     lda s_phase_front
     cmp #4
     bcs +
@@ -966,6 +978,7 @@ c_keep_display_phase:
     asl
     asl
     ora c_page
+}
 } else {
     lda front
     asl
@@ -1049,9 +1062,11 @@ write_sprites:
     lda c_ptr_bank1,y
     sta $43f8,x
     sta $47f8,x
+!if ANCHORS = 0 {
     lda c_ptr_bank3,y
     sta $c3f8,x
     sta $c7f8,x
+}
 } else {
     lda s_sprite_ptrs,y
     sta $c3f8,x
@@ -1350,8 +1365,13 @@ fill_masks: !byte 0,128,192,224,240,248,252,255
 terrain_patterns: !byte 0,0,16,0,0,0,0,0,255,129,129,129,255,24,24,24
 hex_digits:
 !if SIZED & (COMPOSITE = 0) { !binary "build/stress/assets/header-hex.bin" } else { !scr "0123456789abcdef" }
+!if ANCHORS {
+title: !scr "anchor test    100 monsters   tick      "
+subtitle: !scr "camera   0    64x64 dungeon             "
+} else {
 title: !scr "diablo64 block out   64x64 tiles      00  "
 subtitle: !scr "scenario 0    frame-sync test            "
+}
 cache_lo: !for row,0,127 { !byte (row & 1)*128 }
 cache_hi: !for row,0,127 { !byte $80+(row >> 1) }
 tile_lo: !for row,0,63 { !byte <($c000+row*64) }

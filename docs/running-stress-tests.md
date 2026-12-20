@@ -8,6 +8,8 @@ For mixed footprints and per-pixel camera movement, use `--tier sized`; see [siz
 
 For actual multi-tile silhouettes and per-instance colors, add `--composite-art` to the sized tier: `python tools/stress.py --tier sized --composite-art --model both --visible`. Its smaller initial population and slower decorative UI service are documented in [composite artwork](composite-art.md).
 
+For the [camera-anchor tour](camera-anchors.md), use `python tools/stress.py --tier anchors --model both`. This separate profile runs one 1,000-frame tour after 32 warmup frames. It checks 100 persistent monsters, 32 logical projectiles and four paused diagonal transitions. Use `--effects 16` for a shorter sprite rotation. The general eight-scenario timing below applies to the earlier tiers.
+
 ## Requirements and commands
 
 Use Python 3 (standard library only), ACME 0.97, and GTK3 VICE 3.8 C64SC. The runner has defaults for this workstation's installed assembler/emulator; pass `--acme PATH --vice PATH` elsewhere. Run from the project root. VICE needs a desktop-capable process outside the restricted sandbox on this workstation.

@@ -339,20 +339,30 @@ c_color_already_timed:
     rts
 elapsed_high: !byte 0
 
+!if ANCHORS {
+    !source "src/engine/anchors.asm"
+} else {
 !if SIZED {
 !if COMPOSITE { * = $1600 } else { * = $2000 }
     !source "src/engine/sized.asm"
     !if * > $3800 { !error "Sized engine overlaps state" }
 }
 
+}
 ; Machine-readable ABI v1: 32-byte header, eight 32-byte records.
 !if * > $3c00 { !error "Code overlaps benchmark ABI" }
 !if GRID {
+!if ANCHORS {
+    * = $7200
+    !source "src/engine/grid-data.asm"
+    !if * > $7700 { !error "Anchor state overlaps palette" }
+} else {
     !if * > $3800 { !error "Code overlaps character-tier state" }
     !if COMPOSITE { * = $3780 } else { * = $3800 }
     !source "src/engine/grid-data.asm"
     !if COMPOSITE { !if * > $3a00 { !error "Composite state overlaps fourth color program" } }
     !if * > $3c00 { !error "Character state overlaps benchmark ABI" }
+}
 }
 * = $3c00
 stats:
@@ -366,4 +376,8 @@ scenario: !byte 0
 results:
 !fill 8*32,0
 
-!source "src/engine/assets.asm"
+!if ANCHORS {
+    !source "src/engine/anchor-assets.asm"
+} else {
+    !source "src/engine/assets.asm"
+}
