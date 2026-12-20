@@ -221,8 +221,6 @@ open_map:
     lda #3
 change_map:
     sta map_mode
-    lda #64
-    sta c_ptr_bank1
     lda #0
     sta grid_fx_msb
     sta hud_time

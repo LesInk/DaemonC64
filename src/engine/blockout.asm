@@ -4,6 +4,11 @@
 ; VIC bank $4000: HUD matrix $4000, screen A $4400, font A $4800,
 ; sprites $5000, screen B $5400, font B $5800, bitmap $6000.
 ; World: 64x64 16px tiles at $c000, expanded char-pair cache $8000-$bfff.
+; WALK leaves a blank raster gap below the status line. It consumes
+; no matrix row, leaving room for the incoming bottom half-cell.
+FIELD_ROW = 2-WALK
+HUD_SCREEN = $4000+(FIELD_ROW+18)*40
+HUD_BITMAP = $6000+(FIELD_ROW+18)*320
 srcptr = $f7
 dstptr = $f9
 map_a = $fb
@@ -52,6 +57,24 @@ copy_font:
     bne copy_font
     lda #$35
     sta $01
+!if WALK {
+    ; Install the panel alphabet once. Glyph zero stays empty floor.
+    ldx #0
+-
+    lda $7000,x
+    sta $4800,x
+    lda $7100,x
+    sta $4900,x
+    inx
+    bne -
+    ldx #7
+    lda #0
+    sta $7fff             ; VIC idle fetch during the header gap
+-
+    sta $4800,x
+    dex
+    bpl -
+}
     lda $dd02
     ora #3
     sta $dd02
@@ -112,7 +135,7 @@ hud_colors:
     bcc +
     lda #$50
 +
-!for row,20,24 { sta $4000+row*40,x }
+!for row,0,4 { sta HUD_SCREEN+row*40,x }
     dex
     bpl hud_colors
     ldx #7
@@ -131,8 +154,10 @@ top_labels:
     lda title,x
     sta $4400,x
 !if SIZED = 0 { sta $5400,x }
+!if WALK = 0 {
     lda subtitle,x
     sta $4428,x
+}
 !if SIZED = 0 { sta $5428,x }
     dex
     bpl top_labels
@@ -193,10 +218,10 @@ restore_hud:
     ldx #24
 reset_skill_colors:
     lda #$b0
-    sta $4348,x
-    sta $4370,x
-    sta $4398,x
-    sta $43c0,x
+    sta HUD_SCREEN+1*40,x
+    sta HUD_SCREEN+2*40,x
+    sta HUD_SCREEN+3*40,x
+    sta HUD_SCREEN+4*40,x
     dex
     cpx #6
     bne reset_skill_colors
@@ -775,10 +800,10 @@ skill_color:
     ldy #2
 skill_cell:
     lda paint_color
-    sta $4348,x
-    sta $4370,x
-    sta $4398,x
-    sta $43c0,x
+    sta HUD_SCREEN+1*40,x
+    sta HUD_SCREEN+2*40,x
+    sta HUD_SCREEN+3*40,x
+    sta HUD_SCREEN+4*40,x
     inx
     dey
     bpl skill_cell
@@ -947,9 +972,62 @@ c_color_irq_done:
 }
     lda #1
     sta split_stage
-!if COMPOSITE { lda #60 } else { lda #64 }
+!if WALK {
+    lda #57
+} else {
+    !if COMPOSITE { lda #60 } else { lda #64 }
+}
     jmp irq_schedule
 irq_middle:
+!if WALK {
+    ; Status text fetched at 51 ends on 58. Skip badline 59.
+    ; At 63 a half-step fetches row 1 early. Hide its first four
+    ; scanlines using invalid bitmap mode, keeping sprite zero live.
+    lda #$1f
+    sta $d011
+    lda #60
+-
+    cmp $d012
+    bne -
+    ldx s_phase_back
+    lda walk_blank,x
+    sta $d011
+    stx s_phase_front
+    lda a_fonts,x
+    sta $d018
+    lda fine_back
+    sta fine_front
+    ora #8
+    sta $d016
+    ; Use the blank interval for all seven projectile slots. Their
+    ; graphics finish above the bitmap split. Sprite zero is the mouse.
+!for i,1,7 {
+    lda shot_color+i
+    sta $d027+i
+    lda actor_x+i
+    sta $d000+2*i
+    lda actor_y+i
+    sta $d001+2*i
+    lda grid_fx_pointer+i
+    sta $47f8+i
+}
+    lda grid_fx_enable
+    ora #1
+    sta $d015
+    lda grid_fx_msb
+    and #$fe
+    ora mouse_msb
+    sta $d010
+    ; Leave blanking after the last header fetch on line 66 and
+    ; before the aligned badline at 67. X still holds the Y mode.
+    lda #66
+wait_playfield:
+    cmp $d012
+    bne wait_playfield
+!for delay,0,21 { nop }
+    lda walk_y,x
+    sta $d011
+} else {
 !if COMPOSITE { lda #0 : sta c_hold_display }
     lda ready
     beq no_swap
@@ -1075,18 +1153,18 @@ wait_playfield:
     ora #8
     sta $d016
 }
+}
 !if BENCHMARK { jsr tick_clock }
 !if GRID { jsr grid_publication }
+!if WALK = 0 {
 !if GRID {
     lda grid_fx_enable
-!if WALK { ora #1 }
 } else {
     lda #$ff
 }
     sta $d015
 !if GRID {
     lda grid_fx_msb
-!if WALK { and #$fe : ora mouse_msb }
     sta $d010
 }
     ldx #7
@@ -1094,10 +1172,6 @@ write_sprites:
     txa
     asl
     tay
-!if WALK {
-    lda shot_color,x
-    sta $d027,x
-}
     lda actor_x,x
     sta $d000,y
     lda actor_y,x
@@ -1128,9 +1202,6 @@ write_sprites:
 }
 }
     dex
-!if WALK {
-    bne write_sprites
-} else {
     bpl write_sprites
 }
     lda running
@@ -1452,13 +1523,13 @@ cache_hi: !for row,0,127 { !byte $80+(row >> 1) }
 tile_lo: !for row,0,63 { !byte <($c000+row*64) }
 tile_hi: !for row,0,63 { !byte >($c000+row*64) }
 }
-screen_lo: !for row,2,19 { !byte <($4400+row*40+4) }
-screen_hi: !for row,2,19 { !byte >($4400+row*40+4) }
+screen_lo: !for row,0,17 { !byte <($4400+(row+FIELD_ROW)*40+4) }
+screen_hi: !for row,0,17 { !byte >($4400+(row+FIELD_ROW)*40+4) }
 hud_lo: !byte <$7cd8,<$7db0,<$7e38,<$7e50,<$7e68,<$7e80,<$7e98,<$7eb0
 hud_hi: !byte >$7cd8,>$7db0,>$7e38,>$7e50,>$7e68,>$7e80,>$7e98,>$7eb0
 pixel_bits: !byte 128,64,32,16,8,4,2,1
-bitmap_row_lo: !for row,0,39 { !byte <($7900+(row >> 3)*320+(row & 7)) }
-bitmap_row_hi: !for row,0,39 { !byte >($7900+(row >> 3)*320+(row & 7)) }
+bitmap_row_lo: !for row,0,39 { !byte <(HUD_BITMAP+(row >> 3)*320+(row & 7)) }
+bitmap_row_hi: !for row,0,39 { !byte >(HUD_BITMAP+(row >> 3)*320+(row & 7)) }
 ; COMPOSITE selects resident pair fonts; it never calls render_glyphs.
 ; Keep the legacy renderer/table byte-identical in the older benchmarks.
 !if COMPOSITE = 0 {

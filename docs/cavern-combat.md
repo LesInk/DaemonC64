@@ -110,14 +110,39 @@ to town. The next descent creates a fresh dungeon.
   seconds before repeating. Effects temporarily restore
   the shared SID master volume. The score runs through camera preparation
   and scrolling. Opening the paused map silences all three voices.
-- `explore.asm` keeps 32 by 32 terrain and discovery masks at $7800 and
-  $7880. A map sample covers four by four cells. The generator also packs
-  a one-bit-per-cell level plan into RAM under I/O at $d800. While paused,
-  the map borrows the $6000 scrolling font and saves it in the camera's
-  $c000 strip buffer. It restores the font on close. Each transition takes
-  18 frames. The full level fits the 128 by 128 pixel view without scrolling.
+- `explore.asm` keeps 32 by 32 terrain and discovery masks at $7e00 and
+  $7e80. A map sample covers four by four cells. The generator packs
+  a one-bit-per-cell level plan into RAM under I/O at $d800. Opening
+  the map replaces the inactive camera strip at $6000 with the masked
+  map font. Closing restores the playfield rows. Both operations take
+  18 frames. The next pan rebuilds its strip from the live world.
 - Code under I/O at $d000 runs with RAM selected. The IRQ restores hardware
   access temporarily. The timer sampler lives outside the bank it switches.
+
+## Hardware scrolling
+
+The camera still travels four pixels per frame. The VIC-II moves the
+playfield using $d016 horizontally and the three low bits of $d011
+vertically. Every packed cell uses the same character as a stationary
+redraw. A goblin below a wall and a goblin below a dragon both use the
+same goblin drawing. Each keeps its own color.
+
+The top status line occupies raster lines 51 through 58. Lines 59 through
+66 are a blank gap. The generation progress bar shares the status line.
+The first playfield characters now occupy matrix row 1. In
+aligned frames the VIC-II fetches this row at line 67. For a half-step
+it fetches at 63 and the raster handler blanks the first four lines.
+This exposes the lower four pixels of the outgoing row at the top and
+the upper four pixels of row 19 at the bottom. The bitmap HUD always
+starts on line 211, fetching from its own matrix at $42f8 and bitmap
+at $77c0. The playfield remains 32 by 18 visible cells.
+
+During a vertical pan, every second frame needs a full 18-row copy. On the other
+frames the camera can prepare the extra bottom row. When moving up,
+the code waits for the current bottom row to be fetched before reusing
+it. The seven projectile slots update during the blank header interval.
+Turning smooth scrolling off still publishes the aligned destination
+directly. The [memory budget](capacity.md) lists the free pages and glyphs.
 
 ## Reproduce the checks
 
@@ -131,13 +156,17 @@ then stages small encounters in RAM to isolate behavior. It drives the
 all six powers, cardinal aim assistance, overlapping shots, walls, trim,
 range, capacity, regeneration, attack poses, the complete music loop,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
-map discovery and restoration. The automated run mutes host audio.
+map discovery and restoration. A separate arrangement within the same
+run mixes all 41 world tile IDs. For 15 frames in each direction the test
+compares all 256 by 144 visible pixels with the unshifted artwork at the
+expected world offset. It checks the fixed bands during the pan and
+guards the freed pages throughout the test. The automated run mutes host audio.
 Check sound balance and physical pointer feel in the interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 10,103 | 14,026 | 15,306 | 10.47% | 0 | 0 |
-| PAL | 8,969 | 14,013 | 15,293 | 22.20% | 0 | 0 |
+| NTSC | 10,175 | 13,939 | 15,219 | 10.97% | 0 | 0 |
+| PAL | 9,041 | 13,965 | 15,245 | 22.44% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

@@ -36,7 +36,7 @@ init_hud:
     ldx #17
     lda #$30
 -
-    sta $4327,x
+    sta HUD_SCREEN+7,x
     dex
     bpl -
     ; The paused map assigns pixels to all 256 characters, including
@@ -44,7 +44,7 @@ init_hud:
     ldx #3
     lda #0
 -
-!for row,2,19 {
+!for row,1,19 {
     sta $d800+40*row,x
     sta $d800+40*row+36,x
 }
@@ -270,7 +270,7 @@ potion_digits:
     ldy #0
 -
     lda numbers,x
-    sta $7bb0+2,y
+    sta HUD_BITMAP+688+2,y
     inx
     iny
     cpy #5
@@ -281,14 +281,14 @@ potion_digits:
     ldy #0
 -
     lda numbers,x
-    sta $7c88+2,y
+    sta HUD_BITMAP+904+2,y
     inx
     iny
     cpy #5
     bne -
     lda #$10
-    sta $4370+6
-    sta $4370+33
+    sta HUD_SCREEN+80+6
+    sta HUD_SCREEN+80+33
     rts
 digit_index: !byte 0,5,10,15,20,25,30,35,40,45
 numbers:
@@ -354,11 +354,11 @@ skill_paint:
     lda belt_col,x
     tax
     lda belt_left
-    sta $7906,x
-    sta $7907,x
+    sta HUD_BITMAP+6,x
+    sta HUD_BITMAP+7,x
     lda belt_right
-    sta $790e,x
-    sta $790f,x
+    sta HUD_BITMAP+14,x
+    sta HUD_BITMAP+15,x
     rts
 belt_left: !byte 0
 belt_right: !byte 0
@@ -377,11 +377,11 @@ game_present:
     bne +
     ldx glint
     lda #$20
-    sta $4322,x
-    sta $4323,x
+    sta HUD_SCREEN+2,x
+    sta HUD_SCREEN+3,x
     lda #$60
-    sta $433d,x
-    sta $433e,x
+    sta HUD_SCREEN+29,x
+    sta HUD_SCREEN+30,x
     txa
     sec
     sbc #40
@@ -391,11 +391,11 @@ game_swirl:
     tax
     stx glint
     lda #$80
-    sta $4322,x
-    sta $4323,x
+    sta HUD_SCREEN+2,x
+    sta HUD_SCREEN+3,x
     lda #$e0
-    sta $433d,x
-    sta $433e,x
+    sta HUD_SCREEN+29,x
+    sta HUD_SCREEN+30,x
 +
     rts
 glint: !byte 160

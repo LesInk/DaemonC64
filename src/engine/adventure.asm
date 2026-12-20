@@ -96,8 +96,7 @@ visit_town:
     lda #6
     jmp panel_open
 
-; The paused inventory shares the strip workspace, so defer generation
-; until the font has been put back. The completed dungeon remains in
+; Defer generation until the inventory has closed. The completed dungeon remains in
 ; memory throughout every subsequent trip to town.
 enter_floor:
     lda #0
@@ -123,8 +122,6 @@ enter_floor:
 -
     lda title,x
     sta $4400,x
-    lda #32
-    sta $4428,x
     dex
     bpl -
     jsr game_select

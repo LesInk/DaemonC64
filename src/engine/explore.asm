@@ -1,4 +1,4 @@
-; Discovery uses a 32x32 mask and an immutable wall bitmap at $7800.
+; Discovery uses a 32x32 mask and an immutable wall bitmap at $7e00.
 ; Reveal one row per frozen preparation frame. The live map is the AND
 ; of terrain with discovery. Never expose the rest of the destination.
 map_mode: !byte 0                  ; 0 play, 3 opening, 1 open, 2 closing
@@ -153,10 +153,8 @@ map_sprites:
     sta $d015
     rts
 
-; Expand the immutable plan at one pixel per world cell. The paused
-; camera lends us its +4 pixel font ($6000) and frozen strip ($c000).
-; Back up, mask and publish one 128-byte row per tick. Flip the font and
-; all center colors together to avoid displaying intermediate glyphs.
+; Expand the plan at one pixel per world cell. Each paused map fully
+; overwrites the inactive pan strip. A future pan repacks it from scratch.
 map_frame:
     lda map_mode
     cmp #1
@@ -174,18 +172,6 @@ map_frame:
     ldx #0
 +
     jsr a_restore_row
-    dex
-    cpx #16
-    bcc +
-    jmp map_advance
-+
-    jsr map_pointers
-    ldy #127
--
-    lda (a_second),y
-    sta (a_first),y
-    dey
-    bpl -
     jmp map_advance
 map_draw:
     lda screen_lo,x
@@ -262,8 +248,6 @@ map_quad:
 
 map_half:
 !for i,0,3 {
-    lda (a_first),y
-    sta (a_second),y
     lda (a_pair),y
     and map_nibbles,x
     sta (a_first),y
@@ -272,7 +256,7 @@ map_half:
     rts
 map_nibbles: !byte 0,15,240,255
 
-; X is a character row. Each of the three buffers is page aligned.
+; X is a character row. Each of the two buffers is page aligned.
 map_pointers:
     txa
     lsr
@@ -280,14 +264,10 @@ map_pointers:
     lda #0
     ror
     sta a_first
-    sta a_second
     sta a_pair
     txa
     ora #$60
     sta a_first+1
-    txa
-    ora #$c0
-    sta a_second+1
     txa
     ora #>map_plan
     sta a_pair+1
@@ -296,7 +276,7 @@ map_colors:
     ldx #15
 -
 !for i,3,18 {
-    sta $d800+i*40+12,x
+    sta $d800+(i-1)*40+12,x
 }
     dex
     bpl -
@@ -337,8 +317,6 @@ map_advance:
     ; Overlay the same gold diamond used below. Keep the stair glyph
     ; underneath, even when two landmarks share one map character.
     lda #29
-    sta c_ptr_bank1
-    lda #64
     sta grid_fx_pointer+1
     lda #7
     sta shot_color+1

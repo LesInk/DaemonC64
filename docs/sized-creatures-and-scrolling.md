@@ -1,5 +1,9 @@
 # Sized creatures and smooth scrolling
 
+This document describes the historical `--tier sized` benchmark.
+The [playable camera](cavern-combat.md#hardware-scrolling) uses hardware
+vertical scrolling and a single playfield character set.
+
 The approved one-cell demo is saved at `c7253cb` on both `experiment/character-creatures` and `checkpoint/character-grid-demo`. New work is isolated on `experiment/sized-creatures`.
 
 ## Current block-out

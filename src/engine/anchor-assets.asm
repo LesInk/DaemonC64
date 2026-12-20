@@ -1,8 +1,11 @@
-; Four 2-pixel vertical phases, sprite images, and a permanent text header
-; all fit in bank 1. No gameplay RAM needs to be banked out during a pan.
+; WALK keeps a single playfield font and uses hardware X/Y scroll.
+; The scripted tour retains the earlier four-font benchmark.
 * = $4800
 !if WALK {
-    !binary "build/stress/assets/cavern-0.bin"
+    !binary "build/stress/assets/cavern.bin",512
+    !source "src/engine/panel-data.asm"
+    * = $4aa0
+    !binary "build/stress/assets/cavern.bin",1376,672
 } else {
     !binary "build/stress/assets/composite-low-fonts.bin",2048
 }
@@ -27,10 +30,8 @@
     !if * > $fffa { !error "Aim code overlaps vectors" }
 }
 !if WALK {
-    * = $ca00
-    !source "src/engine/panel-data.asm"
-    !if * > $cc00 { !error "Panel data overflow" }
-    * = $c800
+    ; Keep all 13 reclaimed pages together below the enemy planes.
+    * = $cd00
 enemy_phase: !fill 256,0
 enemy_flash: !fill 256,0
 } else {
@@ -48,7 +49,7 @@ a_turns_hi: !fill 101,0
     held_sprite: !fill 64,0
     !source "src/engine/belt.asm"
     !if * > $57c0 { !error "Belt overflow" }
-    ; The last 64 bytes before the scroll fonts hold sprite zero. Both
+    ; The last 64 bytes before the generator hold sprite zero. Both
     ; the text and bitmap matrices use the same bank-relative pointer.
     * = $57c0
     !for r,0,14 {
@@ -63,9 +64,8 @@ a_turns_hi: !fill 101,0
 * = $5800
 !if WALK {
     !source "src/engine/generate.asm"
-    !if * > $6000 { !error "Generator overlaps pan font" }
-    * = $6000
-    !binary "build/stress/assets/cavern-4.bin"
+    !if * > $6000 { !error "Generator overlaps camera/map scratch" }
+    ; $6000..$67ff is scratch. Only the paused map and camera use it.
     * = $6800
     !source "src/engine/panels.asm"
     !if * > $7000 { !error "Panels overlap header font" }
@@ -74,18 +74,30 @@ a_turns_hi: !fill 101,0
 !binary "build/stress/assets/composite-high-fonts.bin",2048,4096
 !binary "build/stress/assets/composite-high-fonts.bin",2048,8192
 }
-* = $7700
+!if WALK {
+    * = $7f00
+a_palette: !binary "build/stress/assets/cavern-colors.bin"
+    !if * > $7fff { !error "Palette overlaps idle byte" }
+} else {
+    * = $7700
 a_palette: !binary "build/stress/assets/anchor-colors.bin"
-* = $7900
+}
+* = HUD_BITMAP
 !binary "build/stress/assets/anchor-hud.bin"
 * = $8000
-!if WALK { !fill 16384,1 } else { !binary "build/stress/assets/anchor-world.bin" }
-; Both profiles freeze rows at $c000..$c7ff. The small tour stores actor
-; underlays at $c800. The dungeon stores 16-bit turn counters there and
-; places nine full 256-byte underlay planes at $f400..$fcff.
-* = $cc00
-!binary "build/stress/assets/anchor-pairs.bin"
 !if WALK {
+    !fill 16384,1
+world_end:
+    !if * != $c000 { !error "Unexpected world size" }
+} else {
+    !binary "build/stress/assets/anchor-world.bin"
+}
+; The earlier tours use a separate strip at $c000 and a pair table.
+; WALK leaves $c000..$ccff free. The panel labels live at $cf00.
+!if WALK = 0 {
+    * = $cc00
+    !binary "build/stress/assets/anchor-pairs.bin"
+} else {
     ; Only game logic runs under the I/O window. The IRQ saves the bank.
     * = $d000
     !source "src/engine/combat.asm"
@@ -97,11 +109,11 @@ a_palette: !binary "build/stress/assets/anchor-colors.bin"
     * = $3d20
     !source "src/engine/explore.asm"
     !source "src/engine/loot.asm"
-    !if * > $4320 { !error "Map overlaps HUD matrix" }
+    !if * > HUD_SCREEN { !error "Map overlaps HUD matrix" }
     * = $7400
     !source "src/engine/music.asm"
-    !if * > $7700 { !error "SID overlaps palette" }
-    * = $7800
+    !if * > HUD_BITMAP { !error "SID overlaps bitmap" }
+    * = $7e00
 map_terrain: !fill 128,0
 map_known: !fill 128,0
     * = $4740

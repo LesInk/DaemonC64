@@ -20,10 +20,6 @@ gen_tile = $52
 gen_batch = $53
 axis: !byte 6,16,26,36,48,60,70,80,90,100,112,122
 widths: !byte 2,3,4,8,3,4,8,8
-pan_tiles: !for k,0,31 { !byte k }
-    !fill 8,17
-    !byte 26
-
 random:
     ; Galois LFSR. Fold the high byte into the result so consecutive
     ; choices do not simply shift the preceding doorway one position.
@@ -65,7 +61,7 @@ begin_floor:
     bpl -
     rts
 clear_slot: !byte 0
-wait_title: !scr "carving the cavern                      "
+wait_title: !scr "carve  ","                                 "
 
 progress_clock: !byte 0
 progress_column: !byte 0
@@ -77,7 +73,7 @@ generate_tick:
     bne +
     ldx progress_column
     lda #35
-    sta $442b,x
+    sta $4407,x                 ; progress fits the single header row
     inc progress_column
 +
     lda generating
@@ -479,9 +475,9 @@ pop_done:
     dec $01
     ldx #7
 -
-    lda $4800+236*8,x
+    lda $4800+124*8,x
     sta map_plan,x
-    lda $4800+237*8,x
+    lda $4800+125*8,x
     sta map_plan+2040,x
     dex
     bpl -

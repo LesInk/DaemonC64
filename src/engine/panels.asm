@@ -13,8 +13,7 @@ panel_input:
     lda panel_keys
     and #4
     beq panel_block
-    ; The atlas and sheets share scratch space. Let the atlas restore
-    ; its borrowed font before entering the menu.
+    ; Wait for the map to restore all playfield rows before opening.
     sta deferred_menu
     lda #2
     jmp change_map
@@ -172,9 +171,7 @@ release_item:
     sta $d027
     rts
 
-; Temporarily replace unused pair codes with the header alphabet and
-; inventory icons. Copy at most one page per frame. The normal character
-; images used by the exposed half are all above code 95.
+; The UI now has dedicated glyphs. Both halves can be painted directly.
 panel_tick:
     lda repaint
     bpl normal_paint
@@ -186,93 +183,9 @@ normal_paint:
     bne +
     rts
 +
-    lda panel
-    beq panel_restore
-    lda font_live
-    cmp #3
-    bcc +
-    jmp draw_rows
-+
-    tax
-    inc font_live
-    cpx #2
-    beq font_art
-    txa
-    ora #$48
-    sta font_src+2
-    sta font_dst+2
-    txa
-    ora #$c0
-    sta font_save+2
-    txa
-    ora #$70
-    sta font_rom+2
-    ldx #0
-font_src:
-    lda $4800,x
-font_save:
-    sta $c000,x
-font_rom:
-    lda $7000,x
-font_dst:
-    sta $4800,x
-    inx
-    bne font_src
-    ; The empty floor must stay blank, including the side gutters.
-    ldx #7
-    lda #0
--
-    sta $4800,x
-    dex
-    bpl -
-    rts
-font_art:
-    ldx #0
--
-    lda $4a00,x
-    sta $c200,x
-    lda ui_art,x
-    sta $4a00,x
-    inx
-    cpx #ui_art_end-ui_art
-    bne -
-    rts
-panel_restore:
-    ; Restore the original font only after the last overlay row is gone.
     lda repaint
     cmp #19
     bcc draw_rows
-    lda font_live
-    beq panel_done
-    dec font_live
-    ldx font_live
-    txa
-    ora #$c0
-    sta restore_src+2
-    txa
-    ora #$48
-    sta restore_dst+2
-    ldx #0
-    lda font_live
-    cmp #2
-    bne restore_src
-
-    ; The third page has fewer bytes. Restore just its low offsets.
-    ldx #ui_art_end-ui_art
--
-    dex
-    lda $c200,x
-    sta $4a00,x
-    cpx #0
-    bne -
-    rts
-restore_src:
-    lda $c000,x
-restore_dst:
-    sta $4800,x
-    inx
-    bne restore_src
-    rts
 panel_done:
     lda #0
     sta repaint

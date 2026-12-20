@@ -313,7 +313,7 @@ def verify_split_pixels(monitor, symbols):
 
 
 def build(args, model, out):
-    generate(ROOT / 'build' / 'stress' / 'assets')
+    generate(ROOT / 'build' / 'stress' / 'assets', playable=args.play)
     if args.tier in ("anchors","dungeon"):
         if args.tier=='dungeon':
             from dungeon_level import generate as generate_anchors

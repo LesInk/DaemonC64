@@ -1,4 +1,4 @@
-# Content budget for the town and inventory build
+# Content budget with hardware scrolling
 
 These are planning estimates for the assembly game. Counts for new skills,
 monsters and terrain styles are alternatives competing for the same space.
@@ -15,26 +15,53 @@ at runtime even though much of each region is zero or repeated in the PRG.
 
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
-| adventure_end | $1eb3 | $2000 | 333 |
-| loot_end | $41ba | $4320 | 358 |
-| generator_end | $5c3e | $6000 | 962 |
-| panels_end | $6e59 | $7000 | 423 |
-| panel_data_end | $cb92 | $cc00 | 110 |
-| trade_end | $e863 | $e900 | 157 |
+| adventure_end | $1eec | $2000 | 276 |
+| loot_end | $4188 | $42f8 | 368 |
+| generator_end | $5c15 | $6000 | 1,003 |
+| panels_end | $6dc5 | $7000 | 571 |
+| world_end | $c000 | $cd00 | 3,328 |
+| panel_data_end | $cff2 | $d000 | 14 |
+| trade_end | $e7a5 | $e900 | 347 |
 | options_end | $f37b | $f400 | 133 |
-| **Total** | | | **2,476** |
+| **Total** | | | **6,040** |
 
-The largest of those gaps is 962 bytes. Leave several hundred bytes for
-fixes and measurement. Earlier versions held four pan fonts. The four-pixel
-camera only needs its aligned and half-character phases. The generator
-and panels now share the former font space. The map borrows the half-step
-font while the camera is paused. The character sheets temporarily borrow
-the low stationary glyphs and save them in the unused pan strip.
+The same accounting gave 2,476 bytes in v0.01. Hardware scrolling and
+the accompanying layout changes recover **3,564 bytes**. The biggest
+continuous range is now $c000 through $ccff. The regression writes a
+known pattern across those 13 pages and checks it after play. Update
+the guard as that interval is allocated. PRG length stays the same
+because the file still spans the gaps between segments.
+
+The game removed a 2,048-byte half-step font and a 1,024-byte vertical
+pair table. The paused map now shares $6000 with the camera strip.
+Enemy phase and flash data occupy $cd00 and $ce00. The panel labels
+fit at $cf00 because the icons now live permanently in the game font.
+
+### Character budget
+
+| Codes | Use |
+| --- | --- |
+| 0-63 | Empty floor and panel alphabet |
+| 64-83 | Item icons and frames |
+| 84-96 | Available (13) |
+| 97-136 | World artwork, including separately colored item markers |
+| 137-239 | Available (103) |
+| 240-255 | Attack poses |
+
+The 116 spare character codes provide 928 bytes for artwork inside the
+existing font. They are separate from the 6,040 bytes above. A new 3x3
+pose can use nine codes even if every neighbor differs. Adding a monster
+still requires a type ID, collision and combat rules, and timing checks.
+
+### Planning estimates
+
+The following conservative examples retain the v0.01 feature counts.
+The recovered space is available for new work or measurement.
 
 | Feature | Without another load | With one standard D64 and a loader |
 | --- | --- | --- |
 | New skills | 2 to 4 variants of current patterns. Keep six active slots and add selection or replacement. | 12 to 24 distributed across loadouts, with six active at once. |
-| New monster kinds | 2 to 4 variants sharing silhouettes and AI. A new animated 3x3 would need a revised character allocation. | 12 to 24 across themed rosters, loading only the relevant pictures and behavior for a level. |
+| New monster kinds | 2 to 4 variants sharing AI, with room for distinct art. | 12 to 24 across themed rosters, loading only the relevant pictures and behavior for a level. |
 | Simultaneous monsters | 255, already populated. ID 0 belongs to the player. | Still 255 with this engine. |
 | Levels | One live dungeon plus the paused shop. A depth counter and fresh seed could support dozens of successive floors without storing them. | Dozens of generated floors, or roughly four complete uncompressed dungeon snapshots if most of the remaining disk were used for state. |
 | Additional map styles | One modest variation on the current carver, reusing the wall glyphs. | Roughly 4 to 8 themed sets of art, rules and encounter data. |
@@ -44,7 +71,7 @@ the low stationary glyphs and save them in the unused pan strip.
 For a small resident extension, allow about 100 to 250 bytes per pattern
 variation, 100 to 300 per AI variation and a few hundred for a different
 door or room rule. These figures assume reused art and compact tables.
-The current renderer has 256 character codes per phase, seven projectile
+The current renderer has 256 character codes in the playfield font, seven projectile
 sprites plus the pointer, and sixteen logical missiles. Changing those
 limits requires engineering and fresh timing measurements. Additional
 enemy types need a type field distinct from footprint size.

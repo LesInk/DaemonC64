@@ -17,11 +17,14 @@ c_late_publications: !word 0
 c_peak_step: !word 0
 c_map_static: !byte 0
 COMPOSITE_COLOR_CYCLES = 0
-c_ptr_bank1: !byte 64,65,66,67,68,69,70,71
 !if WALK {
-; Four-pixel steps only use font 0 and font 2. The map borrows font 2.
-a_fonts: !byte $12,$18,$18,$18
+; Indexed by display mode: aligned, paused map, four-pixel Y offset.
+; Mode 2 moves the badlines by four lines without changing the font.
+a_fonts:    !byte $12,$18,$12
+walk_blank: !byte $7b,$7b,$7f
+walk_y:     !byte $1b,$1b,$1f
 } else {
+c_ptr_bank1: !byte 64,65,66,67,68,69,70,71
 a_fonts: !byte $12,$16,$18,$1a
 }
 grid_init:
@@ -369,7 +372,7 @@ a_room_number:
 }
 !if * > $2000 { !error "Anchor front overlaps copy kernel" }
 * = $2000
-; One 6510 LAX loads the pair code into A for the matrix and X for color.
+; One 6510 LAX loads the screen code into A for the matrix and X for color.
 ; Each row starts with its own zero-page pointer into a frozen 64-wide strip.
 ; Work follows the raster from top to bottom after the VIC latched each row.
 a_copy_strip:
@@ -377,9 +380,9 @@ a_copy_strip:
     ldy a_strip_x
 !for col,0,32 {
     lax ($02+2*r),y
-    sta $4400+(r+2)*40+3+col
+    sta $4400+(r+FIELD_ROW)*40+3+col
     lda a_palette,x
-    sta $d800+(r+2)*40+3+col
+    sta $d800+(r+FIELD_ROW)*40+3+col
 !if col < 32 { iny }
 }
 }

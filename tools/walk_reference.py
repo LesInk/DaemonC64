@@ -39,6 +39,13 @@ def verify(monitor, symbols, model, out, period, allowance):
 
     monitor.checkpoint(stop)
     advance(36)
+    # Guard the new free interval through map, pan, restart and combat.
+    # Shrink the guard as future content claims space in the interval.
+    free=symbols['world_end']
+    guard=bytes([0xa5,0x5a])*((symbols['enemy_phase']-free)//2)
+    if len(guard)!=3328:
+        raise AssertionError('Expected thirteen free pages after the world')
+    write(free,guard)
     if monitor.resource_int('JoyPort1Device') != 3:
         raise AssertionError('Expected 1351 on control port 1')
 
@@ -79,8 +86,6 @@ def verify(monitor, symbols, model, out, period, allowance):
     def plane(name,n=16):
         return monitor.memory(symbols[name],n,1)
 
-    if monitor.memory(0x4428,40,1)!=bytes([32])*40:
-        raise AssertionError('Room diagnostics still present')
     if read('music_index')==255:
         raise AssertionError('Background track did not start')
     def button(col,row):
@@ -241,7 +246,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     monitor.screenshot(out/'pickup.png')
 
     # Open and close from the belt. Neither AI nor missiles advance.
-    font=monitor.memory(0x6000,2048,1)
+    font=monitor.memory(0x4800,2048,1)
     point(291,180)
     click()
     advance(20)
@@ -258,8 +263,8 @@ def verify(monitor, symbols, model, out, period, allowance):
     click()
     advance(20)
     expect('map_mode',0)
-    if font!=monitor.memory(0x6000,2048,1):
-        raise AssertionError('Map did not restore scrolling font')
+    if font!=monitor.memory(0x4800,2048,1):
+        raise AssertionError('Map modified the live font')
     known=plane('map_known',128)
     if sum(n.bit_count() for n in known)!=40:
         raise AssertionError('Expected only the initial 8 by 5 map sample')
@@ -551,7 +556,7 @@ def verify(monitor, symbols, model, out, period, allowance):
         expect('mana',100-cost)
         if live()!=[i]*count or plane('skill_delay',6)[i]!=cooldown-1:
             raise AssertionError(f'Wrong volley or delay for skill {i+1}')
-        if monitor.memory(0x4320+40+8+3*i,1,1)!=bytes([0xb0]):
+        if monitor.memory(symbols["HUD_SCREEN"]+40+8+3*i,1,1)!=bytes([0xb0]):
             raise AssertionError(f'Power {i+1} did not gray out')
     arena(2,22,6)
     write('a_cursor',32)
@@ -598,10 +603,10 @@ def verify(monitor, symbols, model, out, period, allowance):
     before=read('mana')
     click()
     expect('mana',before)
-    if monitor.memory(0x7906+176,2,1)!=bytes([255]*2):
+    if monitor.memory(symbols["HUD_BITMAP"]+6+176,2,1)!=bytes([255]*2):
         raise AssertionError('Missing two-pixel cooldown bar')
     advance(128)
-    if plane('skill_delay',6)[5] or any(monitor.memory(0x7906+176,2,1)):
+    if plane('skill_delay',6)[5] or any(monitor.memory(symbols["HUD_BITMAP"]+6+176,2,1)):
         raise AssertionError('Cooldown bar did not clear')
 
     # The leading edge of the 2x2 knight covers both potion kinds.
@@ -637,7 +642,7 @@ def verify(monitor, symbols, model, out, period, allowance):
     def pose(x,y,tiles,offset):
         codes=plane('a_single',128)
         for dy,line in enumerate(tiles):
-            actual=monitor.memory(0x4400+40*(2+y+dy)+3+x,len(line),1)
+            actual=monitor.memory(0x4400+40*(symbols["FIELD_ROW"]+y+dy)+3+x,len(line),1)
             expected=bytes(codes[offset+t] for t in line)
             if actual!=expected:
                 raise AssertionError(f'Pose {offset} at {x},{y+dy}: {actual} != {expected}')
@@ -748,6 +753,77 @@ def verify(monitor, symbols, model, out, period, allowance):
     click()
     advance(20)
     expect('map_mode',0)
+    # Isolate the VIC from combat. Deliberately form arbitrary vertical
+    # neighbors, including combinations impossible in a real dungeon.
+    # Inspect completed frames at the next top IRQ. A long copy can cross
+    # the frame boundary, so finish_work alone is not a display checkpoint.
+    arena()
+    write('game_started',0)
+    write('grid_fx_enable',0)
+    write('mouse_x',struct.pack('<HB',307,4))
+    write('smooth',1)
+    world=bytes((7*y*y+x*(1+y%3))%41 for y in range(25) for x in range(128))
+    write(0x8000,world)
+    sheet(0)
+    codes=plane('a_single',41)
+    inks=plane('a_tint',41)
+    font=monitor.memory(0x4800,2048,1)
+    addr=symbols['irq_top']
+
+    def next_top():
+        while True:
+            monitor.command(0xaa)
+            pc=monitor.wait_stop()
+            if pc==addr:
+                return
+            if pc!=stop:
+                raise AssertionError(f'Unexpected checkpoint {pc:04x}')
+            if not read('a_mode'):
+                write('game_started',0)
+
+    centers=list(zip(plane('a_anchor_x',144),plane('a_anchor_y',144)))
+    for start,target in ((0,7),(7,0)):
+        expect('coarse_y',start)
+        # Use actual camera anchors at the west edge of the level.
+        for name,value in dict(a_min_y=0,a_min_x=0,a_vertical_pan=1,a_pan_height=25,
+                               a_pan_width=32,a_len=14,a_progress=0,a_prep_row=0,
+                               a_mode=1,game_started=1,a_target=centers.index((0,target))).items():
+            write(name,value)
+        advance(13)
+        expect('a_mode',2)
+        checkpoint=monitor.command(0x12,struct.pack('<HHBBBBB',addr,addr,1,1,4,0,0))
+        next_top()
+        for i in range(15):
+            next_top()
+            step=i if target else 14-i
+            expect('s_phase_front',2*(step%2))
+            monitor.screenshot(out/f'pan-{start}-{i}.png')
+            w,_,_,_,pix=monitor.last_display
+            # On arrival the minimap viewport sprite and orb shine resume.
+            fixed=b''.join(pix[y*w+ox:y*w+ox+320] for y in range(oy,oy+200)
+                           if y<oy+16 or y>=oy+160)
+            if i==0:
+                # The header spacer no longer has a matrix row. Check
+                # its actual pixels away from the cursor at the far right.
+                if any(fixed[y*320+x] for y in range(8,16) for x in range(288)):
+                    raise AssertionError('Unexpected text below status line')
+                bands=fixed
+            elif i<14 and fixed!=bands:
+                raise AssertionError(f'Header or HUD moved at {start=} {i=}')
+            for y in range(144):
+                row,line=divmod(step*4+y,8)
+                buf=bytearray()
+                for tile in world[row*128:row*128+32]:
+                    v=font[codes[tile]*8+line]
+                    buf.extend(inks[tile] if v&(128>>bit) else 0 for bit in range(8))
+                off=(oy+16+y)*w+ox+31
+                if pix[off:off+256]!=buf:
+                    raise AssertionError(f'Vertical pan pixel mismatch at {start=} {i=} {y=}')
+        monitor.command(0x13,checkpoint[:4])
+        write('game_started',0)
+        advance()
+        expect('coarse_y',target)
+        expect('a_mode',0)
     # Exercise the entire score in idle mode. A forced effect in the
     # ten-second gap verifies that the SID event channel still runs.
     write('game_started',0)
@@ -778,6 +854,8 @@ def verify(monitor, symbols, model, out, period, allowance):
     expect('late_splits',0,2)
     if monitor.resource_int('Speed')!=100:
         raise AssertionError('Expected stock VICE speed')
+    if monitor.memory(free,len(guard),1)!=guard:
+        raise AssertionError('Game wrote into reclaimed RAM')
     worst=read('max_cycles',2)
     budget=worst+allowance
     reserve=round(100*(1-budget/period),2)

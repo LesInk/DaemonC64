@@ -7,7 +7,6 @@ smooth: !byte 1
 panel: !byte 0
 repaint: !byte 0
 panel_back: !byte 0
-font_live: !byte 0
 held: !byte 0
 origin: !byte 0
 ui_x: !byte 0

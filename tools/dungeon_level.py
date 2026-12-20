@@ -3,7 +3,7 @@ from random import Random
 from typing import NamedTuple
 
 from anchor_level import TINT, cells, write_assets
-from composite_art import definition
+from composite_art import artwork
 
 # A closed serpentine circuit visits every camera anchor once. The first column
 # is the return corridor. Extra doors give the dungeon shorter alternate paths.
@@ -131,7 +131,7 @@ def door_width(a,b):
 
 def fixture(playable=False):
     rng=Random(64144)
-    _,maps,_=definition()
+    _,maps=artwork()
     shapes=[[v or (25 if i==3 else 26) for row in shape for v in row]
             for i,shape in enumerate(maps)]
     ground=bytearray([1])*16384
@@ -288,7 +288,7 @@ def orb_tables(table):
     # pixel alignment, so the two shapes can share their empty/full bytes.
     ys=range(34,9,-1)
     for name,offset in (('health',8),('mana',224)):
-        address=[0x7900 + y//8*320 + y%8 + offset for y in ys]
+        address=[0x77c0 + y//8*320 + y%8 + offset for y in ys]
         table(name+'_lo',[a & 255 for a in address])
         table(name+'_hi',[a >> 8 for a in address])
     for col in range(4):
@@ -305,13 +305,14 @@ def orb_tables(table):
 
 def generate(out, playable=False):
     ground,shapes,positions,directions=fixture(playable)
-    single=write_assets(out,ground,shapes,positions,SIZES)
     if playable:
         from cavern_art import prepare, attack_tables
-        # Retain the host fixture for atlas generation and geometry checks.
+        # Retain the host fixture for shape IDs and geometry checks.
         # The playable PRG ignores its world blob. generate.asm fills the
         # live world, actor positions, plan and discovery map on the 6510.
-        single=prepare(out,single)
+        single=prepare(out)
+    else:
+        single=write_assets(out,ground,shapes,positions,SIZES)
     lines=[]
     def table(name,values):
         lines.append(name+': !byte '+','.join(map(str,values)))
@@ -334,6 +335,10 @@ def generate(out, playable=False):
     if not playable: table('a_count',list(map(len,GROUPS)))
     if playable:
         single,tints=attack_tables(single,TINT[:27]+[14,14,6,11,12])
+        palette=bytearray(max(single[:41])+1)
+        for code,color in zip(single[:41],tints[:41]):
+            palette[code]=color
+        (out/'cavern-colors.bin').write_bytes(palette)
     table('a_single',single)
     table('a_tint',tints if playable else TINT)
     table('a_art',[v for shape in shapes[:4] for v in shape+[0]*(9-len(shape))])
