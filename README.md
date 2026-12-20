@@ -1,5 +1,9 @@
 # DiabloC64
 
+[![DiabloC64 v0.03 showing Maji's Crossbow, equipped gear and inventory](docs/images/item-inspection.png)](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
+
+[Download DiabloC64 v0.03 for NTSC or PAL](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
+
 A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
 Start with 20 gold in the town shop, choose your equipment, and click **DESCEND**.
 The C64 generates 64 floors, one at a time, in about five seconds each.
