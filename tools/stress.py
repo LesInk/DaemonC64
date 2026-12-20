@@ -319,7 +319,10 @@ def build(args, model, out):
             from dungeon_level import generate as generate_anchors
         else:
             from anchor_level import generate as generate_anchors
-        generate_anchors(ROOT / "build/stress/assets")
+        if args.play:
+            generate_anchors(ROOT / "build/stress/assets", playable=True)
+        else:
+            generate_anchors(ROOT / "build/stress/assets")
     if args.composite_art:
         from composite_art import color_templates
         color_templates(ROOT / 'build' / 'stress' / 'assets',args.creatures,args.items)
@@ -337,11 +340,13 @@ def build(args, model, out):
                f'-DGRID_PROFILE={int(args.profile_stages)}',
                f'-DPOINT_COLLISION={int(args.point_collision)}', f'-DFREEZE_SCROLL={int(args.freeze_scroll)}',
                '-l', str(out / 'stress.labels'), '-r', str(out / 'stress.report'),
-               '-o', str(out / 'stress.prg'), 'src/stress.asm']
+               '-o', str(out / ('walk.prg' if args.play else 'stress.prg')), 'src/stress.asm']
     if args.tier in ("anchors","dungeon"):
         command.insert(1,"-DANCHORS=1")
         if args.tier=='dungeon':
             command.insert(1,"-DDUNGEON=1")
+    if args.play:
+        command.insert(1, '-DWALK=1')
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     (out / 'build.log').write_text(result.stdout + result.stderr)
     if result.returncode:
@@ -686,6 +691,7 @@ def main():
     parser.add_argument('--scenario', type=int, choices=range(8), help='single-scenario diagnostic; not acceptance')
     parser.add_argument('--warmup', type=int)
     parser.add_argument('--visible', action='store_true')
+    parser.add_argument('--play', action='store_true', help='interactive dungeon with WASD and 1-6, no timed finish')
     parser.add_argument('--overload', action='store_true', help='negative control: must return failure')
     parser.add_argument('--long-stall', action='store_true', help='negative control exceeding a 16-bit timer period')
     parser.add_argument('--scroll-seam', action='store_true', help='negative control: late scroll register write')
@@ -695,6 +701,15 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.play:
+        if (args.tier != 'dungeon' or args.effects is not None or args.frames is not None
+                or args.warmup is not None or args.full or args.baseline or args.overload
+                or args.long_stall or args.starve_effects or args.scroll_seam):
+            parser.error('--play requires --tier dungeon and uses its own input and effects')
+        if args.model == 'both' and not args.build_only:
+            parser.error('Choose one video model to play, or use --build-only for both')
+        args.effects = 8
+        args.output = args.output or ROOT / 'build' / 'walk'
     if args.tier in ('anchors','dungeon'):
         population,drops=(255,144) if args.tier=='dungeon' else (100,12)
         if (args.creatures not in (None,population) or args.items not in (None,drops)
@@ -776,10 +791,18 @@ def main():
     success = True
     for model in ('ntsc', 'pal') if args.model == 'both' else (args.model,):
         out = root / model
-        if args.build_only:
+        if args.build_only or args.play:
             out.mkdir(parents=True, exist_ok=True)
             build(args, model, out)
-            print(out / 'stress.prg')
+            program = out / ('walk.prg' if args.play else 'stress.prg')
+            print(program)
+            if args.play and not args.build_only:
+                # Keep the user's VICE keyboard layout. No monitor, watchdog
+                # or private configuration file is needed to play.
+                subprocess.Popen([str(args.vice), '+saveres', '-model',
+                                  'ntsc' if model == 'ntsc' else 'c64',
+                                  '-speed', '100', '+warp', '-autostartprgmode', '1',
+                                  '-autostart', str(program)], cwd=args.vice.parent)
         else:
             success = run_model(args, model, out) and success
     print(f'Results: {root}', flush=True)

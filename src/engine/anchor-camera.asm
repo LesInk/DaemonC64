@@ -16,6 +16,7 @@ a_strip = $3c
 a_group_hi: !for i,0,27 { !byte $cc+(i >> 3) }
 a_group_lo: !for i,0,27 { !byte (i & 7)*32 }
 
+!if WALK = 0 {
 ; The input script supplies a direction only. Test the resulting world
 ; position against exits for this anchor, never a frame number or path index.
 a_check_doors:
@@ -65,9 +66,6 @@ a_west:
     jmp a_start_pan
 a_no_exit:
     rts
-a_pan_width: !byte 0
-a_pan_height: !byte 0
-a_vertical_pan: !byte 0
 } else {
     ldx #A_DOORS-1
 a_check_door:
@@ -90,6 +88,12 @@ a_next_door:
     bpl a_check_door
     rts
 
+}
+}
+!if DUNGEON {
+a_pan_width: !byte 0
+a_pan_height: !byte 0
+a_vertical_pan: !byte 0
 }
 a_start_pan:
     sta a_target

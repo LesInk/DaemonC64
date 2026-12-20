@@ -88,10 +88,12 @@ a_edge_probe_cell:
     bcc a_blocked
     cmp #25
     beq a_blocked
+!if WALK = 0 {
     cmp #27
     bne a_open
     lda a_actor
     bne a_blocked
+}
 a_open:
     dec g_tmp
     beq a_allowed
@@ -110,7 +112,12 @@ a_blocked:
 +
     ldx a_actor
     bne +
+!if WALK {
+    ; A solid monster or wall is normal. Retain facing for the next cast.
+    rts
+} else {
     inc a_fault
+}
 +
     lda a_dir,x
     clc

@@ -8,6 +8,7 @@
 !ifndef WRONG_COMPOSITE_COLOR { WRONG_COMPOSITE_COLOR = 0 }
 !ifndef START_SCENARIO { START_SCENARIO = 0 }
 !ifndef END_SCENARIO { END_SCENARIO = 8 }
+!ifndef WALK { WALK = 0 }
 !ifndef DUNGEON { DUNGEON = 0 }
 !ifndef COMPOSITE { COMPOSITE = 0 }
 !ifndef SIZED { SIZED = 0 }
@@ -146,6 +147,10 @@ cycle_recorded:
     bne +
     inc measured+1
 +
+!if WALK {
+    ; Manual play has no finish line. Keep timing counters running across wrap.
+    jmp finish_work
+}
     lda measured+1
     cmp #>MEASURE_FRAMES
     bne finish_work

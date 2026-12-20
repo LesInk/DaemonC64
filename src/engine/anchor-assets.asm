@@ -35,7 +35,7 @@ a_palette: !binary "build/stress/assets/anchor-colors.bin"
 * = $e000
 !source "src/engine/anchor-movement.asm"
 !source "src/engine/anchor-camera.asm"
-!source "src/engine/grid-effects.asm"
+!if WALK = 0 { !source "src/engine/grid-effects.asm" }
 !if DUNGEON {
     !if * > $e900 { !error "Dungeon engine overlaps navigation" }
 }

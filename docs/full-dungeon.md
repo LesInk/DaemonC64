@@ -1,12 +1,30 @@
 # Mixed room sizes in the full dungeon
 
-This is the assembly benchmark on `experiment/mixed-room-sizes`. The original
+The scripted benchmark is preserved at `9cc90f3` on
+`experiment/mixed-room-sizes`. The original
 144-room benchmark remains at `a291a61` on `experiment/full-dungeon`. Both use the
 same 32 by 18 playfield, fixed header, minimap and HUD as the smaller
 [anchor tour](camera-anchors.md). The 64 by 64 tile world holds 128 by 128
 character cells. The 2 by 2 knight moves one cell per step.
 
-## Run it
+## Walk the dungeon
+
+On `experiment/dungeon-walk`, run `python tools/stress.py --tier dungeon --play`
+or add `--build-only` to produce `build/walk/ntsc/walk.prg`. Use
+`--model pal` for PAL. See [controls](controls.md) for the six powers.
+
+Walk mode keeps the same geometry, monsters and treasure. It removes the
+reserved lane after placing them. The generator checks connectivity for
+the knight across the whole floor and all 144 camera positions before
+monsters start moving. Monsters block the knight and each other.
+
+The keyboard is sampled every video frame. The knight can move one cell
+every eight gameplay ticks. The nearest waypoint to the knight determines
+the camera, so the knight can cross a large room away from the scripted
+path. The camera still pauses gameplay during pans. Each key press casts
+one volley of up to eight sprites. The walk test runs until closed.
+
+## Run the automated benchmark
 
 ```powershell
 python tools/stress.py --tier dungeon --visible

@@ -77,7 +77,7 @@ a_init_fx:
     sta g_fx_dir,x
     dex
     bpl a_init_fx
-    ; Every spawn was checked to be on bare floor (reserved lane for hero).
+    ; Every spawn is on bare floor, except the scripted knight on lane 27.
     lda #0
     tax
 -
@@ -88,8 +88,14 @@ a_init_fx:
 }
     inx
     bne -
+!if WALK {
+    ; No reserved cells under the knight, including at the initial spawn.
+    sta grid_fx_enable
+    jsr minimap_step
+} else {
     lda #27
 !for plane,0,3 { sta A_SAVED+plane*(CREATURE_COUNT+1) }
+}
     ; Boot-time full redraw. Subsequent stationary updates patch dirty cells.
     ldx #0
 a_initial_row:
@@ -133,6 +139,7 @@ a_initial_row:
     rts
 
 a_step:
+!if WALK { jsr walk_scan }
     inc step_count
     bne +
     inc step_count+1
@@ -149,8 +156,10 @@ a_step:
 +
     jmp a_camera_step
 a_gameplay:
+!if WALK = 0 {
     lda #255
     sta grid_fx_enable
+}
     lda a_play
     and #31
     sta a_tick
@@ -158,7 +167,7 @@ a_gameplay:
     bne +
     inc a_play+1
 +
-    jsr grid_effects
+!if WALK = 0 { jsr grid_effects }
     lda #0
     sta a_queue
     ldx a_tick
@@ -180,6 +189,9 @@ a_group:
     lda #1
     sta a_cursor
 +
+!if WALK {
+    jsr walk_step
+} else {
     lda a_tick
     and #7
     bne a_no_hero
@@ -212,6 +224,7 @@ a_no_hero:
     jsr hud_step
     jsr skill_step
     jsr top_step
+}
 a_publish:
     ; Wait until the last playfield fetch. Both colors and glyphs commit
     ; in the lower border, with the wait inside the measured frame budget.
@@ -277,6 +290,7 @@ a_room_number:
     sta $4431
     rts
 }
+!if WALK { !source "src/engine/walk.asm" }
 !if * > $2000 { !error "Anchor front overlaps copy kernel" }
 * = $2000
 ; One 6510 LAX loads the pair code into A for the matrix and X for color.

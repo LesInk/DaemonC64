@@ -1,3 +1,4 @@
+!ifndef WALK { WALK = 0 }
 !ifndef ANCHORS { ANCHORS = 0 }
 ; Shared block-out engine. BENCHMARK controls scripted inputs/diagnostic code.
 ; VIC bank $4000: HUD matrix $4000, screen A $4400, font A $4800,
@@ -724,6 +725,9 @@ hud_advance:
     rts
 
 skill_step:
+!if WALK {
+    lda walk_power
+} else {
     lda step_count
     lsr
     lsr
@@ -734,6 +738,7 @@ skill_step:
     bcc +
     lda #0
 +
+}
     cmp selected_skill
     beq skill_done
     sta next_skill
@@ -793,7 +798,19 @@ minimap_step:
 }
     sta (dstptr),y
 first_map_marker:
-    ; View-center marker: four character cells per mini-map pixel.
+    ; Four cells per minimap pixel. Track the knight in walk mode and
+    ; the camera center during the scripted benchmarks.
+!if WALK {
+    lda a_x
+    clc
+    adc #1
+    lsr
+    lsr
+    sta map_pixel_x
+    lda a_y
+    clc
+    adc #1
+} else {
     lda coarse_x
     clc
     adc #16
@@ -803,6 +820,7 @@ first_map_marker:
     lda coarse_y
     clc
     adc #9
+}
     lsr
     lsr
     clc
@@ -1369,7 +1387,11 @@ hex_digits:
 !if SIZED & (COMPOSITE = 0) { !binary "build/stress/assets/header-hex.bin" } else { !scr "0123456789abcdef" }
 !if ANCHORS {
 !if DUNGEON {
+!if WALK {
+title: !scr "wasd move   1-6 cast   power            "
+} else {
 title: !scr "full dungeon   255 monsters   tick      "
+}
 subtitle: !scr "room   001    size 1x1    64x64 dungeon "
 } else {
 title: !scr "anchor test    100 monsters   tick      "

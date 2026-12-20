@@ -224,8 +224,45 @@ def fixture():
     return ground,shapes,positions,directions
 
 
-def generate(out):
+def walk_camera():
+    """Map each legal top-left cell of the knight to its nearest waypoint."""
+    # Each step changes at most one axis. Select a new camera over the entire
+    # width of a hall, including steps well away from the scripted path.
+    axis = [min(range(len(AXIS)), key=lambda i: abs(AXIS[i]-p-1)) for p in range(128)]
+    by_site = [ORDER.index((x,y)) for y in range(12) for x in range(12)]
+    for p in range(2,125):
+        for neighbor in (p-1,p,p+1):
+            i = axis[neighbor]
+            assert 0 <= p-(CAMERA_X[i]-16) <= 30
+            assert 0 <= p-(max(9,min(118,AXIS[i]))-9) <= 16
+    return axis, [12*i for i in axis], by_site
+
+
+def check_walk_map(ground, start, columns, rows, sites):
+    """Check reachability for a 2x2 knight before actors occupy the floor."""
+    assert 27 not in ground, 'Scripted lane left in walk mode'
+    valid = {(x,y) for y in range(127) for x in range(127)
+             if all(ground[p] != 1 for p in cells(x,y,2))}
+    assert start in valid
+    pending = [start]
+    seen = {start}
+    while pending:
+        x,y = pending.pop()
+        for dx,dy in DELTA:
+            dest = (x+dx,y+dy)
+            if dest in valid and dest not in seen:
+                seen.add(dest)
+                pending.append(dest)
+    assert seen == valid, 'Disconnected walkable floor'
+    cameras = {sites[columns[x]+rows[y]] for x,y in seen}
+    assert cameras == set(range(len(CENTERS))), 'Unreachable camera position'
+
+
+def generate(out, playable=False):
     ground,shapes,positions,directions=fixture()
+    if playable:
+        # Reuse the same spawns and loot, then erase every reserved lane.
+        ground=ground.replace(bytes([27]), bytes([0]))
     single=write_assets(out,ground,shapes,positions,SIZES)
     lines=[]
     def table(name,values):
@@ -248,6 +285,14 @@ def generate(out):
     table('a_art',[v for shape in shapes[:4] for v in shape+[0]*(9-len(shape))])
     table('a_anchor_x',[x-16 for x,y in CENTERS])
     table('a_anchor_y',[y-9 for x,y in CENTERS])
+    if playable:
+        columns,rows,sites=walk_camera()
+        check_walk_map(ground,positions[0],columns,rows,sites)
+        table('walk_column',columns)
+        table('walk_row',rows)
+        table('walk_site',sites)
+        (out/'anchor-data.asm').write_text('\n'.join(lines)+'\n')
+        return
     legs=[edge(i,(i+1)%144) for i in range(144)]
     table('a_walk_dir',[d for d,_,_,_ in legs])
     table('a_walk_len',[n for _,n,_,_ in legs])

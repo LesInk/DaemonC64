@@ -11,7 +11,9 @@ Use this document to capture project intent, current focus, and outstanding work
 - Current artifacts: ACME stress targets in `src/stress.asm` / `src/engine/`, legacy playable `src/main.asm`, deferred `src/main.c`, and generated builds under `build/`.
 
 ## Active Goals
-Current experiment: [full dungeon](docs/full-dungeon.md) on `experiment/mixed-room-sizes`. The tour visits 57 rooms of nine sizes with 255 persistent monsters and 32 projectiles. The original 144-room layout remains at `a291a61` on `experiment/full-dungeon`. The smaller [camera anchors](docs/camera-anchors.md) workload is preserved at `4433556` and remains available as `--tier anchors`. The continuous composite-art renderer is preserved at `e50a672` on `experiment/composite-art` with its known timing failures. The approved sized demo is saved at `577ce2a` on `checkpoint/sized-creatures-demo` and `experiment/sized-creatures`. The approved character-grid demo is preserved at `c7253cb` on `checkpoint/character-grid-demo` and `experiment/character-creatures`. The earlier hybrid crowd renderer remains on `experiment/hybrid-crowd` (`71b9211`). See [sized creatures and smooth scrolling](docs/sized-creatures-and-scrolling.md).
+The [walking test](docs/controls.md) on `experiment/dungeon-walk` uses WASD and six visual powers. Launch it with `python tools/stress.py --tier dungeon --play`.
+
+The [full dungeon](docs/full-dungeon.md) benchmark is preserved at `9cc90f3` on `experiment/mixed-room-sizes`. The tour visits 57 rooms of nine sizes with 255 persistent monsters and 32 projectiles. The original 144-room layout remains at `a291a61` on `experiment/full-dungeon`. The smaller [camera anchors](docs/camera-anchors.md) workload is preserved at `4433556` and remains available as `--tier anchors`. The continuous composite-art renderer is preserved at `e50a672` on `experiment/composite-art` with its known timing failures. The approved sized demo is saved at `577ce2a` on `checkpoint/sized-creatures-demo` and `experiment/sized-creatures`. The approved character-grid demo is preserved at `c7253cb` on `checkpoint/character-grid-demo` and `experiment/character-creatures`. The earlier hybrid crowd renderer remains on `experiment/hybrid-crowd` (`71b9211`). See [sized creatures and smooth scrolling](docs/sized-creatures-and-scrolling.md).
 
 1. Continue engine development in ACME assembly, with a separate stress PRG; integrate the validated engine into the playable target later.
 2. Stabilize screen rendering, sprite movement, and joystick input.
@@ -25,7 +27,8 @@ Current experiment: [full dungeon](docs/full-dungeon.md) on `experiment/mixed-ro
 - [x] Populate the full level and check all 144 camera positions, including the outer corridors.
 - [x] Merge rooms in all nine sizes from 1 by 1 to 3 by 3 and check room labels across internal pans.
 - [x] Exercise 100 persistent mixed-size monsters, 32 projectiles and a 2?2 player crossing between three camera anchors.
-- [ ] Extend the anchor test with free navigation, denser encounters and projectile hits before treating it as a combat budget.
+- [x] Add free navigation with solid monsters and remove the scripted lane in walk mode.
+- [ ] Test denser encounters and projectile hits before treating this as a combat budget.
 - Earlier continuous artwork review command: `python tools/stress.py --tier sized --composite-art --model ntsc --visible`. Without the flag, the demo still uses repeated placeholders.
 - [x] Preserve the approved sized-creature demo at `577ce2a` before changing its artwork.
 - [x] Record the corrected [composite artwork and per-object color requirements](docs/composite-art.md).
@@ -43,7 +46,7 @@ Current experiment: [full dungeon](docs/full-dungeon.md) on `experiment/mixed-ro
 - [x] Save validated quick NTSC/PAL baselines with zero missed frames and at least 10% reserve; verify five deliberate-failure controls.
 - [ ] Run the long acceptance profile and add production features to the suite as they replace placeholders.
 - [x] Mock up the 2-row top, 18-row playfield, and 5-row HUD; assess a 32-column dungeon and mini-map placement.
-- [ ] Clarify the future input scheme before replacing the current joystick controls.
+- [x] Test WASD movement and powers 1-6 separately from the original joystick prototype.
 - [ ] Establish a stationary room with stable raster splits and frame-synchronized movement, then add room transitions and an early scrolling stress test.
 - [ ] Either finish true double buffering in `src/main.asm` or stop flipping `$D018` each frame until both screen pages are maintained.
 - [x] Choose ACME assembly as the active development path; defer the C/CC65 migration.
