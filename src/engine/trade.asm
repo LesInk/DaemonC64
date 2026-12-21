@@ -5,9 +5,15 @@ shop_click:
     jmp leave_town
 +
     cmp #15
-    beq sell_item
+    bne +
+    jmp sell_item
++
     cmp #14
     beq buy_potion
+    cmp #13
+    bne +
+    jmp buy_scroll
++
     sec
     sbc #2
     cmp #11
@@ -81,6 +87,7 @@ sell_item:
     sta pack,x
     jmp commit_item
 leave_town:
+    jsr town_return
     lda town_ready
     bne +
     lda #1

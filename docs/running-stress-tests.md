@@ -1,7 +1,7 @@
 # Running the block-out benchmark
 
 The playable game and scripted benchmarks share the ACME entry point
-[`src/stress.asm`](../src/stress.asm). The runner generates the required
+[`src/DiabloC64.asm`](../src/DiabloC64.asm). The runner generates the required
 artwork and assembles a separate PRG for each target. The default
 block-out benchmark measures a fixed workload with placeholder art.
 Use the [gameplay checks](cavern-combat.md) to measure the playable build.

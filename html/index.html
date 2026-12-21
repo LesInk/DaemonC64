@@ -23,9 +23,10 @@
 <p><a href="https://github.com/LesInk/DiabloC64/releases/tag/v0.03">Download DiabloC64 v0.03 for NTSC or PAL</a></p>
 <p>A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
 Start with 20 gold in the town shop, choose your equipment, and click <strong>DESCEND</strong>.
-The C64 generates 64 floors, one at a time, in about five seconds each.
-Each floor has a different combination of three enemy types. Find the
-dark-blue stairs to descend or the light-blue stairs to go back up.</p>
+The <strong>v0.04</strong> campaign has 15 generated floors and a final arena.
+Take the dark-blue stairs down, then defeat Cindermaw on floor 16 to win.
+Light-blue stairs go back up. Each arrival pauses combat until your first step.
+The v0.03 downloads above predate this campaign.</p>
 <p>Collect <a href="docs/equipment.html">equipment and treasure</a> in seven rarities.
 Hover to see bonuses and powers. Press <strong>C</strong> and <strong>I</strong> together to equip
 an item or compare your character's stats.</p>
@@ -61,8 +62,16 @@ Add <code>--model pal</code> for PAL. In VICE, <strong>Alt+M</strong> releases o
 <td>Drink a health or mana potion</td>
 </tr>
 <tr>
+<td>T</td>
+<td>Spend a scroll to open a portal. Step in to shop and click DESCEND to return</td>
+</tr>
+<tr>
 <td>C / I</td>
-<td>Toggle equipment or inventory. Open both to equip items</td>
+<td>Toggle character or inventory. Open both to equip items</td>
+</tr>
+<tr>
+<td>C then LEVEL UP</td>
+<td>Allocate five points with the mouse and confirm with OK</td>
 </tr>
 <tr>
 <td>M / Esc</td>
@@ -75,12 +84,12 @@ Add <code>--model pal</code> for PAL. In VICE, <strong>Alt+M</strong> releases o
 </tbody>
 </table></div>
 <h2 id="development">Development</h2>
-<p>The shop preserves floor 1 during trade. Travel between dungeon floors
+<p>The shop preserves the current floor during trade. Travel between dungeon floors
 regenerates the destination from its seed. Your character carries over,
 but monsters, ground loot and exploration reset. See the
 <a href="docs/depths.html">room and monster guide</a> for tactics and the full tour.</p>
 <p>The playable assembly entry point is
-<a href="../src/stress.asm"><code>src/stress.asm</code></a>. To check gameplay and frame timing in
+<a href="../src/DiabloC64.asm"><code>src/DiabloC64.asm</code></a>. To check gameplay and frame timing in
 VICE on both video standards, use the same executable paths with
 <code>python tools/stress.py --tier dungeon --check-play --model both</code>.</p>
 <p><a href="docs/controls.html">Controls</a> · <a href="docs/cavern-combat.html">Game mechanics and timing results</a> · <a href="docs/capacity.html">Memory and disk budget</a> · <a href="docs/index.html">All documentation</a></p>

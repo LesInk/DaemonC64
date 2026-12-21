@@ -39,12 +39,17 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
 
     frame_break = monitor.checkpoint(stop)
     advance(36)
-    # The new bestiary uses the start of the former free area.
-    free=symbols['depth_end']
-    guard=bytes([0xa5])*(symbols['enemy_phase']-free)
-    if not guard:
-        raise AssertionError('No space between level routines and actors')
-    write(free,guard)
+    # Make accidental writes into extension space visible. Use the current
+    # link boundaries so adding code or data shortens the guard automatically.
+    guards = {}
+    for start, end in [('depth_end', 'enemy_phase'), ('resident_end', 'HUD_SCREEN')]:
+        free = symbols[start]
+        length = symbols[end] - free
+        if length < 0:
+            raise AssertionError(f'{start} overlaps {end}')
+        if length:
+            guards[free] = bytes([0xa5]) * length
+            write(free, guards[free])
     if monitor.resource_int('JoyPort1Device') != 3:
         raise AssertionError('Expected 1351 on control port 1')
 
@@ -204,8 +209,11 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         expect('late_splits',0,2)
         if monitor.resource_int('Speed') != (1000 if depths else 100):
             raise AssertionError('Unexpected VICE speed')
-        if monitor.memory(free,len(guard),1)!=guard:
-            raise AssertionError('Game wrote into reclaimed RAM')
+        for free,guard in guards.items():
+            actual=monitor.memory(free,len(guard),1)
+            if actual!=guard:
+                offset=next(i for i,v in enumerate(actual) if v!=guard[i])
+                raise AssertionError(f'Game wrote into free RAM at ${free+offset:04x}')
         worst=read('max_cycles',2)
         budget=worst+allowance
         reserve=round(100*(1-budget/period),2)
@@ -224,7 +232,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     if depths:
         from depth_reference import tour
         counts = tour(monitor, symbols, out, frame_break, advance, read, write,
-                      expect, plane, click, arena, live, verify_floor)
+                      expect, plane, click, arena, live, verify_floor, point, button, half)
         return {**report('dungeon-depths'), **counts}
 
     expect('panel',6)
@@ -290,10 +298,17 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     point(79,64)
     expect('mouse_target',11)
     point(32,18)
-    if header()!=monitor.memory(symbols['title'],20):
-        raise AssertionError('Wall did not restore the standard header')
+    if header()!=monitor.memory(symbols['hud_messages']+29*20,20):
+        raise AssertionError('Wall did not restore the arrival prompt')
     point(59,52)
     expect('mouse_target',12)
+    click()
+    expect('game_started',0)
+    expect('mana',100)
+    expect('a_play',0,2)
+    # Start the impact fixture at the known spawn coordinates. The travel
+    # suite also exercises the normal first step and return from town.
+    write('game_started',1)
     click()
     expect('mana',95)
     expect('fx_priority',1)
@@ -784,7 +799,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     click()
     advance(20)
     expect('map_mode',0)
-    # Isolate the VIC from combat. Deliberately form arbitrary vertical
+    # Isolate the VIC from combat. Deliberately form arbitrary tile
     # neighbors, including combinations impossible in a real dungeon.
     # Inspect completed frames at the next top IRQ. A long copy can cross
     # the frame boundary, so finish_work alone is not a display checkpoint.
@@ -793,7 +808,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     write('grid_fx_enable',0)
     write('mouse_x',struct.pack('<HB',307,4))
     write('smooth',1)
-    world=bytes((7*y*y+x*(1+y%3))%41 for y in range(25) for x in range(128))
+    world=bytes((7*y*y+x*(1+y%3))%41 for y in range(58) for x in range(128))
     write(0x8000,world)
     sheet(0)
     codes=plane('a_single',41)
@@ -813,22 +828,28 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                 write('game_started',0)
 
     centers=list(zip(plane('a_anchor_x',144),plane('a_anchor_y',144)))
-    for start,target in ((0,7),(7,0)):
-        expect('coarse_y',start)
-        # Use actual camera anchors at the west edge of the level.
-        for name,value in dict(a_min_y=0,a_min_x=0,a_vertical_pan=1,a_pan_height=25,
-                               a_pan_width=32,a_len=14,a_progress=0,a_prep_row=0,
-                               a_mode=1,game_started=1,a_target=centers.index((0,target))).items():
+    def pan(start, target, smooth):
+        sx,sy=start
+        tx,ty=target
+        dx,dy=abs(tx-sx),abs(ty-sy)
+        length=2*(dx+dy)
+        write('smooth',smooth)
+        for name,value in dict(a_min_y=min(sy,ty),a_min_x=min(sx,tx),
+                               a_vertical_pan=int(dy!=0),a_pan_height=18+dy,
+                               a_pan_width=32+dx,a_len=length,a_progress=0,a_prep_row=0,
+                               a_mode=1,game_started=1,a_target=centers.index(target)).items():
             write(name,value)
-        advance(13)
+        advance((18+dy+1)//2)
         expect('a_mode',2)
         checkpoint=monitor.command(0x12,struct.pack('<HHBBBBB',addr,addr,1,1,4,0,0))
         next_top()
-        for i in range(15):
+        for i in (range(length+1) if smooth else (0,length)):
             next_top()
-            step=i if target else 14-i
-            expect('s_phase_front',2*(step%2))
-            monitor.screenshot(out/f'pan-{start}-{i}.png')
+            px=sx*8+(4*i if tx>sx else -4*i if tx<sx else 0)
+            py=sy*8+(4*i if ty>sy else -4*i if ty<sy else 0)
+            expect('s_phase_front',(py%8)//2)
+            expect('fine_front',7-px%8)
+            monitor.screenshot(out/f'pan-{sx}-{sy}-{smooth}-{i}.png')
             w,_,_,_,pix=monitor.last_display
             # On arrival the minimap viewport sprite and orb shine resume.
             fixed=b''.join(pix[y*w+ox:y*w+ox+320] for y in range(oy,oy+200)
@@ -839,22 +860,40 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                 if any(fixed[y*320+x] for y in range(8,16) for x in range(288)):
                     raise AssertionError('Unexpected text below status line')
                 bands=fixed
-            elif i<14 and fixed!=bands:
+            elif i<length and fixed!=bands:
                 raise AssertionError(f'Header or HUD moved at {start=} {i=}')
             for y in range(144):
-                row,line=divmod(step*4+y,8)
+                row,line=divmod(py+y,8)
+                first=row*128+px//8
                 buf=bytearray()
-                for tile in world[row*128:row*128+32]:
+                for tile in world[first:first+33]:
                     v=font[codes[tile]*8+line]
                     buf.extend(inks[tile] if v&(128>>bit) else 0 for bit in range(8))
                 off=(oy+16+y)*w+ox+31
-                if pix[off:off+256]!=buf:
-                    raise AssertionError(f'Vertical pan pixel mismatch at {start=} {i=} {y=}')
+                if pix[off:off+256]!=buf[px%8:px%8+256]:
+                    raise AssertionError(f'Pan pixel mismatch at {start=} {target=} {smooth=} {i=} {y=}')
         monitor.command(0x13,checkpoint[:4])
         write('game_started',0)
         advance()
-        expect('coarse_y',target)
+        expect('coarse_x',tx)
+        expect('coarse_y',ty)
         expect('a_mode',0)
+
+    # Exercise partial pages, the maximum 12-cell sweep, and the jump
+    # path which must prime its own addresses without an edge frame.
+    # Muting music on the long pans makes the copy start earlier, the
+    # worst case for tearing when a band catches up to the raster.
+    for start,target in [((0,0),(0,7)), ((20,0),(32,0)), ((0,27),(0,39))]:
+        write('coarse_x',start[0])
+        write('coarse_y',start[1])
+        write('a_anchor',centers.index(start))
+        sheet(0)
+        write('music_on',int(start==(0,0)))
+        for smooth in (1,0):
+            pan(start,target,smooth)
+            pan(target,start,smooth)
+    write('music_on',1)
+    write('smooth',1)
     # Exercise the entire score in idle mode. A forced effect in the
     # ten-second gap verifies that the SID event channel still runs.
     write('game_started',0)

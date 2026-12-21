@@ -20,7 +20,7 @@
 <h1 id="diabloc64-project-plan">DiabloC64 project plan</h1>
 <h2 id="current-game">Current game</h2>
 <p>Build the single-player Commodore 64 game in ACME assembly. The playable
-game and the scripted benchmarks share <a href="../src/stress.asm">src/stress.asm</a>
+game and the scripted benchmarks share <a href="../src/DiabloC64.asm">src/DiabloC64.asm</a>
 and the modules in <code>src/engine/</code>. The <a href="../tools/stress.py">runner</a> generates
 assets, assembles the selected program and writes outputs under <code>build/</code>.</p>
 <p>Run <code>python tools/stress.py --tier dungeon --play</code> from the repository root.
@@ -46,10 +46,16 @@ Use GTK3 VICE 3.8 C64SC with a proportional 1351 mouse on port 1. See
 <td>v0.03</td>
 <td><a href="docs/equipment.html">Seven equipment rarities, item powers, attributes, damage types and treasure</a></td>
 </tr>
+<tr>
+<td>v0.04</td>
+<td><a href="docs/depths.html">15 floors and a final showdown</a>, <a href="docs/equipment.html">XP and stat allocation</a>, town portals and distinct enemy projectiles</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="priorities">Priorities</h2>
 <ul>
+<li>Use the <a href="docs/capacity.html#resident-game">resident memory budget</a> to
+plan new items and equipment handling. Check the printed free space after each playable build.</li>
 <li>Keep movement at the video frame rate, about 60 Hz NTSC and 50 Hz PAL.
 Defer decorative HUD work when needed. Keep off-screen monster positions,
 collision footprints and behavior independent of the visible display.</li>
@@ -83,11 +89,11 @@ to cover NTSC and PAL.</p>
 </tr>
 <tr>
 <td><code>python tools/stress.py --tier dungeon --check-depths</code></td>
-<td>Accelerated floor tour and monster tactics</td>
+<td>Floor tour, tactics, portals, fire and victory</td>
 </tr>
 <tr>
 <td><code>python tools/stress.py --tier dungeon --check-gear</code></td>
-<td>Accelerated equipment, drops, powers and damage checks</td>
+<td>Equipment, drops, damage, XP and stat allocation</td>
 </tr>
 <tr>
 <td><code>python tools/stress.py --tier dungeon</code></td>

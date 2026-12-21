@@ -1,6 +1,6 @@
 ; One generated floor is resident. The shop suspends the first floor.
 ; Both stair tiles and keyboard edges feed the same transition here.
-DEPTH_COUNT = 64
+DEPTH_COUNT = 16
 depth: !byte 1
 ascending: !byte 0
 stair_cmd: !byte 0
@@ -56,6 +56,10 @@ no_travel:
 town_down:
     jmp leave_town
 travel_play:
+    cmp #2
+    bne +
+    jmp visit_town
++
     cmp #1
     beq descend
     cmp #8
@@ -97,6 +101,7 @@ travel_start:
 ; Each chapter permutes the three independent columns of the bestiary.
 ; Keep a stable layout when revisiting a depth within this campaign.
 floor_setup:
+    jsr reset_floor_events
     lda depth
     sec
     sbc #1
@@ -256,6 +261,11 @@ stamp_depth:
     sta title+23
     sta title+28
     lda room_style
+    ldx depth
+    cpx #DEPTH_COUNT
+    bne +
+    lda #8
++
     asl
     asl
     tax
@@ -269,4 +279,4 @@ stamp_depth:
     cmp #4
     bne -
     jmp floor_badge
-room_names: !scr "cave","keep","nest","mine","tomb","maze","hive","rift"
+room_names: !scr "cave","keep","nest","mine","tomb","maze","hive","rift","lair"

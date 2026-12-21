@@ -26,12 +26,16 @@ def generate(out: Path, playable=False):
     digits = ("010/110/010/010/111",) + digits[:5]
     for i in range(6):
         x = 56 + i * 24
-        box(x, 12, 22, 26)
+        box(x, 12, 22, 20 if playable else 26)
         box(x + 8, 2, 8, 7, i % 2 == 0)
         for y, row in enumerate(digits[i].split('/')):
             for dx, bit in enumerate(row):
                 if bit == '1':
                     box(x + 9 + dx * 2, 19 + y * 2, 2, 2, True)
+    if playable:
+        # Reserve one separate color cell per XP increment under the belt.
+        for i in range(18):
+            box(56+8*i, 35, 7, 3, True)
     box(271, 3, 34, 34)
     for y in range(32):
         for x in range(32):
@@ -75,7 +79,12 @@ def generate(out: Path, playable=False):
     effects = bytearray()
     for dx,dy in ((1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1)):
         points={(12+dx*t,10+dy*t) for t in range(-5,6)}
-        points.update(((12,8),(12,12),(10,10),(14,10)))
+        if playable:
+            for i in (1,2,3):
+                for side in (-1,1):
+                    points.add((12+dx*(5-i)+dy*i*side,10+dy*(5-i)-dx*i*side))
+        else:
+            points.update(((12,8),(12,12),(10,10),(14,10)))
         for y in range(21):
             bits=sum(1 << (23-x) for x in range(24) if (x,y) in points)
             effects.extend(bits.to_bytes(3,'big'))

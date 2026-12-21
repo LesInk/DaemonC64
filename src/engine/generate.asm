@@ -4,20 +4,6 @@
 generating: !byte 0
 seed: !word 1
 gen_n: !byte 0
-gx = $46
-gy = $47
-gw = $48
-gh = $49
-cx = $4a
-cy = $4b
-gen_col = $4c
-gen_row = $4d
-gen_roll = $4e
-gen_id = $4f
-gen_bits = $50
-gen_byte = $51
-gen_tile = $52
-gen_batch = $53
 axis: !byte 6,16,26,36,48,60,70,80,90,100,112,122
 random:
     ; Galois LFSR. Fold the high byte into the result so consecutive
@@ -106,6 +92,7 @@ gen_clear:
 -
     sta row_heads,x
     sta actor_next,x
+    sta enemy_hp,x
     sta enemy_phase,x
     sta enemy_flash,x
 !for page,0,3 { sta A_SAVED+page*256,x }
@@ -161,6 +148,11 @@ gen_rooms:
     cmp #6
     bcs +
     jsr species
++
+    lda depth
+    cmp #DEPTH_COUNT
+    bne +
+    jmp carve_arena
 +
     lda #2
     sta gen_batch
@@ -417,6 +409,11 @@ plan_continue:
 spawn_hp: !byte 20,4,10,24
 loot_cycle: !byte 17,18,26,22,17,18,26,27
 populate:
+    lda depth
+    cmp #DEPTH_COUNT
+    bne +
+    jmp populate_arena
++
     lda #3
     sta gen_batch
 pop_site:
@@ -507,13 +504,18 @@ pop_done:
     sty gy
     ldx #0
     jsr spawn_actor
+mark_stairs:
     dec $01
     ldx #7
 -
     lda $4800+124*8,x
     sta map_plan,x
+    lda depth
+    cmp #DEPTH_COUNT
+    beq +
     lda $4800+125*8,x
     sta map_plan+2040,x
++
     dex
     bpl -
     inc $01

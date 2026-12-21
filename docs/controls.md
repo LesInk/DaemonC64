@@ -8,9 +8,15 @@ Commodore 1351 on port 1. Click the window for keyboard focus. **Alt+M**
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 
 **Start in town** with 20 gold. Click a gear row to buy it for 5 gold,
-or click HP / MP to buy a potion for 2. Click a bag item, then **SELL
+click HP / MP to buy a potion for 2, or buy a scroll for 3. Click a bag item, then **SELL
 HELD** for 3 gold. **DESCEND** enters floor 1. Allow about five seconds to
 build each floor. The header shows the floor and room style. **FL** beside the minimap keeps the two-digit floor visible while you inspect an item.
+
+![Wooden shop counter with scrolls and the inventory](images/shop.png)
+
+**Move to start.** On each floor and after a shopping trip, the first
+successful step resumes play. You can aim, inspect gear and select a
+skill safely before moving. Clicking a monster will not start a fight.
 
 Walk over dark-blue stairs to go down or light-blue stairs to go up.
 Floor 1 leads up to the shop. Returning from the shop resumes the same
@@ -26,13 +32,34 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.
 | Move the mouse | Hover over a creature, item, stair, power icon or bulb for details. |
 | **1** through **6** or click a power | Select a power without casting, including during a cooldown. |
 | **Q** / **E** | Drink a health / mana potion. Each normally restores half the maximum, capped at full. A descending tone signals an empty stack or a full bulb. |
-| **C** | Toggle the character sheet and equipment on the left. |
+| **T** | Use a town scroll during play. Walk into the cyan portal to shop. |
+| **C** | Toggle the character sheet. Click LEVEL UP to assign pending points. |
 | **I** | Toggle the 16-slot inventory and gold total on the right. |
 | **Esc** | Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Restart asks for confirmation. |
 | **M** or click the minimap | Pause and open the discovered map. Repeat to return. |
-| **+** | Test descent from anywhere in play, or leave town. Stops at floor 64. |
+| **+** | Test descent from anywhere in play, or leave town. Stops at floor 16. |
 | **-** | Test ascent from anywhere in play. From floor 1 this opens town. |
 | **Return** after defeat | Stand back up in place at full health with a short grace period. |
+
+### Town scrolls
+
+Start with two scrolls and carry up to four. The parchment left of the
+mana bulb shows how many remain. **T** opens a portal beside you on a
+clear step. You keep your scroll if there is no room or a portal is
+already open. Step into it and click **DESCEND** or press **+** in town.
+You return to the same spot with the same monsters, loot, map and shots.
+The portal closes. Changing dungeon floors also removes an unused portal.
+
+### Experience
+
+The blue segments under the skill buttons track XP. A gold plus means
+you can open **C** and click **LEVEL UP**. Use the on-screen **+** and
+**-** beside STR, INT, DEX and CON. Spend five points and click **OK**.
+Cancel, Esc or closing with **C** discards this draft and saves the
+points for later. See [leveling up](equipment.md#leveling-up).
+
+Defeat [Cindermaw on floor 16](depths.md#floor-16) to win. On the
+victory screen, click **NEW GAME** or press **Return** to start over.
 
 ### Equipment
 

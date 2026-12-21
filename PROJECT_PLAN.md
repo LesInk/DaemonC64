@@ -3,7 +3,7 @@
 ## Current game
 
 Build the single-player Commodore 64 game in ACME assembly. The playable
-game and the scripted benchmarks share [src/stress.asm](src/stress.asm)
+game and the scripted benchmarks share [src/DiabloC64.asm](src/DiabloC64.asm)
 and the modules in `src/engine/`. The [runner](tools/stress.py) generates
 assets, assembles the selected program and writes outputs under `build/`.
 
@@ -16,9 +16,12 @@ Use GTK3 VICE 3.8 C64SC with a proportional 1351 mouse on port 1. See
 | v0.01 | [Cavern combat](docs/cavern-combat.md), procedural dungeon, shop, equipment, map and settings |
 | v0.02 | [Hardware scrolling](docs/cavern-combat.md#hardware-scrolling), [64 floors, eight layouts and 24 monster types](docs/depths.md) |
 | v0.03 | [Seven equipment rarities, item powers, attributes, damage types and treasure](docs/equipment.md) |
+| v0.04 | [15 floors and a final showdown](docs/depths.md), [XP and stat allocation](docs/equipment.md), town portals and distinct enemy projectiles |
 
 ## Priorities
 
+- Use the [resident memory budget](docs/capacity.md#resident-game) to
+  plan new items and equipment handling. Check the printed free space after each playable build.
 - Keep movement at the video frame rate, about 60 Hz NTSC and 50 Hz PAL.
   Defer decorative HUD work when needed. Keep off-screen monster positions,
   collision footprints and behavior independent of the visible display.
@@ -40,8 +43,8 @@ to cover NTSC and PAL.
 | --- | --- |
 | `python tools/stress.py --tier dungeon --play --build-only` | Assemble the playable PRG without starting VICE |
 | `python tools/stress.py --tier dungeon --check-play` | Stock-speed combat, controls, exploration and frame timing |
-| `python tools/stress.py --tier dungeon --check-depths` | Accelerated floor tour and monster tactics |
-| `python tools/stress.py --tier dungeon --check-gear` | Accelerated equipment, drops, powers and damage checks |
+| `python tools/stress.py --tier dungeon --check-depths` | Floor tour, tactics, portals, fire and victory |
+| `python tools/stress.py --tier dungeon --check-gear` | Equipment, drops, damage, XP and stat allocation |
 | `python tools/stress.py --tier dungeon` | [Scripted room tour](docs/full-dungeon.md) with 255 monsters and 32 projectiles |
 
 The stock-speed test requires zero missed frames, zero late screen splits

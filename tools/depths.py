@@ -1,4 +1,4 @@
-"""Build eight 256-byte art pages and the 64 resident floor combinations.
+"""Build eight 256-byte art pages and the sixteen resident floor combinations.
 
 Each column is selected independently. Only the current trio and their
 attack poses are copied into the active VIC font. All art here is 1bpp.
@@ -107,8 +107,8 @@ def roster(index):
 
 
 def generate(out):
-    trios=[roster(i) for i in range(64)]
-    assert len(set(trios))==64
+    trios=[roster(i) for i in range(16)]
+    assert len(set(trios))==16
     patterns={tuple(FAMILIES[f][size][2] for size,f in enumerate(trio)) for trio in trios}
-    assert len(patterns)==64
+    assert len(patterns)==16
     (out/'depth-art.bin').write_bytes(b''.join(art_page(n) for n in range(8)))

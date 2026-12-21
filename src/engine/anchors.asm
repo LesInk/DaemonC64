@@ -1,6 +1,56 @@
-; Single-scenario anchor stress target. Shared benchmark owns the raster,
-; CIA timing, screen guards, effects scheduler and HUD. Unlike the continuous
-; renderer, this target keeps one physical matrix and one physical VIC bank.
+; The playable dungeon and scripted anchor tours use a single playfield
+; matrix and one VIC bank. The shared engine handles raster and CIA timing.
+;
+; Describe shared zero-page scratch before any routine uses it. A
+; forward reference can force ACME to reserve three bytes for an
+; instruction that would only take two with zero-page addressing.
+; The IRQ leaves these main-thread workspaces alone.
+a_newx = $28
+a_newy = $29
+a_oldx = $2a
+a_oldy = $2b
+a_width = $2c
+a_height = $2d
+a_left = $2e
+a_top = $2f
+a_actor = $30
+a_n = $31
+a_edge = $32
+a_art_index = $33
+a_rows = $34
+a_columns = $35
+a_first = $36
+a_second = $38
+a_pair = $3a
+a_strip = $3c
+!if WALK {
+a_strip_x = $3e
+
+; Floor generation shares coordinates with item placement and loot.
+gx = $46
+gy = $47
+gw = $48
+gh = $49
+cx = $4a
+cy = $4b
+gen_col = $4c
+gen_row = $4d
+gen_roll = $4e
+gen_id = $4f
+gen_bits = $50
+gen_byte = $51
+gen_tile = $52
+gen_batch = $53
+placed_tile = $54
+saved_slot = $55
+
+; Scripted targets declare their own scratch in grid-data.asm.
+g_tmp = $ca
+g_localx = $cb
+g_localy = $cc
+}
+
+!if WALK = 0 {
 s_vic_back: !byte $12
 c_bank_back: !byte 2
 c_bank_front: !byte 2
@@ -14,9 +64,12 @@ c_extra_color: !byte 0
 c_display_seq: !byte 0
 c_capture_seq: !byte 0
 c_late_publications: !word 0
+}
 c_peak_step: !word 0
+!if WALK = 0 {
 c_map_static: !byte 0
 COMPOSITE_COLOR_CYCLES = 0
+}
 !if WALK {
 ; Indexed by display mode: aligned, paused map, four-pixel Y offset.
 ; Mode 2 moves the badlines by four lines without changing the font.
@@ -31,6 +84,7 @@ grid_init:
 c_restore_compressed_hud:
 c_apply_colors:
     rts
+!if WALK = 0 {
 grid_publication:
     lda a_probe
     beq +
@@ -43,6 +97,7 @@ a_checkpoint:
 c_apply_live_patch:
     lda #0
     rts
+}
 
 ; A pan advances the camera clock. The tour updates each effect per tick.
 ; Play mode alternates shot groups and schedules monsters within a budget.
@@ -52,18 +107,18 @@ a_transitions: !word 0
 a_anchor: !byte 0
 a_target: !byte 0
 a_mode: !byte 0
-a_path: !byte 0
+!if WALK = 0 { a_path: !byte 0 }
 !if DUNGEON {
-a_leg_step: !byte 0
+!if WALK = 0 { a_leg_step: !byte 0 }
 A_SAVED = $f400
 } else {
 A_SAVED = $c800
 }
 a_fault: !byte 0
 a_cursor: !byte 1
-a_next: !byte 0
+!if WALK = 0 { a_next: !byte 0 }
 a_queue: !byte 0
-a_probe: !byte 0
+!if WALK = 0 { a_probe: !byte 0 }
 a_tick: !byte 0
 grid_reset:
 !if DUNGEON & (WALK = 0) { jsr a_room_number }
@@ -74,6 +129,7 @@ grid_reset:
     sta coarse_x
     lda a_anchor_y
     sta coarse_y
+!if WALK = 0 {
     ldx #EFFECT_COUNT-1
 a_init_fx:
     lda g_fx_start_x,x
@@ -90,21 +146,21 @@ a_init_fx:
     tax
 -
 !if DUNGEON {
-!if WALK {
-!for page,0,3 { sta A_SAVED+256*page,x }
-    cpx #160
-    bcs +
-    sta $f800,x
-+
-} else { !for page,0,8 { sta A_SAVED+256*page,x } }
+!for page,0,8 { sta A_SAVED+256*page,x }
 } else {
 !for page,0,3 { sta A_SAVED+256*page,x }
 }
     inx
     bne -
-!if WALK {
-    ; No reserved cells under the knight, including at the initial spawn.
-    sta grid_fx_enable
+    lda #27
+!for plane,0,3 { sta A_SAVED+plane*(CREATURE_COUNT+1) }
+    ldx #0
+a_initial_row:
+} else {
+    ; The game starts in town. gen_clear resets the underlays before
+    ; each floor and game_init clears the live projectile arrays.
+    ldx #0
+    stx grid_fx_enable
 -
     lda boot_inks,x
     sta a_tint,x
@@ -119,14 +175,7 @@ a_init_fx:
     jsr recalc
     jsr refresh_scales
     jmp orb_init
-} else {
-    lda #27
-!for plane,0,3 { sta A_SAVED+plane*(CREATURE_COUNT+1) }
-}
-    ; Boot-time full redraw. Subsequent stationary updates patch dirty cells.
-    ldx #0
-a_initial_row:
-!if WALK { jsr a_restore_row : jmp a_restore_next
+    ; Redraw a row from the live world after a panel or map is closed.
 a_restore_row:
 }
     stx row_index
@@ -163,13 +212,12 @@ a_restore_row:
     dey
     bpl -
     ldx row_index
-!if WALK { rts
-a_restore_next:
-}
+!if WALK { rts } else {
     inx
     cpx #18
     bne a_initial_row
     rts
+}
 
 a_step:
 !if WALK {
@@ -226,12 +274,13 @@ input_done:
     beq +
     jmp map_frame
 +
-    lda game_started
-    beq game_idle
     lda health
     bne +
-game_idle:
     rts
++
+    lda game_started
+    bne +
+    jmp arrival_step
 +
 }
     lda a_mode
@@ -249,23 +298,36 @@ a_gameplay:
     lda a_play
     and #31
     sta a_tick
+!if WALK = 0 {
     inc a_play
     bne +
     inc a_play+1
 +
-!if WALK = 0 { jsr grid_effects }
+    jsr grid_effects
+}
     lda #0
     sta a_queue
 !if WALK {
+    jsr field_tick
     jsr walk_step
     lda stair_cmd
     ora panel
     bne a_publish
     lda a_mode
     bne a_publish
+    ; Expiry rings advance only on frames that will service them.
+    inc a_play
+    bne +
+    inc a_play+1
++
     dec $01
     jsr combat_step
     inc $01
+    lda victory
+    beq +
+    lda #8
+    jmp panel_open
++
     jsr game_present
     jmp a_publish
 } else {
@@ -336,7 +398,7 @@ a_publish:
 +
     jsr a_flush
 a_play_done:
-!if WALK { jmp player_tint }
+!if WALK { jmp player_tint } else {
     ; Initial loot coverage and uncovering, then each departure.
     lda a_play+1
     bne +
@@ -352,6 +414,7 @@ a_probe_now:
     inc a_probe
 +
     rts
+}
 
 !if DUNGEON & (WALK = 0) {
 ; The camera anchor can change within a single chamber. Translate it to
@@ -396,6 +459,19 @@ a_room_number:
 }
 !if * > $2000 { !error "Anchor front overlaps copy kernel" }
 * = $2000
+!if WALK {
+    !source "src/engine/pan-copy.asm"
+    ; Keep map and loot together immediately after the copy code.
+    ; New resident gameplay modules can grow here up to the HUD matrix.
+    !source "src/engine/explore.asm"
+    !source "src/engine/loot.asm"
+    !source "src/engine/progression.asm"
+    !source "src/engine/portal.asm"
+    !source "src/engine/finale.asm"
+    !source "src/engine/counter.asm"
+resident_end:
+    !if * > HUD_SCREEN { !error "Game code overlaps HUD matrix" }
+} else {
 ; One 6510 LAX loads the screen code into A for the matrix and X for color.
 ; Each row starts with its own zero-page pointer into a frozen 64-wide strip.
 ; Work follows the raster from top to bottom after the VIC latched each row.
@@ -412,3 +488,4 @@ a_copy_strip:
 }
     rts
 !if * > $3c00 { !error "Anchor copy kernel overlaps ABI" }
+}

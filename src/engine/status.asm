@@ -92,27 +92,20 @@ floor_badge:
     dex
     bpl -
     rts
-cap_numbers:
-    lda max_hp
-    jsr two_digits
-    stx hud_messages+7*20+14
-    sta hud_messages+7*20+15
-    lda max_mp
-    sec
-    sbc #100
-    jsr two_digits
-    stx hud_messages+8*20+15
-    sta hud_messages+8*20+16
-    rts
-two_digits:
-    ldx #48
--
-    cmp #10
-    bcc +
-    sbc #10
-    inx
-    bne -
-+
-    adc #48
-    rts
+; Three aligned VIC sprites. Enemy bullets, ordinary flames and the
+; final boss's larger hollow fireball read differently at a glance.
+!if * > $7340 { !error "Stats overlap projectile sprites" }
+* = $7340
+    !fill 8*3,0
+    !byte 0,$1c,0, 0,$3e,0, 0,$36,0, 0,$3e,0, 0,$1c,0
+    !fill 25,0
+    !fill 5*3,0
+    !byte 0,$08,0, 0,$18,0, 0,$1a,0, 0,$5e,0, 0,$7f,0
+    !byte 0,$77,0, 0,$63,0, 0,$36,0, 0,$1c,0
+    !fill 22,0
+    !fill 3*3,0
+    !byte 0,$04,0, 0,$0c,0, 0,$1c,0, 0,$9c,$80, 0,$fd,$80
+    !byte 1,$ff,$c0, 1,$ef,$c0, 3,$c7,$e0, 3,$93,$e0
+    !byte 1,$39,$c0, 1,$bb,$c0, 0,$c7,$80, 0,$7f,0, 0,$3e,0
+    !fill 13,0
 effects_end:

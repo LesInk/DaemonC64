@@ -3,7 +3,7 @@ from depths import FAMILIES, art_page, roster
 
 
 def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
-         plane, click, arena, live, verify_floor):
+         plane, click, arena, live, verify_floor, point, button, half):
     def until(label):
         pc = symbols[label]
         checkpoint = monitor.checkpoint(pc)
@@ -38,7 +38,8 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
         expect('late_splits', 0, 2)
         if plane('title', 23)[21:] != f'{number:02}'.encode():
             raise AssertionError(f'Incorrect header on floor {number}')
-        return verify_floor()
+        if number != 16:
+            return verify_floor()
 
     def step_on(tile):
         # Stage the stair in reach. Use the normal movement collision,
@@ -98,7 +99,7 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
     near = ([],[6],[8]*3,[],[6],[6],[],[8]*3,[],[6],[6],[6],[8]*3,[8]*3,[6],[])
     seen = set()
     patterns = set()
-    for number in range(1,65):
+    for number in range(1,16):
         if number > 1:
             key(1)
             arrive(number)
@@ -107,7 +108,7 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
         patterns.add(tactics)
         if plane('family',3) != bytes(trio) or plane('tactic',3) != bytes(tactics):
             raise AssertionError(f'Incorrect roster on floor {number}')
-        if number <= 8 or number == 64:
+        if number <= 8 or number == 15:
             monitor.screenshot(out/f'level-{number:02}.png')
         # Leave all 255 actors active during a burst of player fire.
         write('game_started',1)
@@ -143,9 +144,14 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
             write('game_started',0)
         if number % 8 == 0:
             print(f'Checked {number} floors', flush=True)
-    key(1)
-    expect('depth',64)
-    expect('generating',0)
-    if len(seen) != 24 or len(patterns) != 64:
+    if len(seen) != 24 or len(patterns) != 15:
         raise AssertionError('Missing species or repeated tactical mix')
-    return dict(floors=64, species=len(seen), tactical_mixes=len(patterns))
+    key(1)
+    arrive(16)
+    key(1)
+    expect('depth',16)
+    expect('generating',0)
+    from finale_reference import showdown
+    showdown(monitor, symbols, out, advance, read, write, expect, plane,
+             click, live, point, button, half, key, until)
+    return dict(floors=16, species=len(seen)+1, tactical_mixes=len(patterns), victory=True)

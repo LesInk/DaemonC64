@@ -5,10 +5,16 @@ combat_step:
     sta hit_used
     sta grid_fx_enable
     sta grid_fx_msb
+    jsr burn_contact
     jsr expire_pose
     jsr expire_flash
     jsr try_cast
+    lda victory
+    bne turns_done
     jsr missiles
+    lda victory
+    bne turns_done
+    jsr furnace_attack
     ; Bounded round robin. Yield before an expensive actor if the CIA
     ; timer shows insufficient time for that turn and the dirty-cell flush.
     lda #8
@@ -30,6 +36,9 @@ next_turn:
     beq skip_turn
     lda enemy_flash,x
     bne skip_turn
+    lda a_size,x
+    cmp #4
+    beq skip_turn
     jsr enemy_turn
 skip_turn:
     inc a_cursor
@@ -136,6 +145,9 @@ bolt_loop:
     lda shot_life,x
     beq bolt_skip
     jsr advance_bolt
+    lda victory
+    beq bolt_skip
+    rts
 bolt_skip:
     lda bolt_index
     clc
@@ -182,6 +194,12 @@ advance_bolt:
     bne +
 hit_rock:
     jmp bolt_stop
++
+    cmp #44
+    bcc +
+    cmp #60
+    bcs +
+    jmp bolt_monster
 +
     cmp #25
     beq bolt_actor
@@ -327,14 +345,14 @@ bolt_show:
     lda bolt_colors,x
     sta shot_color,y
     rts
-bolt_colors: !byte 3,14,5,7,10,1,15,7,8
-spell_harm: !byte 2,4,3
+bolt_colors: !byte 3,14,5,7,10,1,15,7,8,10
+spell_harm: !byte 2,4,3,12
 ; Physical weapons, fire magic and arcane magic. Classify each
 ; projectile at impact so arrows still use DEX after a skill switch.
 PHYSICAL = 0
 FIRE = 1
 ARCANE = 2
-damage_school: !byte PHYSICAL,PHYSICAL,FIRE,ARCANE,FIRE,ARCANE,PHYSICAL,FIRE,FIRE
+damage_school: !byte PHYSICAL,PHYSICAL,FIRE,ARCANE,FIRE,ARCANE,PHYSICAL,FIRE,FIRE,FIRE
 incoming_type: !byte 0
 outgoing_type: !byte 0
 shown: !byte 0
@@ -389,6 +407,11 @@ hurt_enemy:
     sta impact_y
 find_impact:
     lda (srcptr),y
+    cmp #44
+    bcc +
+    ldx #255
+    bne impact
++
     tay
     lda impact_y
     sec
@@ -437,6 +460,11 @@ hit_value:
     bcs take_hit
     inc mana
 take_hit:
+    lda a_size,x
+    cmp #4
+    bne +
+    jmp damage_boss
++
     lda enemy_hp,x
     beq impact_done
     sec
@@ -478,6 +506,7 @@ expire_flash:
     bne repaint_actor
     stx a_actor
     jsr unlink
+    jsr gain_xp
     jsr drop_coin
     ldx a_actor
     jsr actor_rect

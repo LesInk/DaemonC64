@@ -25,6 +25,11 @@ panel_block:
     rts
 deferred_menu: !byte 0
 panel_check_menu:
+    lda panel
+    cmp #7
+    bcc +
+    jmp special_input
++
     lda panel_keys
     ora deferred_menu
     ldx #0
@@ -65,7 +70,9 @@ ui_mouse:
     lda mouse_click
     bne ui_click
     lda repaint
-    bne ui_return
+    beq +
+    rts
++
     cpx #255
     beq no_hover
     cpx #11
@@ -108,6 +115,17 @@ ui_click:
 ui_options:
     jmp menu_click
 select_slot:
+    lda panel
+    and #1
+    beq +
+    lda ui_y
+    cmp #17
+    bne +
+    lda ui_x
+    cmp #16
+    bcs +
+    jmp start_edit
++
     cpx #255
     beq check_drop
     jmp select_item
@@ -308,6 +326,10 @@ paint_row:
     bcc sheet_row
     cmp #6
     beq sheet_row
+    cmp #7
+    bcc +
+    jmp special_row
++
     jsr options_row
     jmp ui_next
 sheet_row:
@@ -323,6 +345,10 @@ left_row:
     and #2
     beq ui_next
     jsr inventory_row
+    lda panel
+    cmp #6
+    bne ui_next
+    jmp shop_frame
 ui_next:
     rts
 ui_batch: !byte 0
@@ -522,7 +548,7 @@ character_stats:
     cpx #16
     bcc +
     beq paint_potions
-    rts
+    jmp level_button
 paint_potions:
     ldy #2
     lda #118
@@ -558,18 +584,28 @@ paint_potions:
     lda stat_l-11,x
     tax
     lda strength,x
-    jsr two_digits
     ldy #6
-    sta (dstptr),y
-    dey
-    txa
-    sta (dstptr),y
+    jsr stat_value
     ldx ui_line
     lda stat_r-11,x
     tax
     lda strength,x
-    jsr two_digits
     ldy #14
+stat_value:
+    ; Up to 96 permanent points plus the equipped bonuses.
+    cmp #100
+    bcc +
+    sbc #100
+    pha
+    dey
+    dey
+    lda #49
+    sta (dstptr),y
+    iny
+    iny
+    pla
++
+    jsr two_digits
     sta (dstptr),y
     dey
     txa
@@ -723,11 +759,11 @@ panel_header:
 +
     rts
 panel_titles:
-    !word title,char_title,bag_title,swap_title,settings_title,confirm_title,shop_title
+    !word title,char_title,bag_title,swap_title,settings_title,confirm_title,shop_title,edit_title,win_title
 char_title: !scr "select gear   drop on the exposed floor "
 bag_title: !scr "select loot   drop on the exposed floor "
 swap_title: !scr "click to swap   right click to cancel   "
 settings_title: !scr "options                   esc to return "
 confirm_title: !scr "restart will erase this adventure       "
-shop_title: !scr "buy on left   sell from bag   esc menu  "
+shop_title: !scr "shop    gear 5g    scroll 3g    esc menu"
 panels_end:

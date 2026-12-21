@@ -46,6 +46,23 @@ gives ranged damage +2, all four attribute bonuses and the ward.
 The town sells common gear. Dungeon generation rolls sword and shield
 tiers. Monsters can drop the other eight kinds.
 
+## Leveling up
+
+The XP bar under the skills has 18 segments. Small, medium and large
+monsters give 1, 2 and 4 XP respectively when their death flash ends.
+Every 18 XP grants a level and five permanent points. Excess XP carries
+over. The current character level limit is 32, independent of dungeon depth.
+
+![Level-up controls for STR, INT, DEX and CON](images/level-up.png)
+
+Click **LEVEL UP** at the bottom of the character sheet. The number
+beside **MAX** is three times your current character level. At level 2
+you can raise each starting 4 to at most 6. Equipment adds its bonuses
+after this cap. Use **-** to undo only points added in the current draft.
+**OK** commits all five points together and recalculates combat ratings
+and resource caps. Click **CANCEL**, press Esc or close with **C** to
+discard the draft. Additional earned batches wait for another **LEVEL UP**.
+
 ## Character stats
 
 The knight starts with 4 in each attribute, 20 HP and 100 MP.
@@ -54,7 +71,7 @@ Bonuses apply at each complete multiple of eight.
 | Attribute | Effect per eight points |
 | --- | --- |
 | STR | +1 melee damage |
-| INT | +1 spell damage, +4 maximum mana and two fewer ticks between mana pulses |
+| INT | +1 spell damage, +4 maximum mana and two fewer ticks between mana pulses, down to four before Haste |
 | DEX | +1 ranged damage |
 | CON | +2 maximum health, +1 HP every four active seconds and +1 fire resistance |
 
@@ -66,8 +83,8 @@ The unique armor or shield can block an attack completely.
 
 | Damage type | Attacks |
 | --- | --- |
-| Physical | Knight and monster melee, Bolt, Twin, enemy arrows |
-| Fire | Fan, Diagonal, enemy fireballs and cones |
+| Physical | Knight and monster melee, Bolt, Twin, enemy bullets |
+| Fire | Fan, Diagonal, enemy fireballs, cones and ground fire |
 | Arcane | Cross and Nova |
 
 The first two skills use ranged bonuses. Skills 3 through 6 use spell
@@ -126,10 +143,12 @@ This accelerated VICE check uses the playable PRG. It exercises each
 rarity, hover text and row restoration, live swaps, dropped quadrants,
 gold values, potion roll boundaries, fully equipped characters, power
 icons, ward absorption and timing, and physical, fire and arcane hits.
+It verifies XP rollover, the stat cap, refund limits, cancellation and
+applying permanent stats through the level-up screen.
 Screenshots and results go to `build/gear-check/<model>/`.
 See [combat and timing](cavern-combat.md) for the normal-speed suite.
 
 | VICE 3.8 gear check | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 1,538 | 12,959 | 14,239 | 16.71% | 0 | 0 |
-| PAL | 1,438 | 12,959 | 14,239 | 27.56% | 0 | 0 |
+| NTSC | 1,895 | 13,173 | 14,453 | 15.45% | 0 | 0 |
+| PAL | 1,795 | 13,132 | 14,412 | 26.68% | 0 | 0 |

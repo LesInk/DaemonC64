@@ -31,6 +31,8 @@ try_melee:
     lda cache_hi,x
     sta srcptr+1
     lda (srcptr),y
+    cmp #44
+    bcs +
     cmp #17
     bcc +
     cmp #25

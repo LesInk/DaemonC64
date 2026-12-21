@@ -2,13 +2,15 @@
 
 Use `python tools/stress.py --tier dungeon --play` with VICE 3.8.
 [Controls](controls.md) lists the inputs, costs, damage and cooldowns.
-The ACME entry point is `src/stress.asm` with the interactive WALK flag.
-The PRG starts at the town counter. Monsters wait for the first command in the dungeon.
+The ACME entry point is `src/DiabloC64.asm` with the interactive WALK flag.
+The PRG starts at the town counter. Combat waits for your first successful step after arriving on any floor or returning from town.
 
 ## Level and encounters
 
-One PRG holds [64 floors, 24 monster types and eight room styles](depths.md).
-Each floor has 255 monsters and a distinct combination of three tactics.
+One PRG holds [15 generated floors and a final arena](depths.md).
+Each generated floor has 255 monsters and a distinct combination of three
+tactics. Floor 16 has twelve guards and a stationary 4x4 red demon.
+Defeating the demon ends the game immediately.
 The table below describes the first floor. Counts, health and melee damage
 stay tied to footprint size on later floors.
 
@@ -35,7 +37,7 @@ stay solid. Both maps use the resulting collision boundary.
 | Monster | Count | Size | HP | Behavior |
 | --- | ---: | --- | ---: | --- |
 | Goblin | 167 | 1x1 | 4 | Closes on the knight and tries a side step if blocked. Melee does 1 damage. |
-| Skeleton | 64 | 2x2 | 10 | Shoots, waits, then advances twice. Slow melee and arrows each do 2 damage. |
+| Skeleton | 64 | 2x2 | 10 | Shoots, waits, then advances twice. Slow melee and bullets each do 2 damage. |
 | Dragon | 24 | 3x3 | 24 | Uses a slow yellow fireball beyond 5 cells for 4 damage, three fire rays at 2 to 5 cells for 3 each, or a pair of 5-damage blows in melee. |
 
 Goblins lunge, skeletons raise a weapon or draw a bow, and dragons show
@@ -64,11 +66,21 @@ Gold shows a half-second notice with the actual amount. See
 
 The shop is a paused trading screen. Entering it leaves the live dungeon
 in RAM, including enemies, loot, discovery and missiles. It sells the ten
-equipment types and two potions. The two ring positions accept the same
+equipment types, two potions and town scrolls. The two ring positions accept the same
 class of item. The 24-bit unsigned wallet saturates at 16,777,215 gold.
 Prices and combat bonuses are temporary balance choices. Each type and
-tier has fixed stats. Independent stat rolls, teleport scrolls, a walkable
-town and persistent floor state remain open.
+tier has fixed stats. Independent stat rolls, a walkable town and saving
+multiple floors remain open.
+
+A [scroll](controls.md#town-scrolls) opens a cyan gate on a free step.
+Monsters cannot hide it. Stepping in saves the tile beneath the knight,
+and the shop suspends the dungeon without a copy. Returning clears the
+saved gate and draws a shrinking swirl at that cell. The knight stays
+in place, and combat clocks resume on the next step.
+
+The XP bar sits below the skills. Defeating enemies earns
+[permanent stat increases](equipment.md#leveling-up). The level-up
+panel edits a temporary copy of the base attributes.
 
 See [content budget](capacity.md) for resident expansion and disk options.
 
@@ -102,6 +114,8 @@ to town. The next descent creates a fresh dungeon.
   early based on the CIA timer and pending screen updates.
 - The shared 16-shot pool alternates two groups of eight. Seven effect
   sprites rotate through visible shots. Sprite zero is the crosshair.
+  Players fire directional arrows. Enemies use round bullets, small
+  flames and a larger fireball for Cindermaw's attack.
   Each missile updates every other tick at 1/256-cell precision. Bolt,
   Twin and Nova have 36 updates and the other player shots have 32.
   A straight Bolt travels up to 15.75 cells. Formations wait for enough
@@ -144,6 +158,20 @@ the upper four pixels of row 19 at the bottom. The bitmap HUD always
 starts on line 211, fetching from its own matrix at $42f8 and bitmap
 at $77c0. The playfield remains 32 by 18 visible cells.
 
+The [playable copy routine](../src/engine/pan-copy.asm) divides 18 rows
+into three pairs followed by four triples. Each loop copies columns
+10, 21 and 32, then 9, 20 and 31, continuing down to 0, 11 and 22.
+The short first bands let the VIC fetch each old row before the CPU
+writes the next view. The extra column covers horizontal half steps.
+The loop uses the 6510 LAX instruction to read a character into A and
+X together, so X can index the color table.
+
+The code runs in RAM. Preparation and light vertical frames write the
+high bytes of the source addresses into the LAX instructions. A jump
+sets the destination pages directly. Each full copy patches the low
+bytes for the current offset. Only the main loop touches these operands.
+The scripted anchor and dungeon tours retain their original copy code.
+
 During a vertical pan, every second frame needs a full 18-row copy. On the other
 frames the camera can prepare the extra bottom row. When moving up,
 the code waits for the current bottom row to be fetched before reusing
@@ -169,17 +197,18 @@ then stages small encounters in RAM to isolate behavior. It drives the
 all six powers, cardinal aim assistance, overlapping shots, walls, trim,
 range, capacity, regeneration, attack poses, the complete music loop,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
-map discovery and restoration. A separate arrangement within the same
-run mixes the original 41 world tile IDs. For 15 frames in each direction the test
-compares all 256 by 144 visible pixels with the unshifted artwork at the
-expected world offset. It checks the fixed bands during the pan and
-guards the remaining gap below enemy RAM throughout the test. The automated run mutes host audio.
+map discovery and restoration. A separate fixture mixes the first
+41 world tile IDs. It checks every visible playfield pixel in 142 frames
+per model, including both directions on each axis, the longest 12-cell
+sweeps and direct jumps. It checks that the header and HUD stay fixed
+and verifies both the free space below enemy RAM and the large free block
+before the HUD matrix. The automated run mutes host audio.
 Check sound balance and physical pointer feel in the interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 10,175 | 13,939 | 15,219 | 10.97% | 0 | 0 |
-| PAL | 9,041 | 13,906 | 15,186 | 22.74% | 0 | 0 |
+| NTSC | 10,463 | 13,756 | 15,036 | 12.04% | 0 | 0 |
+| PAL | 9,329 | 13,693 | 14,973 | 23.82% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

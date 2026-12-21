@@ -96,14 +96,22 @@ music_note:
     cpy #4
     bne +
     cpx #10
-    bcc fade_note
+    bcs store_note
+    ; First ten notes climb from 1 to 10. The last ten descend from
+    ; 10 to 1. All interior notes use 11, so no 128-byte table is needed.
+    txa
+    clc
+    adc #1
+    bne store_note
 +
     cpy #1
     bne store_note
     cpx #118
     bcc store_note
-fade_note:
-    lda volumes,x
+    txa
+    eor #127
+    clc
+    adc #1
 store_note:
     sta music_volume
     ldy fx_priority
@@ -207,11 +215,7 @@ melody:
 bass:
     !byte 3,3,2,2,1,1,0,0,3,6,2,5,1,4,0,2
     !byte 1,4,2,5,3,6,0,3,3,3,2,2,1,0,0,3
-volumes:
-    !for i,1,10 { !byte i }
-    !fill 108,11
-    !for i,1,10 { !byte 11-i }
-!if volumes-melody != 160 { !error "Expected 128 notes and 32 bass steps" }
+!if *-melody != 160 { !error "Expected 128 notes and 32 bass steps" }
 !if PAL {
 note_lo: !byte 133,179,220,181,6,209,103,184,107,13,163
 note_hi: !byte 6,7,8,9,11,12,15,17,19,22,25

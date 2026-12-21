@@ -79,9 +79,17 @@ walk_scan:
     sta walk_keys                  ; 3 W A 4 ... S
     lda #$fb
     sta $dc00
+scroll_sample:
     lda $dc01
+scroll_release:
     eor #$ff
-    tay                            ; 5 ... D 6
+    tay                            ; 5 ... D 6, T on bit 6
+    and #64
+    tax
+    eor scroll_held
+    stx scroll_held
+    and scroll_held
+    sta scroll_edge
     lda walk_keys
     and #64
     ora action_keys
@@ -171,6 +179,13 @@ dest_y: !byte 0
 walk_retry: !byte 0
 
 walk_step:
+    ; The wake step has already moved the knight. On the following
+    ; tick service combat without taking a second step on a held key.
+    lda skip_step
+    beq +
+    dec skip_step
+    rts
++
     lda a_tick
     ldx power+10
     beq +
@@ -249,12 +264,17 @@ walk_try:
     bcs walk_cancel
     rts
 walk_moved:
+    lda #1
+    sta game_started
     lda #0
     sta walk_retry
     jsr collect_items
     lda stair_cmd
     ora panel
     bne walk_done
+    lda depth
+    cmp #DEPTH_COUNT
+    beq walk_done
     ldx a_x
     ldy a_y
     lda walk_column,x
@@ -277,8 +297,3 @@ walk_angles:
     !byte 0,1,2,3,4,5,6,7            ; nova
 walk_names:
     !scr "bolt    ","twin    ","fan     ","cross   ","diagonal","nova    "
-walk_facing: !byte 0
-walk_origin_x: !byte 0
-walk_origin_y: !byte 0
-walk_slots: !byte 0
-walk_alive: !byte 0

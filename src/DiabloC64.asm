@@ -33,10 +33,12 @@ BENCHMARK = 1
 
 boot:
     jsr engine_init
+!if WALK = 0 {
     lda #START_SCENARIO
     sta scenario
 !if START_SCENARIO { lda #0 }
     sta test_status
+}
 next_scenario:
     jsr engine_reset
     lda #0
@@ -74,7 +76,7 @@ test_loop:
     beq test_loop
     ; IRQ owns pending: clear only when all required work is complete.
     jsr timer_start
-!if COMPOSITE {
+!if COMPOSITE & (WALK = 0) {
     ; An outstanding late publication cannot be overwritten by the next
     ; simulation step. Include this wait in timing; elapsed/missed-frame
     ; checks and the explicit late-publication counter must reject it.
@@ -151,7 +153,7 @@ cycle_recorded:
 !if WALK {
     ; Manual play has no finish line. Keep timing counters running across wrap.
     jmp finish_work
-}
+} else {
     lda measured+1
     cmp #>MEASURE_FRAMES
     bne finish_work
@@ -193,6 +195,7 @@ scenario_checkpoint:
     beq all_done
     ; Reset outside the measured run. Raster IRQs remain disabled here.
     jmp next_scenario
+}
 warming:
     inc warm_count
     bne +
@@ -221,6 +224,7 @@ finish_work:
     sta pending
     cli
     jmp test_loop
+!if WALK = 0 {
 all_done:
     lda #2
     sta test_status
@@ -247,9 +251,10 @@ copy_result:
     cpy #32
     bne copy_result
     rts
+}
 
 timer_start:
-!if COMPOSITE { lda c_color_seq : sta c_start_seq }
+!if COMPOSITE & (WALK = 0) { lda c_color_seq : sta c_start_seq }
     ; Cascaded CIA2 A/B give a 32-bit elapsed clock, including DMA/IRQs.
     lda $dd07
     sta start_timer+3
@@ -270,7 +275,7 @@ timer_start:
     bne timer_start
     rts
 timer_finish:
-!if COMPOSITE {
+!if COMPOSITE & (WALK = 0) {
     lda c_color_seq
     sta c_end_seq
     lda #0
@@ -299,7 +304,7 @@ c_no_extra_snapshot:
     lda $dd07
     cmp end_timer+3
     bne timer_finish
-!if COMPOSITE {
+!if COMPOSITE & (WALK = 0) {
     lda c_color_seq
     cmp c_end_seq
     bne timer_finish
@@ -323,7 +328,7 @@ c_no_extra_snapshot:
     sta last_cycles
     sta last_cycles+1
 +
-!if COMPOSITE {
+!if COMPOSITE & (WALK = 0) {
     lda c_end_seq
     cmp c_start_seq
     bne c_color_already_timed
@@ -356,25 +361,20 @@ elapsed_high: !byte 0
 }
 
 }
-; Machine-readable ABI v1: 32-byte header, eight 32-byte records.
-!if * > $3c00 { !error "Code overlaps benchmark ABI" }
+; The interactive PRG keeps the same live timing counters and CIA
+; sampler. Only scripted runs publish eight records to a fixed address.
+!if WALK = 0 {
+    !if * > $3c00 { !error "Code overlaps benchmark ABI" }
+}
 !if GRID {
 !if ANCHORS {
     !if WALK {
         * = $7000
-        grid_fx_pointer: !fill 8,$40
-        grid_fx_msb: !byte 0
-        grid_fx_enable: !byte 0
-        s_phase_back: !byte 0
-        s_phase_front: !byte 0
-        g_tmp = $ca
-        g_localx = $cb
-        g_localy = $cc
-        g_fx_x = $62
-        g_fx_y = $82
-        g_fx_dir = $a2
-        g_fx_start_x: !fill 8,0
-        g_fx_start_y: !fill 8,0
+grid_fx_pointer: !fill 8,$40
+grid_fx_msb: !byte 0
+grid_fx_enable: !byte 0
+s_phase_back: !byte 0
+s_phase_front: !byte 0
         !source "src/engine/attributes.asm"
         !source "src/engine/status.asm"
         !if * > $7400 { !error "Stats overlap SID" }
@@ -391,6 +391,7 @@ elapsed_high: !byte 0
     !if * > $3c00 { !error "Character state overlaps benchmark ABI" }
 }
 }
+!if WALK = 0 {
 * = $3c00
 stats:
 !text "D64B"
@@ -402,6 +403,7 @@ scenario: !byte 0
 !fill 17,0
 results:
 !fill 8*32,0
+}
 
 !if ANCHORS {
     !source "src/engine/anchor-assets.asm"

@@ -250,6 +250,10 @@ ai_ready:
     sta spread
     jsr shot_spawn
     lda cast_type
+    cmp #9
+    bne +
+    rts
++
     cmp #8
     bne show_shot
     lda #7

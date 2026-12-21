@@ -81,9 +81,9 @@ recalc:
     sta stats_base,x
     dex
     bpl -
-    lda #4
     ldx #3
 -
+    lda permanent,x
     sta stats_base,x
     dex
     bpl -
@@ -147,6 +147,12 @@ gear_done:
     lda #HALF_SECOND
     sec
     sbc regen_ticks
+    bcc +
+    cmp #4
+    bcs ++
++
+    lda #4
+++
     ldx power+7               ; unique helmet
     beq +
     lsr

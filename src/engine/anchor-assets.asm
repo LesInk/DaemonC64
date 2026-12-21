@@ -19,6 +19,7 @@
 !if WALK {
     !if * > $ef00 { !error "Walk tables overlap HUD routine" }
     !source "src/engine/panel-keys.asm"
+panel_keys_end:
     !if * > $ef00 { !error "Panel key overflow" }
     * = $ef00
     !source "src/engine/walk-hud.asm"
@@ -56,7 +57,7 @@ a_turns_hi: !fill 101,0
 }
 !if WALK {
     * = $5700
-    held_sprite: !fill 64,0
+held_sprite: !fill 64,0
     !source "src/engine/belt.asm"
     !if * > $57c0 { !error "Belt overflow" }
     ; The last 64 bytes before the generator hold sprite zero. Both
@@ -80,7 +81,7 @@ a_turns_hi: !fill 101,0
     ; $6000..$67ff is scratch. Only the paused map and camera use it.
     * = $6800
     !source "src/engine/panels.asm"
-    !if * > $7000 { !error "Panels overlap header font" }
+    !if * > $7000 { !error "Panels overlap character stats" }
 } else {
 !binary "build/stress/assets/composite-high-fonts.bin",2048,0
 !binary "build/stress/assets/composite-high-fonts.bin",2048,4096
@@ -134,14 +135,11 @@ world_end:
 combat_end:
     !if * > $d800 { !error "Combat overlaps level plan" }
     * = $d800
-    map_plan: !fill 2048,0
+map_plan: !fill 2048,0
     !if * > $e000 { !error "Level plan overlaps movement" }
-    * = $3d20
-    !source "src/engine/explore.asm"
-    !source "src/engine/loot.asm"
-    !if * > HUD_SCREEN { !error "Map overlaps HUD matrix" }
     * = $7400
     !source "src/engine/music.asm"
+music_end:
     !if * > HUD_BITMAP { !error "SID overlaps bitmap" }
     * = $7e00
 map_terrain: !fill 128,0
@@ -158,6 +156,11 @@ map_known: !fill 128,0
 * = $e000
 !source "src/engine/anchor-movement.asm"
 !source "src/engine/anchor-camera.asm"
+!if WALK {
+    ; Keep each 64-byte source row in one page, and make indexed
+    ; palette lookups take four cycles regardless of the character.
+    !if (<PAN_BASE) | (<a_palette) { !error "Pan tables need page alignment" }
+}
 !if WALK = 0 { !source "src/engine/grid-effects.asm" }
 !if DUNGEON {
     !if WALK { !source "src/engine/trade.asm" }

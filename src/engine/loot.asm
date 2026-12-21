@@ -5,6 +5,12 @@ loot_dy: !byte 0,0,1,1,0,0,1,0,0
 loot_code: !byte 0,26,32,33,34,35,18,36,37,38,39
 loot_kind: !byte 2,3,4,5,7,8,9,10
 loot_check:
+    cmp #FIRE_TILE
+    beq loot_return
+    cmp #PORTAL_TILE
+    bne +
+    jmp use_portal
++
     jsr plain
     cmp #28
     beq use_stair
@@ -186,7 +192,6 @@ bag_add:
 place_item:
     ldx gy
     ldy gx
-    placed_tile = $54
     sta placed_tile
     lda cache_lo,x
     sta dstptr

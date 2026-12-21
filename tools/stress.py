@@ -312,6 +312,39 @@ def verify_split_pixels(monitor, symbols):
     return {'origin': [origin_x, origin_y], 'scanlines_checked': rows, 'sprite_boxes_excluded':len(boxes)}
 
 
+def report_game_space(symbols, out):
+    """Measure usable RAM between linked modules, excluding transient data,
+    RAM behind I/O, artwork slots and the live world. PRG length includes
+    padding, so it cannot tell us how much room the next feature has.
+    """
+    boundaries = (
+        ('adventure_end', 'a_copy_strip'),
+        ('resident_end', 'HUD_SCREEN'),
+        ('hover_end', 'PAN_BASE'),
+        ('panels_end', 'grid_fx_pointer'),
+        ('effects_end', 'music_loops'),
+        ('music_end', 'HUD_BITMAP'),
+        ('depth_end', 'enemy_phase'),
+        ('panel_data_end', 'combat_step'),
+        ('trade_end', 'a_single'),
+        ('panel_keys_end', 'hud_target'),
+        ('options_end', 'A_SAVED'),
+        ('tips_end', 'aim_x'),
+    )
+    gaps = {}
+    for end, next_region in boundaries:
+        start, limit = symbols[end], symbols[next_region]
+        if start > limit:
+            raise ValueError(f'{end} overlaps {next_region}')
+        gaps[end] = dict(start=f'${start:04x}', limit=f'${limit:04x}', bytes=limit-start)
+    total = sum(gap['bytes'] for gap in gaps.values())
+    largest = max(gaps.values(), key=lambda gap: gap['bytes'])
+    report = dict(free_bytes=total, largest_bytes=largest['bytes'], gaps=gaps)
+    (out / 'memory.json').write_text(json.dumps(report, indent=2)+'\n')
+    print(f"{out.name}: {total:,} bytes free, largest block {largest['bytes']:,} "
+          f"at {largest['start']}", flush=True)
+
+
 def build(args, model, out):
     generate(ROOT / 'build' / 'stress' / 'assets', playable=args.play)
     if args.tier in ("anchors","dungeon"):
@@ -340,7 +373,7 @@ def build(args, model, out):
                f'-DGRID_PROFILE={int(args.profile_stages)}',
                f'-DPOINT_COLLISION={int(args.point_collision)}', f'-DFREEZE_SCROLL={int(args.freeze_scroll)}',
                '-l', str(out / 'stress.labels'), '-r', str(out / 'stress.report'),
-               '-o', str(out / ('walk.prg' if args.play else 'stress.prg')), 'src/stress.asm']
+               '-o', str(out / ('walk.prg' if args.play else 'stress.prg')), 'src/DiabloC64.asm']
     if args.tier in ("anchors","dungeon"):
         command.insert(1,"-DANCHORS=1")
         if args.tier=='dungeon':
@@ -351,7 +384,10 @@ def build(args, model, out):
     (out / 'build.log').write_text(result.stdout + result.stderr)
     if result.returncode:
         raise RuntimeError((result.stdout + result.stderr).strip())
-    return labels(out / 'stress.labels')
+    symbols = labels(out / 'stress.labels')
+    if args.play:
+        report_game_space(symbols, out)
+    return symbols
 
 
 def run_model(args, model, out):

@@ -210,8 +210,8 @@ shot_found:
     clc
     adc spread
     and #7
-    sta shot_art,x
     tay
+    jsr missile_sprite
     lda spread
     beq spawn_precise
     cmp #4
@@ -254,7 +254,7 @@ spawn_fixed:
     sta shot_vy,x
 +
     rts
-ranges: !byte 36,36,32,32,32,36,52,80,20
+ranges: !byte 36,36,32,32,32,36,52,80,20,88
 fixed_x: !byte 112,79,0,-79,-112,-79,0,79
 fixed_y: !byte 0,79,112,79,0,-79,-112,-79
 cone_x: !byte 64,45,0,-45,-64,-45,0,45

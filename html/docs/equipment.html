@@ -129,6 +129,19 @@ CON +4, fire resistance +1 and STR +4. <strong>Mythic Maji's Crossbow</strong>
 gives ranged damage +2, all four attribute bonuses and the ward.
 The town sells common gear. Dungeon generation rolls sword and shield
 tiers. Monsters can drop the other eight kinds.</p>
+<h2 id="leveling-up">Leveling up</h2>
+<p>The XP bar under the skills has 18 segments. Small, medium and large
+monsters give 1, 2 and 4 XP respectively when their death flash ends.
+Every 18 XP grants a level and five permanent points. Excess XP carries
+over. The current character level limit is 32, independent of dungeon depth.</p>
+<p><img src="../../docs/images/level-up.png" alt="Level-up controls for STR, INT, DEX and CON" /></p>
+<p>Click <strong>LEVEL UP</strong> at the bottom of the character sheet. The number
+beside <strong>MAX</strong> is three times your current character level. At level 2
+you can raise each starting 4 to at most 6. Equipment adds its bonuses
+after this cap. Use <strong>-</strong> to undo only points added in the current draft.
+<strong>OK</strong> commits all five points together and recalculates combat ratings
+and resource caps. Click <strong>CANCEL</strong>, press Esc or close with <strong>C</strong> to
+discard the draft. Additional earned batches wait for another <strong>LEVEL UP</strong>.</p>
 <h2 id="character-stats">Character stats</h2>
 <p>The knight starts with 4 in each attribute, 20 HP and 100 MP.
 Bonuses apply at each complete multiple of eight.</p>
@@ -146,7 +159,7 @@ Bonuses apply at each complete multiple of eight.</p>
 </tr>
 <tr>
 <td>INT</td>
-<td>+1 spell damage, +4 maximum mana and two fewer ticks between mana pulses</td>
+<td>+1 spell damage, +4 maximum mana and two fewer ticks between mana pulses, down to four before Haste</td>
 </tr>
 <tr>
 <td>DEX</td>
@@ -173,11 +186,11 @@ The unique armor or shield can block an attack completely.</p>
 <tbody>
 <tr>
 <td>Physical</td>
-<td>Knight and monster melee, Bolt, Twin, enemy arrows</td>
+<td>Knight and monster melee, Bolt, Twin, enemy bullets</td>
 </tr>
 <tr>
 <td>Fire</td>
-<td>Fan, Diagonal, enemy fireballs and cones</td>
+<td>Fan, Diagonal, enemy fireballs, cones and ground fire</td>
 </tr>
 <tr>
 <td>Arcane</td>
@@ -315,6 +328,8 @@ This accelerated VICE check uses the playable PRG. It exercises each
 rarity, hover text and row restoration, live swaps, dropped quadrants,
 gold values, potion roll boundaries, fully equipped characters, power
 icons, ward absorption and timing, and physical, fire and arcane hits.
+It verifies XP rollover, the stat cap, refund limits, cancellation and
+applying permanent stats through the level-up screen.
 Screenshots and results go to <code>build/gear-check/&lt;model&gt;/</code>.
 See <a href="cavern-combat.html">combat and timing</a> for the normal-speed suite.</p>
 <div class="wrap"><table>
@@ -332,19 +347,19 @@ See <a href="cavern-combat.html">combat and timing</a> for the normal-speed suit
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">1,538</td>
-<td style="text-align:right">12,959</td>
-<td style="text-align:right">14,239</td>
-<td style="text-align:right">16.71%</td>
+<td style="text-align:right">1,895</td>
+<td style="text-align:right">13,173</td>
+<td style="text-align:right">14,453</td>
+<td style="text-align:right">15.45%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">1,438</td>
-<td style="text-align:right">12,959</td>
-<td style="text-align:right">14,239</td>
-<td style="text-align:right">27.56%</td>
+<td style="text-align:right">1,795</td>
+<td style="text-align:right">13,132</td>
+<td style="text-align:right">14,412</td>
+<td style="text-align:right">26.68%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

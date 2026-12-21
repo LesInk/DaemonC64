@@ -5,17 +5,20 @@ With the US symbolic VICE layout these are **Shift + =** and **-** on
 the main keyboard. Release the key between floors. Wait for the CARVE
 bar to finish. The two digits by the selected skill give the floor number.
 
-- **+** in town enters floor 1. Once in the dungeon it takes you one floor
-  deeper, just like the dark-blue stair. Floor 64 is the limit.
+- **+** in town enters floor 1 or resumes the suspended floor. In the
+  dungeon it takes you one floor deeper, like the dark-blue stair.
+  Floor 16 is the limit.
 - **-** goes up one floor, like the light-blue stair. From floor 1 it
   opens the shop. Trading pauses and preserves the live floor.
 - Descending lands the knight near the entrance. Ascending lands the
-  knight beside the previous floor's exit. Enemies wait for your first
-  gameplay command after generation.
+  knight beside the previous floor's exit. Each arrival waits for a
+  successful movement step, including when you return from town.
+- **T** opens a [town portal](controls.md#town-scrolls) during play.
+  The shop pauses the live floor. Descend to return to the portal.
 
 Only one 128 by 128 character grid fits in memory. The game keeps the
 campaign seed and rebuilds the same layout when you return. Your health,
-mana, belt, gold, equipment and backpack travel with you. Kills, exploration,
+mana, experience, stats, unspent points, belt, gold, equipment and backpack travel with you. Kills, exploration,
 projectiles and items on the ground reset on a change of dungeon floor.
 Pick up anything you want to keep. Restart in settings starts a new campaign.
 
@@ -59,6 +62,31 @@ widths and chance of extra links. They keep the center lanes and spawn
 pads clear. [Tactics](../src/engine/tactics.asm) use the existing turn
 budget, movement checks and shared 16-slot projectile pool.
 
+## Floor 16
+
+![Cindermaw in the arena with fire on the ground and a cyan portal beside the knight](images/final-arena.png)
+
+The Lair is a single open room. **Defeat Cindermaw to win**, even with
+guards still standing. The red 4x4 demon has 160 HP and holds the
+center of the arena. Hover over any part of the demon to see its HP.
+Twelve leeches, skeletons and golems guard the room. There is an up
+stair and no down stair.
+
+- Sidestep the large fireball. The first shot comes after one active
+  second, then every 1.5 seconds if there is a free missile slot.
+  A hit deals 12 fire damage before defenses.
+- Stay clear of the orange flames. Each patch lasts three active seconds.
+  Stepping or standing on one deals 4 fire damage before defenses.
+  The normal hit protection interval applies.
+- The entrance stair takes you back to floor 15. A town scroll lets you
+  resupply without resetting the fight. Even the flames and projectiles
+  wait until your first step back in the arena.
+
+[The arena code](../src/engine/finale.asm) reserves actor 255 on this
+floor. Its sixteen solid tiles all route damage to a single HP counter.
+The boss stays out of the mobile actor lists. The other floors use that
+slot for an ordinary monster.
+
 ## Repeat the tour
 
 Run both commands from the repository root with ACME and VICE 3.8.
@@ -72,14 +100,16 @@ The first requests 1000% emulator speed to shorten the tour. It exercises
 the CIA input pins, checks right-click isolation and town resume, stages
 both stair tiles beside the knight and checks the return layout. It verifies
 2x2 access to all 144 room centers and the exit, all 255 actor footprints,
-art and tactics on each floor. It runs 40 active frames per floor and tests
-opening moves, recovery and closer attacks for every species. Captures and
+art and tactics on floors 1 through 15. It runs 40 active frames per floor and tests
+opening moves, recovery and closer attacks for every regular species. The
+finale check exercises arrival, fire, the heavy shot, T, shopping, return,
+expiry under the knight, victory by mouse attack and a new game. Captures and
 results go to `build/depth-check/<model>/`.
 
 | VICE 3.8 tour | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 22,153 | 13,221 | 14,501 | 15.17% | 0 | 0 |
-| PAL | 22,153 | 13,187 | 14,467 | 26.40% | 0 | 0 |
+| NTSC | 6,648 | 13,330 | 14,610 | 14.54% | 0 | 0 |
+| PAL | 6,638 | 13,335 | 14,615 | 25.65% | 0 | 0 |
 
 The second command runs the [normal gameplay checks](cavern-combat.md)
 at 100% speed. Both check emulated cycles. Different seeds and encounters

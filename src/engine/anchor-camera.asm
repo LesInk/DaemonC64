@@ -6,15 +6,11 @@ a_min_x: !byte 0
 a_min_y: !byte 0
 a_len: !byte 0
 a_progress: !byte 0
-!if WALK { a_strip_x = $3e } else {
+!if WALK = 0 {
 a_strip_x: !byte 0
 }
 a_strip_y: !byte 0
 a_prep_row: !byte 0
-a_first = $36
-a_second = $38
-a_pair = $3a
-a_strip = $3c
 !if WALK {
 PAN_BASE = $6000
 } else {
@@ -200,7 +196,7 @@ a_ready_pan:
     lda smooth
     beq a_jump
     lda a_vertical_pan
-    beq +
+    beq pan_first_pages
     lda coarse_y
     cmp a_min_y
     beq +
@@ -215,6 +211,19 @@ a_jump:
     sec
     sbc #1
     sta a_progress
+pan_first_pages:
+    ; A jump skips the edge frames. Downward jumps start at the far
+    ; end of the strip, upward and horizontal jumps at its first row.
+    ldx #0
+    lda coarse_y
+    cmp a_min_y
+    bne pan_jump_pages
+    lda a_pan_height
+    sec
+    sbc #18
+    tax
+pan_jump_pages:
+    jmp pan_pages
 }
 +
     rts
@@ -320,12 +329,14 @@ a_painted:
     lda a_progress
     cmp a_len
     beq a_arrive
+!if WALK = 0 {
     cmp #5
     bcs a_pan_done
     inc a_probe
+}
     rts
 a_arrive:
-    inc a_probe
+!if WALK = 0 { inc a_probe }
     ldx a_target
     stx a_anchor
     lda a_anchor_x,x
@@ -345,6 +356,8 @@ a_pan_done:
 ; A half step shows the top four pixels of row 19. On line 211
 ; the VIC fetches row 19 again, this time from the HUD matrix.
 a_bottom:
+    txa
+    pha
     lda a_strip_lo,x
     sta a_strip
     lda a_strip_hi,x
@@ -357,7 +370,20 @@ a_bottom:
     sta $d800+19*40+3,y
     dey
     bpl -
-    rts
+    ; On the next full copy a downward step starts 17 rows before
+    ; this edge. Upward starts 18 rows before it (including the first
+    ; preloaded edge). The final upward frame repeats the same copy.
+    pla
+    sec
+    sbc #17
+    ldx coarse_y
+    cpx a_min_y
+    beq +
+    sec
+    sbc #1
++
+    tax
+    jmp pan_pages
 }
 a_pack_row:
     lda a_prep_row
@@ -419,29 +445,16 @@ a_fringe: !binary "build/stress/assets/anchor-colors.bin",16,4
 }
 a_strip_lo: !for i,0,31 { !byte <(PAN_BASE+64*i) }
 a_strip_hi: !for i,0,31 { !byte >(PAN_BASE+64*i) }
+!if WALK = 0 {
 a_draw_strip:
     ; No indexed page crossings: the maximum offset is 20+32 in a
     ; 64-byte aligned row. Only the camera uses these zero-page pointers.
     ldx a_strip_y
-!if WALK {
-    ; Low addresses repeat every four 64-byte rows. Load each one
-    ; once and spend the saved cycles on music during camera movement.
-!for i,0,3 {
-    lda a_strip_lo+i,x
-!for j,0,4 {
-    !if i+4*j < 18 { sta $02+i*2+j*8 }
-}
-}
-!for i,0,17 {
-    lda a_strip_hi+i,x
-    sta $03+i*2
-}
-} else {
 !for i,0,17 {
     lda a_strip_lo+i,x
     sta $02+i*2
     lda a_strip_hi+i,x
     sta $03+i*2
 }
-}
     jmp a_copy_strip
+}

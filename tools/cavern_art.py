@@ -31,6 +31,20 @@ ATTACKS=(GOBLIN_STRIKE+SKULL_STRIKE+SKULL_SHOT+
 assert len(ATTACKS)==16
 
 
+# A furnace demon with crescent horns, a ribbed chest and massive forearms.
+# Only the left half is drawn here. Mirror it around the center of the face.
+CINDERMAW = picture(tuple(row+row[::-1] for row in (
+    '.....#..........','....##....#.....','....##....##..#.', '....###...#####.',
+    '....####.#######','.....###########','..#...###..#####', '..##...######..#',
+    '..####..##...###','...####.####..##','.#..####.#.#####', '.#######.##.#.#.',
+    '..#######.##....','...##.####.#####','..###..####....#', '.######.########',
+    '.##.###..###...#','.######..#.#####','##...###.##....#', '###.####..######',
+    '########..#..###','###.##.#.####..#','#.#.#..#.#######', '#...#...###..###',
+    '........########','.......#####.##.','......#####..#..', '......####......',
+    '......#####.....','.....######.....','....###.###.....', '...###.###......',
+)))
+BOSS_CODES = [*range(84,97),195,236,237]
+
 def attack_tables(single,tints):
     # Bits 5 and 6 distinguish ground gear, ranged and melee variants.
     codes=single*4
@@ -51,6 +65,8 @@ def attack_tables(single,tints):
     colors.extend([0]*128)
     codes[41:44]=[137,138,139]
     colors[41:44]=[7]*3
+    codes[44:62]=BOSS_CODES+[238,239]
+    colors[44:62]=[2]*16+[8,3]
     for tile in (18,19,20,21,23,24,26,*range(32,41)):
         colors[tile]=12
     for rank,ink in enumerate((1,6,7,8,4,9)):
@@ -93,6 +109,8 @@ def prepare(out):
             g=(196+4*i+q)*8
             font[g:g+8]=bytes(row[q&1] for row in rows[(q//2)*8:(q//2+1)*8])
     font[240*8:]=b''.join(map(bytes,ATTACKS))
+    for code,tile in zip(BOSS_CODES,CINDERMAW):
+        font[code*8:code*8+8]=bytes(tile)
     assert len(font)==2048
     (out/'cavern.bin').write_bytes(font)
 

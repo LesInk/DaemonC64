@@ -187,13 +187,15 @@ backup_hud:
     sta $d405
     lda #$80
     sta $d406
+!if WALK = 0 {
     ldx #0
 guard_init:
     lda #$a5
-!if WALK = 0 { sta $3f00,x }
-!if WALK = 0 { sta $7800,x }
+    sta $3f00,x
+    sta $7800,x
     inx
     bne guard_init
+}
     rts
 
 engine_reset:
@@ -229,9 +231,12 @@ reset_skill_colors:
     sta hud_updates+1
     sta collisions
     sta collisions+1
+!if WALK = 0 {
     sta world_origin_x
     sta world_origin_y
+}
     sta split_stage
+!if WALK = 0 {
     sta ui_dirty
     sta ui_cursor
     sta render_count
@@ -257,6 +262,7 @@ reset_actors:
     sta ui_age,x
     dex
     bpl reset_actors
+}
 !if GRID { jsr grid_reset }
 !if COMPOSITE { lda #36 } else { lda #40 }
     sta $d012
@@ -753,10 +759,8 @@ hud_advance:
     rts
 
 }
+!if WALK = 0 {
 skill_step:
-!if WALK {
-    lda walk_power
-} else {
     lda step_count
     lsr
     lsr
@@ -767,7 +771,6 @@ skill_step:
     bcc +
     lda #0
 +
-}
     cmp selected_skill
     beq skill_done
     sta next_skill
@@ -783,6 +786,7 @@ first_selection:
     sta selected_skill
 skill_done:
     rts
+}
 skill_color:
     sta paint_color
     txa
@@ -798,7 +802,7 @@ skill_cell:
     sta HUD_SCREEN+1*40,x
     sta HUD_SCREEN+2*40,x
     sta HUD_SCREEN+3*40,x
-    sta HUD_SCREEN+4*40,x
+!if WALK = 0 { sta HUD_SCREEN+4*40,x }
     inx
     dey
     bpl skill_cell
@@ -950,7 +954,7 @@ irq_top:
 !if COMPOSITE & (WALK = 0) { lda #$1c } else { lda #$12 }
     sta $d018
 !if SIZED { lda #2 : sta $dd00 }
-!if COMPOSITE {
+!if COMPOSITE & (WALK = 0) {
     ; The benchmark charges a conservative generated color-program bound
     ; when this IRQ has not already interrupted the timed main-loop work.
     jsr c_apply_colors
@@ -1150,7 +1154,7 @@ wait_playfield:
 }
 }
 !if BENCHMARK { jsr tick_clock }
-!if GRID { jsr grid_publication }
+!if GRID & (WALK = 0) { jsr grid_publication }
 !if WALK = 0 {
 !if GRID {
     lda grid_fx_enable
@@ -1210,7 +1214,9 @@ write_sprites:
 +
     lda pending
     beq not_measuring_irq
-!if COMPOSITE { c_missed_frame_checkpoint: }
+!if COMPOSITE {
+c_missed_frame_checkpoint:
+}
     inc misses
     bne not_measuring_irq
     inc misses+1
@@ -1219,7 +1225,7 @@ not_measuring_irq:
     lda #1
     sta pending
 middle_done:
-!if COMPOSITE { inc c_display_seq }
+!if COMPOSITE & (WALK = 0) { inc c_display_seq }
     lda #2
     sta split_stage
 !if COMPOSITE { lda #208 } else { lda #210 }
@@ -1240,11 +1246,12 @@ c_wait_hud:
     sta $d016
 !if WALK {
     jsr map_sprites
+    lda #0                  ; next interrupt is the top of the screen
 } else {
     lda #0
     sta $d015
 }
-!if COMPOSITE { jsr c_apply_live_patch }
+!if COMPOSITE & (WALK = 0) { jsr c_apply_live_patch }
     sta split_stage
 !if COMPOSITE { lda #36 } else { lda #40 }
 irq_schedule:
@@ -1460,10 +1467,13 @@ fine_front: !byte 0
 fine_back: !byte 0
 coarse_x: !byte 0
 coarse_y: !byte 0
+!if WALK = 0 {
 camera_speed: !byte 1
 world_origin_x: !byte 0
 world_origin_y: !byte 0
+}
 row_index: !byte 0
+!if WALK = 0 {
 glyph_phase: !byte 0
 glyph_pair: !byte 0
 glyph_row: !byte 0
@@ -1476,30 +1486,36 @@ ui_cursor: !byte 0
 ui_age: !fill 8,0
 selected_skill: !byte $ff
 next_skill: !byte 0
+}
 paint_color: !byte 0
 color_offset: !byte 0
+!if WALK = 0 {
 map_previous: !word 0
 map_pixel_x: !byte 0
 world_y: !byte 0
 world_x: !byte 0
 tile_value: !byte 0
+}
 actor_x: !fill 8,0
 actor_y: !fill 8,0
+!if WALK = 0 {
 actor_vx: !fill 8,1
 actor_vy: !fill 8,1
 actor_start_x: !byte 100,75,125,150,175,200,225,245
 actor_start_y: !byte 130,110,120,140,150,160,170,180
+}
 actor_colors: !byte 1,2,5,7,8,3,3,3
 bit_masks: !byte 1,2,4,8,16,32,64,128
+!if WALK = 0 {
 fill_masks: !byte 0,128,192,224,240,248,252,255
 terrain_patterns: !byte 0,0,16,0,0,0,0,0,255,129,129,129,255,24,24,24
 hex_digits:
 !if SIZED & (COMPOSITE = 0) { !binary "build/stress/assets/header-hex.bin" } else { !scr "0123456789abcdef" }
+}
 !if ANCHORS {
 !if DUNGEON {
 !if WALK {
 title: !scr "wasd move   1-6 pick   power            "
-subtitle: !fill 40,32
 } else {
 title: !scr "full dungeon   255 monsters   tick      "
 subtitle: !scr "room   001    size 1x1    64x64 dungeon "
@@ -1520,8 +1536,10 @@ tile_hi: !for row,0,63 { !byte >($c000+row*64) }
 }
 screen_lo: !for row,0,17 { !byte <($4400+(row+FIELD_ROW)*40+4) }
 screen_hi: !for row,0,17 { !byte >($4400+(row+FIELD_ROW)*40+4) }
+!if WALK = 0 {
 hud_lo: !byte <$7cd8,<$7db0,<$7e38,<$7e50,<$7e68,<$7e80,<$7e98,<$7eb0
 hud_hi: !byte >$7cd8,>$7db0,>$7e38,>$7e50,>$7e68,>$7e80,>$7e98,>$7eb0
+}
 pixel_bits: !byte 128,64,32,16,8,4,2,1
 bitmap_row_lo: !for row,0,39 { !byte <(HUD_BITMAP+(row >> 3)*320+(row & 7)) }
 bitmap_row_hi: !for row,0,39 { !byte >(HUD_BITMAP+(row >> 3)*320+(row & 7)) }

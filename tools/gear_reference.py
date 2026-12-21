@@ -21,7 +21,82 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     def picture(name):
         monitor.screenshot(out/(name+'.png'))
 
+    # Start just below the threshold, then let an actual lethal bolt
+    # and its flash retire. Keep overflow and bank exactly five points.
     write('pack',bytes(27))
+    arena(1,10)
+    write('game_started',1)
+    write('xp',17)
+    write('a_cursor',25)
+    write(symbols['enemy_hp']+1,4)
+    write('shot_life',6)
+    write('shot_x',10)
+    write('shot_y',5)
+    advance(12)
+    expect('xp',1)
+    expect('char_level',2)
+    expect('unspent',1)
+    if plane('HUD_SCREEN',185)[167:]!=bytes([0xe0]+[0xb0]*17):
+        raise AssertionError('XP bar did not roll over')
+    sheet(3)
+    picture('level-ready')
+    button(11,17)
+    expect('panel',7)
+    button(14,4)  # cannot refund a base stat
+    expect('draft_left',5)
+    button(21,4)
+    button(21,4)
+    button(21,4)  # level 2 permits at most 6
+    expect('draft',6)
+    expect('draft_left',3)
+    button(14,4)
+    expect('draft',5)
+    expect('draft_left',4)
+    button(11,14)  # cannot commit a partial batch
+    expect('panel',7)
+    expect('permanent',4)
+    # Close with C through the panel dispatcher. Keep inventory open.
+    pc=symbols['panel_input']
+    checkpoint=monitor.checkpoint(pc)
+    monitor.command(0xaa)
+    if monitor.wait_stop()!=pc:
+        raise AssertionError('Missed panel dispatch')
+    monitor.command(0x13,checkpoint[:4])
+    write('panel_keys',1)
+    advance(14)
+    expect('panel',2)
+    expect('permanent',4)
+    expect('unspent',1)
+    sheet(1)
+    button(11,17)
+    expect('draft',4)
+    expect('draft_left',5)
+    for row in (4,4,6,8,10):
+        button(21,row)
+    expect('draft_left',0)
+    picture('level-up')
+    button(11,14)
+    expect('panel',1)
+    expect('unspent',0)
+    if plane('permanent',4)!=bytes((6,5,5,5)) or plane('strength',4)!=plane('permanent',4):
+        raise AssertionError('Commit did not apply all permanent stats')
+    picture('level-committed')
+    # The next batch may not refund the previous one.
+    write('char_level',3)
+    write('unspent',1)
+    button(11,17)
+    button(14,4)
+    expect('draft',6)
+    expect('draft_left',5)
+    button(20,14)
+    expect('panel',1)
+    # Fresh base for the original equipment ratings fixtures.
+    write('char_level',1)
+    write('unspent',0)
+    write('xp',0)
+    write('permanent',bytes([4]*4))
+    write('repaint',128)
+    advance(14)
     arena()
     write('game_started',0)
     ranks = [0x01,0x12,0x23,0x34,0x45,0x52,0x61,0x66,0x47,0x58,0x69,0x6a]

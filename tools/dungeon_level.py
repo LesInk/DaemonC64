@@ -254,6 +254,15 @@ def walk_camera():
     # width of a hall, including steps well away from the scripted path.
     axis = [min(range(len(AXIS)), key=lambda i: abs(AXIS[i]-p-1)) for p in range(128)]
     by_site = [ORDER.index((x,y)) for y in range(12) for x in range(12)]
+    # pan-copy.asm patches only the low byte when sliding horizontally.
+    # The 33rd column must fit in the same 64-byte row. Vertical sweeps
+    # include both views in the 32 rows of the 2 KiB frozen strip.
+    for a,b in zip(axis,axis[1:]):
+        if a != b:
+            dx = abs(CAMERA_X[b] - CAMERA_X[a])
+            dy = abs(CENTERS[by_site[b*12]][1] - CENTERS[by_site[a*12]][1])
+            if dx+33 > 64 or dy+18 > 32:
+                raise ValueError(f'Camera step {a} to {b} overflows the frozen strip')
     for p in range(2,125):
         for neighbor in (p-1,p,p+1):
             i = axis[neighbor]
@@ -300,7 +309,6 @@ def orb_tables(table):
                 return 14**2<=radius<=16**2 or (full and radius<13**2 and not glint)
             table(('orb_full' if full else 'orb_empty')+str(col),
                   [sum(128>>bit for bit in range(8) if pixel(8+col*8+bit,y)) for y in ys])
-    table('orb_level',[(value+3)//4 for value in range(101)])
 
 
 def generate(out, playable=False):
@@ -338,7 +346,7 @@ def generate(out, playable=False):
     if playable:
         single,tints=attack_tables(single,TINT[:27]+[14,14,6,11,12])
         palette=bytearray(255)
-        for t in (*range(44),*range(160,256)):
+        for t in (*range(62),*range(160,256)):
             palette[single[t]]=tints[t]
         (out/'ground-inks.bin').write_bytes(bytes(tints))
         assert all(i%8==1 for i,n in enumerate(SIZES) if n==3)

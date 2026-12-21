@@ -37,6 +37,20 @@ hud_hover:
 +
     jsr inspect
     lda mouse_target
+    bne +
+    ldx game_started
+    bne hud_compare
+    lda #29
+    bne hud_compare
++
+    cmp #14
+    bne hud_compare
+    ldx ground_hover
+    cpx #44
+    bcc hud_compare
+    cpx #60
+    bcs hud_compare
+    jmp boss_hint
 hud_compare:
     cmp hud_target
     bne hud_message
@@ -111,8 +125,8 @@ hud_digits:
     rts
 
 ; Labels are screen codes in a fixed-width table. Digits start at column 8.
-hud_text_lo: !for i,0,26 { !byte <(hud_messages+20*i) }
-hud_text_hi: !for i,0,26 { !byte >(hud_messages+20*i) }
+hud_text_lo: !for i,0,29 { !byte <(hud_messages+20*i) }
+hud_text_hi: !for i,0,29 { !byte >(hud_messages+20*i) }
 hud_messages:
     !scr "wasd move   1-6 pick"
     !scr "bolt        mana    "
@@ -124,7 +138,7 @@ hud_messages:
     !scr "health      / 20    "
     !scr "mana        / 100   "
     !scr "dungeon map         "
-    !scr "stone wall          "
+    !scr "cindermaw hp 000    "
     !scr "knight              "
     !scr "goblin              "
     !scr "skeleton            "
@@ -141,7 +155,9 @@ hud_messages:
     !scr "fallen  return: rise"
     !scr "map   m to close    "
     !scr "equipment           "
-!if * != hud_messages+540 { !error "Unexpected tooltip width" }
+    !scr "burning ground      ","portal to town      "
+    !scr "paused  move to play"
+!if * != hud_messages+600 { !error "Unexpected tooltip width" }
 
 ; Keep values and presentation independent. Each update paints at most
 ; one scanline of each bulb. The outline and other HUD pixels stay intact.

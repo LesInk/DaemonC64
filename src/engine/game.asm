@@ -90,16 +90,15 @@ game_ui:
     sta queued_drinks
     lda game_started
     bne game_awake
-    lda walk_tap
-    ora walk_move
-    ora walk_cast
-    ora walk_auto
-    ora action_keys
-    bne +
+    lda health
+    beq game_awake
+    ; A genuine step wakes the floor. Targeting, drinking, waiting and
+    ; walking into a wall must not run AI, timers or a queued cast.
+    lda #0
+    sta mouse_fire
+    sta walk_cast
     jsr audio_tick
     jmp game_present
-+
-    inc game_started
 game_awake:
     lda health
     bne game_live
@@ -118,6 +117,11 @@ game_awake:
     sta invincible
     lda #5
     sta player_flash
+    lda game_started
+    beq game_quiet_return
+    bne game_live
+game_quiet_return:
+    rts
 game_live:
     jsr powers_tick
     jsr audio_tick
@@ -308,7 +312,6 @@ numbers:
 
 game_select:
     lda walk_power
-    sta selected_skill
     ldx tip
     bne selected_icon
     asl

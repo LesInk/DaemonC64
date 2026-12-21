@@ -4,21 +4,6 @@
 ; edge of a cardinal step: the rest overlaps the actor's own legal footprint.
 a_dx: !byte 1,0,255,0
 a_dy: !byte 0,1,0,255
-a_newx = $28
-a_newy = $29
-a_oldx = $2a
-a_oldy = $2b
-a_width = $2c
-a_height = $2d
-a_left = $2e
-a_top = $2f
-a_actor = $30
-a_n = $31
-a_edge = $32
-a_art_index = $33
-a_rows = $34
-a_columns = $35
-
 a_move:
     stx a_actor
 !if WALK = 0 {
@@ -91,7 +76,19 @@ a_edge_probe_cell:
     bcc a_blocked
     cmp #25
     beq a_blocked
-!if WALK { cmp #31 : beq a_blocked }
+!if WALK {
+    cmp #31
+    beq a_blocked
+    cmp #44
+    bcc a_open
+    cmp #62
+    bcs a_open
+    cmp #60
+    bcc a_blocked
+    ; Monsters cannot conceal a portal or carry an expired flame.
+    lda a_actor
+    bne a_blocked
+}
 !if WALK = 0 {
     cmp #27
     bne a_open
@@ -170,7 +167,7 @@ a_allowed:
 
 ; Save the actual ground beneath every occupied cell. Restore the complete
 ; old rectangle before capturing the new one, including overlapping steps.
-; X remains the actor ID. The nine underlay planes have one entry per ID.
+; X is the actor ID except while indexing the five compact 3x3 planes.
 !macro a_stamp .n {
 !for pass,0,1 {
 !if WALK & (pass = 1) {
@@ -233,7 +230,6 @@ a_allowed:
 }
 a_two:
     +a_stamp 2
-!if WALK { saved_slot = $55 }
 a_three:
     +a_stamp 3
 a_one:
@@ -365,4 +361,6 @@ flush_color:
     bne -
     rts
 
-!if WALK { red_bit: !byte 0 }
+!if WALK {
+red_bit: !byte 0
+}

@@ -473,6 +473,17 @@ mouse_identify:
     sta ground_hover
     cmp #160
     bcs mouse_gear
+    cmp #44
+    bcc +
+    cmp #FIRE_TILE
+    bcs mouse_magic
+    lda #14
+    rts
+mouse_magic:
+    sec
+    sbc #FIRE_TILE-27
+    rts
++
     cmp #41
     bcc +
     lda #15

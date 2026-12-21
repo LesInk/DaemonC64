@@ -1,5 +1,6 @@
 ; Full restart keeps the user's sound/preferences and discards run data.
 new_adventure:
+    jsr reset_progress
     lda #0
     sta tip
     sta tip_rows
@@ -133,8 +134,6 @@ enter_floor:
     sta flash_ring,x
     dex
     bpl -
-    lda #17
-    sta A_SAVED+2
     lda #0
     sta stair_lock
     jsr map_init
