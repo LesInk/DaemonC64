@@ -6,7 +6,10 @@ line shows the base stat first, followed by the bonuses. A third line
 appears for a power. Move away to restore the covered playfield.
 Inspecting the ground leaves combat running.
 
-![Maji's Crossbow with its four bonuses and ward above the equipment and bag](images/item-inspection.png)
+![Nyx's Sword equipped in the upper-left slot with its damage, attributes and Leech power above the character sheet and inventory.](images/item-inspection.png)
+
+Here, Nyx's Sword adds 2 melee damage and 4 points each to STR, INT
+and DEX. The third line shows Leech, which restores 1 HP on a melee hit.
 
 ## Using the two sheets
 

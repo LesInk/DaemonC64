@@ -1,17 +1,16 @@
 # DiabloC64
 
-[![DiabloC64 v0.03 gameplay in the first cave with the knight, a green dragon, treasure and the full HUD](docs/images/cave-gameplay.png)](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
+[![DiabloC64 v0.04 on floor 1. The knight fires Nova near a green dragon and an open town portal. The blue XP bar sits below the skills.](docs/images/cave-gameplay.png)](docs/cavern-combat.md#level-and-encounters)
 
-[![DiabloC64 v0.03 showing Maji's Crossbow, equipped gear and inventory](docs/images/item-inspection.png)](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
+[![DiabloC64 v0.04 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels.](docs/images/item-inspection.png)](docs/equipment.md)
 
-[Download DiabloC64 v0.03 for NTSC or PAL](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
+[Play v0.04 in VICE](#play-in-vice) · [Download the previous release, v0.03, for NTSC or PAL](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
 
 A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
 Start with 20 gold in the town shop, choose your equipment, and click **DESCEND**.
 The **v0.04** campaign has 15 generated floors and a final arena.
 Take the dark-blue stairs down, then defeat Cindermaw on floor 16 to win.
 Light-blue stairs go back up. Each arrival pauses combat until your first step.
-The v0.03 downloads above predate this campaign.
 
 Collect [equipment and treasure](docs/equipment.md) in seven rarities.
 Hover to see bonuses and powers. Press **C** and **I** together to equip

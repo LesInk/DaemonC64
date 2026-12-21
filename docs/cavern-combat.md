@@ -7,6 +7,12 @@ The PRG starts at the town counter. Combat waits for your first successful step 
 
 ## Level and encounters
 
+![The knight fires Nova beside a cyan town portal in the first cave. A green dragon and two skeletons guard the passage.](images/cave-gameplay.png)
+
+The white arrows are the knight's Nova. The cyan ring just below the
+knight is a [town portal](controls.md#town-scrolls). The blue segments
+below the six skills track [experience](equipment.md#leveling-up).
+
 One PRG holds [15 generated floors and a final arena](depths.md).
 Each generated floor has 255 monsters and a distinct combination of three
 tactics. Floor 16 has twelve guards and a stationary 4x4 red demon.

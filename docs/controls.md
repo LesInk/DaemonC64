@@ -52,9 +52,14 @@ The portal closes. Changing dungeon floors also removes an unused portal.
 
 ### Experience
 
-The blue segments under the skill buttons track XP. A gold plus means
-you can open **C** and click **LEVEL UP**. Use the on-screen **+** and
-**-** beside STR, INT, DEX and CON. Spend five points and click **OK**.
+The blue segments under the skill buttons track XP. When a gold plus
+appears beside the bar, press **C** and click **LEVEL UP** at the
+bottom of the character sheet.
+
+![The gold LEVEL UP button beside LV 02 on the left sheet and a gold plus at the right end of the XP bar.](images/level-ready.png)
+
+Use the on-screen **+** and **-** beside STR, INT, DEX and CON.
+Spend five points and click **OK**.
 Cancel, Esc or closing with **C** discards this draft and saves the
 points for later. See [leveling up](equipment.md#leveling-up).
 
