@@ -256,6 +256,7 @@ ai_ready:
 +
     cmp #8
     bne show_shot
+    jsr whoosh
     lda #7
     sta spread
     jsr shot_spawn
@@ -313,7 +314,7 @@ hurt_fire:
     ldy power+6
     beq protect
     sec
-    sbc #2
+    sbc power+6
     beq no_harm
     bcs protect
 no_harm:
@@ -324,7 +325,8 @@ hurt_player:
     ldy power+5
     beq +
     sec
-    sbc #1
+    sbc power+5
+    bcc no_harm
     beq no_harm
 +
     sec

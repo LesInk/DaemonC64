@@ -66,10 +66,8 @@ melee_hit_target:
     sta outgoing_type
     lda power+1
     beq +
-    lda health
-    cmp max_hp
-    bcs +
-    inc health
+    ldy #0
+    jsr restore_stat
 +
     lda attack_rating
     sta damage

@@ -62,25 +62,12 @@ mp_hint:
     lda #165
     rts
 read_ground:
+    lda mouse_cell_x
+    sta gx
+    lda mouse_cell_y
+    sta gy
     lda ground_hover
-    jsr plain
-    cmp #32
-    bcc large_hint
-    cmp #40
-    beq sword_hint
-    tax
-    lda loot_kind-32,x
-    bne ranked_hint
-large_hint:
-    cmp #22
-    bcs sword_hint
-    lda #6
-    bne ranked_hint
-sword_hint:
-    lda #1
-ranked_hint:
-    ora loot_rank
-    rts
+    jmp read_box
 
 ; Supplies use the same two-line hover path as equipment. The amount
 ; shown for a bottle follows the current cap and equipped belt.

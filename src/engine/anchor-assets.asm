@@ -111,7 +111,7 @@ boot_words:
     !scr "focus +1 mp per pulse "
     !scr "stone -1 physical     "
     !scr "frost -2 fire damage  "
-    !scr "haste 2x mana regen   "
+    !scr "haste 2x regen -0t    "
     !scr "grace +6 immune ticks "
     !scr "brew full heal potion "
     !scr "stride 2x walk speed  "

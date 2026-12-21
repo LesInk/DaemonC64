@@ -55,6 +55,8 @@ unpack:
     lda mod_count,y
     sta mod_left
     lda base_amt-1,x
+    clc
+    adc item_step
     ldy base_id-1,x
     rts
 next_mod:
@@ -72,6 +74,8 @@ next_mod:
     bne +
     lda #1
 +
+    clc
+    adc item_step
     rts
 
 recalc:
@@ -90,6 +94,9 @@ recalc:
     ldx #10
 gear_next:
     stx slot_index
+    lda levels,x
+    sta gear_level
+    jsr level_step
     lda pack,x
     beq gear_done
     jsr unpack
@@ -105,14 +112,7 @@ check_power:
     lda item_rank
     cmp #4
     bcc gear_done
-    ldx item_type
-    cmp #6
-    beq +
-    ldx #0
-    cmp power
-    bcc gear_done
-+
-    sta power,x
+    jsr apply_power
 gear_done:
     ldx slot_index
     dex
@@ -128,10 +128,7 @@ gear_done:
     lda dexterity
     jsr eighth
     adc stats_base+6
-    ldx power+2               ; unique bow
-    beq +
-    adc #3
-+
+    adc power+2               ; Piercing bow
     sta shot_bonus
     sta stats_base+6
     lda intellect
@@ -153,10 +150,7 @@ gear_done:
 +
     lda #4
 ++
-    ldx power+7               ; unique helmet
-    beq +
-    lsr
-+
+    jsr haste_interval
     sta regen_ticks
     lda constitution
     jsr eighth

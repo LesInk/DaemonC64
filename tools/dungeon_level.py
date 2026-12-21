@@ -346,7 +346,7 @@ def generate(out, playable=False):
     if playable:
         single,tints=attack_tables(single,TINT[:27]+[14,14,6,11,12])
         palette=bytearray(255)
-        for t in (*range(62),*range(160,256)):
+        for t in (*range(65),*range(128,247)):
             palette[single[t]]=tints[t]
         (out/'ground-inks.bin').write_bytes(bytes(tints))
         assert all(i%8==1 for i,n in enumerate(SIZES) if n==3)

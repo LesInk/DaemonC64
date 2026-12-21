@@ -142,11 +142,15 @@ special_input:
 +
     lda panel_keys
     and #1
+    beq ++
+    lda fitting
     beq +
+    jmp back_to_shop
++
     lda old_sheet
     and #2
     jmp panel_open
-+
+++
     lda panel_keys
     and #4
     bne edit_cancel

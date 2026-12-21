@@ -1,44 +1,18 @@
-; Inventory bytes are TTTT:KKKK (tier 0..6, kind 1..10).
-; On the ground, $a0..$ff each encode one of six colored sets of
-; shield/sword quadrants and eight single-cell satchels. Common equipment
-; keeps the original IDs, so old maps and the town counter still work.
+; Tier thresholds count outcomes out of 32. Each row covers two floors.
+; A roll below the first threshold is common, then uncommon, epic,
+; rare, legendary, mythic and finally unique. Deep enemies can drop all
+; ten equipment types. Placement checks run after the body's removal.
 rarity_ink: !byte 12,1,6,7,8,4,9
-plain_tile: !byte 18,19,20,21,26,23,24,40,32,33,34,35,36,37,38,39
-kind_offset: !byte 0,4,8,9,10,11,0,12,13,14,15
-rank_roll: !byte 0,0,0,0,0,0,16,16,16,16,32,32,48,64,80,96
-; Return the canonical tile in A, tier bits in loot_rank.
-plain:
-    ldx #0
-    stx loot_rank
-    cmp #160
-    bcc plain_done
-    pha
-    and #$f0
-    sec
-    sbc #$90
-    sta loot_rank
-    pla
-    and #15
-    tax
-    lda plain_tile,x
-plain_done:
-    rts
-; Convert a portable gear byte back to the appropriate top-left tile.
-gear_tile:
-    pha
-    and #15
-    tax
-    pla
-    and #$f0
-    beq common_tile
-    clc
-    adc #$90
-    ora kind_offset,x
-    rts
-common_tile:
-    lda loot_code,x
-    rts
-loot_rank: !byte 0
+rarity_cut:
+    !byte 23,30,32,32,32,32
+    !byte 20,28,31,32,32,32
+    !byte 16,25,30,32,32,32
+    !byte 12,22,28,31,32,32
+    !byte  9,18,25,30,32,32
+    !byte  6,14,22,28,31,32
+    !byte  4,11,19,26,30,31
+    !byte  2, 8,16,24,28,30
+tier_row: !byte 0,6,12,18,24,30,36,42
 ; Sample a 200-way table, rejecting the upper tail rather than using
 ; biased modulo arithmetic. Gold, potion, equipment and no drop are exclusive.
 roll_loot:
@@ -63,15 +37,27 @@ roll_loot:
     bcc roll_bottle
     cmp #146
     bcc no_loot
-    ; The accepted roll is low XOR high. Its low seed byte is
-    ; independent of that roll. Split the byte into disjoint fields
-    ; so every equipment kind can occur at every rarity.
-    lda seed
+    ; Consecutive LFSR outputs share bits. Using one for class and
+    ; the next for rarity would stop half the classes rolling unique.
+    ; The accepted XOR and the high state byte are independent parts
+    ; of one draw. Keep five bits for tier. Spread the 54 gear rolls
+    ; across ten classes with the remaining three bits as an offset.
+    sbc #146
+    sta g_tmp
+    lda seed+1
     and #7
-    tax
-    lda loot_kind,x
+    asl
+    asl
+    adc g_tmp
+-
+    cmp #10
+    bcc +
+    sbc #10
+    bcs -
++
+    adc #1
     pha
-    lda seed
+    lda seed+1
     jmp split_tier
 no_loot:
     lda #0
@@ -114,14 +100,46 @@ roll_quality:
     lda seed
     eor seed+1
 split_tier:
+    ; The other three bits selected the floor pickup. Use the remaining
+    ; five for rarity without advancing the procedural layout sequence.
     lsr
     lsr
     lsr
-    and #15
+    sta tier_sample
+    lda depth
+    sec
+    sbc #1
+    lsr
     tax
+    ldy tier_row,x
+    ldx #$80
+tier_compare:
+    lda tier_sample
+    cmp rarity_cut,y
+    bcc tier_done
+    iny
+    txa
+    clc
+    adc #16
+    tax
+    cpx #$e0
+    bcc tier_compare
+tier_done:
+    stx tier_bits
+    lda depth
+    asl
+    cmp char_level
+    bcc +
+    lda char_level
++
+    sec
+    sbc #1
+    sta gear_level
     pla
-    ora rank_roll,x
-    jmp gear_tile
+    ora tier_bits
+    rts
+tier_sample: !byte 0
+tier_bits: !byte 0
 plain_done_floor:
     rts
 

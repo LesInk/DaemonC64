@@ -7,12 +7,24 @@ Run `python tools/stress.py --tier dungeon --play` for NTSC or append
 Commodore 1351 on port 1. Click the window for keyboard focus. **Alt+M**
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 
-**Start in town** with 20 gold. Click a gear row to buy it for 5 gold,
-click HP / MP to buy a potion for 2, or buy a scroll for 3. Click a bag item, then **SELL
-HELD** for 3 gold. **DESCEND** enters floor 1. Allow about five seconds to
+**Start in town** with 20 gold. Hover over an item to see its level and
+the price in yellow. **BUY 5 GOLD** means you pay 5 gold for the item.
+**SELL 3 GOLD** means the shop pays you 3 gold. Click a shop row to buy.
+Potions cost 2 and scrolls cost 3.
+[Prices rise with item level and rarity](equipment.md#item-levels-and-prices).
+
+- Press **C** to swap the counter for your equipment, then **C** to return.
+  The bag stays open. Click an item and its destination to equip or unequip.
+- **Shift-click** an item to sell it immediately, including equipped gear in
+  town. You can also pick up a bag item and click **SELL HELD** at the counter.
+- Hover over the six powers for mana, base damage per shot, shot count and
+  special effects. Click a power or press **1** through **6** to select it.
+  Combat stays paused.
+
+Click **DESCEND** at the counter to enter floor 1. Allow about five seconds to
 build each floor. The header shows the floor and room style. **FL** beside the minimap keeps the two-digit floor visible while you inspect an item.
 
-![Wooden shop counter with scrolls and the inventory](images/shop.png)
+![Shop counter and inventory with the Cross skill selected and its guard effect shown above](images/shop.png)
 
 **Move to start.** On each floor and after a shopping trip, the first
 successful step resumes play. You can aim, inspect gear and select a
@@ -33,7 +45,7 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.
 | **1** through **6** or click a power | Select a power without casting, including during a cooldown. |
 | **Q** / **E** | Drink a health / mana potion. Each normally restores half the maximum, capped at full. A descending tone signals an empty stack or a full bulb. |
 | **T** | Use a town scroll during play. Walk into the cyan portal to shop. |
-| **C** | Toggle the character sheet. Click LEVEL UP to assign pending points. |
+| **C** | Toggle the character sheet. In town, return to the counter with C. Click LEVEL UP to assign pending points. |
 | **I** | Toggle the 16-slot inventory and gold total on the right. |
 | **Esc** | Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Restart asks for confirmation. |
 | **M** or click the minimap | Pause and open the discovered map. Repeat to return. |
@@ -44,8 +56,8 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.
 ### Town scrolls
 
 Start with two scrolls and carry up to four. The parchment left of the
-mana bulb shows how many remain. **T** opens a portal beside you on a
-clear step. You keep your scroll if there is no room or a portal is
+mana bulb shows how many remain. **T** opens an animated **2x2** gate on clear floor
+beside the knight. You keep your scroll if there is no room or a portal is
 already open. Step into it and click **DESCEND** or press **+** in town.
 You return to the same spot with the same monsters, loot, map and shots.
 The portal closes. Changing dungeon floors also removes an unused portal.
@@ -71,12 +83,12 @@ victory screen, click **NEW GAME** or press **Return** to start over.
 Open **C** and **I** together to swap equipment. Click a filled slot to
 carry its icon, then click a destination. Slots accept only compatible gear.
 Open just one sheet to drop an item on the exposed half of the floor.
-A sword or shield needs a clear 2 by 2 patch. You can safely cancel a
+All gear needs a clear 2 by 2 patch. You can safely cancel a
 selection with right-click. Both sheets pause combat.
 
-Empty silhouettes show the slot type on hover. Dotted spaces are free bag
-slots. The character sheet lists STR, INT, DEX and CON with derived stats
-and potion counts below the slots. Hover over loot to read its name, stats
+Dots mark empty equipment and bag slots. Hover over an equipment slot for
+its name. STR, INT, DEX, CON and derived stats sit below the figure. Potion
+counts remain beside the bulbs. Hover over loot to read its name, stats
 and any power. Hover above the skills to inspect active effects.
 See [equipment and treasure](equipment.md) for rarities, bonuses and drops.
 
@@ -87,8 +99,8 @@ See [equipment and treasure](equipment.md) for rarities, bonuses and drops.
 | 1 | Bolt | One aimed shot | 5 | 4 | 8 |
 | 2 | Twin | Aimed shot plus its reverse | 8 | 5 | 16 |
 | 3 | Fan | Aimed center with two flanking shots | 12 | 5 | 32 |
-| 4 | Cross | Four cardinal directions | 16 | 7 | 32 |
-| 5 | Diagonal | Four diagonals | 18 | 8 | 64 |
+| 4 | Cross | Four cardinal directions and half a second of protection | 16 | 7 | 32 |
+| 5 | Diagonal | Four diagonals and one second of slower enemy turns | 18 | 8 | 64 |
 | 6 | Nova | All eight directions | 24 | 10 | 128 |
 
 Damage in the table is before gear bonuses. Bolt and Twin are physical,

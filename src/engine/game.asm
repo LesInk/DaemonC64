@@ -73,7 +73,7 @@ game_ui:
     jsr mouse_ui
     lda map_mode
     beq +
-    jmp sound_pause
+    rts
 +
     lda a_mode
     beq +
@@ -81,7 +81,7 @@ game_ui:
     and #$60
     ora queued_drinks
     sta queued_drinks
-    jmp audio_tick
+    rts
 +
     lda action_keys
     ora queued_drinks
@@ -97,13 +97,11 @@ game_ui:
     lda #0
     sta mouse_fire
     sta walk_cast
-    jsr audio_tick
     jmp game_present
 game_awake:
     lda health
     bne game_live
     jsr orb_step
-    jsr audio_tick
     lda #0
     sta grid_fx_enable
     lda action_keys
@@ -124,7 +122,6 @@ game_quiet_return:
     rts
 game_live:
     jsr powers_tick
-    jsr audio_tick
     jsr orb_step
     lda invincible
     beq +
@@ -140,10 +137,8 @@ game_live:
     inc mana
     lda power+4
     beq +
-    lda mana
-    cmp max_mp
-    bcs +
-    inc mana
+    ldy #1
+    jsr restore_stat
 +
     lda action_keys
     and #32

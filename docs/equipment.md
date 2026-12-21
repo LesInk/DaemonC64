@@ -2,11 +2,14 @@
 
 Hover over equipment on the ground, in the shop, in your inventory or
 on your character. The top line gives the rarity and name. The next
-line shows the base stat first, followed by the bonuses. A third line
-appears for a power. Move away to restore the covered playfield.
+line shows the base stat first, followed by the bonuses. Look for the
+level beside the stats or beside the name on a mythic item. The dungeon
+uses **L01** through **L32**. In town, the same indicator reads **LEVEL 1**
+through **LEVEL 32**. A third line shows any power and the shop price.
+Move away to restore the covered playfield.
 Inspecting the ground leaves combat running.
 
-![Nyx's Sword equipped in the upper-left slot with its damage, attributes and Leech power above the character sheet and inventory.](images/item-inspection.png)
+![Nyx's Sword equipped on the left with its damage, attributes and Leech power above the character sheet and inventory.](images/item-inspection.png)
 
 Here, Nyx's Sword adds 2 melee damage and 4 points each to STR, INT
 and DEX. The third line shows Leech, which restores 1 HP on a melee hit.
@@ -14,21 +17,24 @@ and DEX. The third line shows Leech, which restores 1 HP on a melee hit.
 ## Using the two sheets
 
 Press **C** for equipment and **I** for the 16-slot bag. Both pause play.
-Each icon is two characters wide and two high. A gray silhouette marks
-an empty equipment slot. Hover over it for the slot name. Dots mark
-empty bag spaces.
+Each icon is two characters wide and two high. Dots mark free spaces on
+both sheets. Hover over a dotted equipment slot to identify it. In town,
+**C** switches between the counter and the figure. The bag stays open.
 
-| Left to right | Slot 1 | Slot 2 | Slot 3 | Slot 4 |
-| --- | --- | --- | --- | --- |
-| Top | Sword | Crossbow | Ring 1 | Ring 2 |
-| Middle | Amulet | Armor | Shield | Helmet |
-| Bottom | Leggings | Belt | Shoes | |
+| Row | Far left | Left | Center | Right | Far right |
+| --- | --- | --- | --- | --- | --- |
+| Head | | | Helmet | Amulet | |
+| Chest | Sword | Shield | Armor | | Crossbow |
+| Waist | | Ring 1 | Belt | Ring 2 | |
+| Legs | | | Leggings | | |
+| Feet | | | Shoes | | |
 
 Open both sheets to equip or swap. Click the source and then the destination.
 Right-click cancels. With one sheet open, click an empty patch of the
-exposed floor to drop the selected item. Swords and shields need a clear
-2x2 patch. Other colored gear uses one satchel cell on the floor. The item
-keeps its rarity and powers through pickup, swapping and dropping.
+exposed floor to drop the selected item. All equipment needs a clear
+2x2 patch. A colored chest on the floor holds one item. Hover over any
+quarter to identify it. The item keeps its level, rarity and powers
+through pickup, swapping and dropping.
 
 ## Rarity and names
 
@@ -46,8 +52,53 @@ The type and tier select one of 70 fixed templates. For example, a
 **Rare Wildly Stout Amulet of Fire** gives CON +2 as its base, then
 CON +4, fire resistance +1 and STR +4. **Mythic Maji's Crossbow**
 gives ranged damage +2, all four attribute bonuses and the ward.
-The town sells common gear. Dungeon generation rolls sword and shield
-tiers. Monsters can drop the other eight kinds.
+The table gives starting values. Dungeon generation rolls sword and
+shield tiers. Monsters can drop any of the ten kinds.
+
+## Item levels and prices
+
+The shop matches your character level. Found equipment uses the lower
+of your level and twice the floor number. A level 20 knight can find
+level 6 gear on floor 3 and level 20 gear on floor 10. The cap is 32.
+Existing gear keeps the level it had when it appeared.
+
+| Item level | Extra points per base stat and bonus | Legendary / mythic ward | Shop stock |
+| --- | ---: | --- | --- |
+| 1-8 | 0 | 32 / 40 HP | Common |
+| 9-16 | 1 | 40 / 48 HP | Uncommon |
+| 17-24 | 2 | 48 / 56 HP | Epic |
+| 25-32 | 3 | 56 / 64 HP | Rare |
+
+The same extra points apply to Leech, Pierce, Siphon, Focus, Stone,
+Frost and Grace. Haste subtracts that many ticks after halving the mana
+interval, with a minimum of two ticks. Brew and Stride keep their full
+heal and double walking speed.
+
+![A level 1 common sword with a yellow BUY 5 GOLD price below the stats](images/shop-price.png)
+
+The yellow **BUY** price is what you pay. The **SELL** price is what
+you receive for an item in your bag or on your character. Each rarity step
+above common adds 16 gold to either price. Buying starts at 5 gold plus
+2 per level above 1. Selling starts at 3 plus 1 per level above 1.
+For example, a rare level 32 sword costs 115 and sells for 82.
+**Shift-click** sells immediately in town.
+
+### Rarity by floor
+
+These weights apply when the game generates gear. Each row totals 32.
+A high level on the knight changes the possible item level, while
+dungeon depth determines how often the better tiers appear.
+
+| Floors | Common | Uncommon | Epic | Rare | Legendary | Mythic | Unique |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1-2 | 23 | 7 | 2 | 0 | 0 | 0 | 0 |
+| 3-4 | 20 | 8 | 3 | 1 | 0 | 0 | 0 |
+| 5-6 | 16 | 9 | 5 | 2 | 0 | 0 | 0 |
+| 7-8 | 12 | 10 | 6 | 3 | 1 | 0 | 0 |
+| 9-10 | 9 | 9 | 7 | 5 | 2 | 0 | 0 |
+| 11-12 | 6 | 8 | 8 | 6 | 3 | 1 | 0 |
+| 13-14 | 4 | 7 | 8 | 7 | 4 | 1 | 1 |
+| 15-16 | 2 | 6 | 8 | 8 | 4 | 2 | 2 |
 
 ## Leveling up
 
@@ -103,7 +154,7 @@ lasts five seconds or until depleted and recharges every ten seconds.
 Its icon appears while it can absorb damage. The strongest equipped ward
 sets the capacity. Wards do not stack.
 
-| Unique item | Base stat for this item type | Power |
+| Unique item | Starting base stat | Starting power |
 | --- | --- | --- |
 | Nyx's Sword | MEL +2 | Leech heals 1 HP on a successful melee strike |
 | Sol's Crossbow | BOW +2 | Pierce adds 3 ranged damage |
@@ -116,7 +167,7 @@ sets the capacity. Wards do not stack.
 | Iris's Belt | DEX +2 | Brew makes a health potion fill the bulb |
 | Gale's Shoes | CON +2 | Stride allows a step every four active ticks |
 
-Two Echo's Rings give both sets of stats and a single Siphon effect.
+Two Echo's Rings give both sets of stats and the stronger Siphon effect.
 
 ## Monster drops
 
@@ -124,7 +175,8 @@ Each death rolls once. Gold takes 50% of outcomes, gear takes 27%,
 and health potions take the percentage below. The rest leave no drop.
 The game tries the first cell under the monster and then nearby empty
 cells. It skips the drop if none are available. Existing loot and stairs
-are protected.
+are protected. Even the smallest monster needs a full 2x2 space to
+drop gear. Gold and potions need only one cell.
 
 | HP bottles carried | Small | Medium | Large |
 | ---: | ---: | ---: | ---: |
@@ -137,13 +189,17 @@ are protected.
 Four coin pictures represent the 1-9, 10-99, 100-999 and 1,000+ bands.
 Current stacks pay 1, 10, 100 or 1,000 respectively. Hover for the amount
 or walk over the coins to collect them. A pickup message shows the amount
-for half a second. The shop still pays 3 gold for any item.
+for half a second.
 
 ## Regression checks
 
 Run `python tools/stress.py --tier dungeon --check-gear --model both`.
-This accelerated VICE check uses the playable PRG. It exercises each
+This accelerated VICE check uses the playable PRG. It presses C and
+right Shift through the keyboard matrix and monitors every write to
+an empty bag cell through six redraws. A transient dungeon tile or
+blank in that slot fails the check. It also exercises each
 rarity, hover text and row restoration, live swaps, dropped quadrants,
+high-level gear, all ten classes from small monsters, blocked drops,
 gold values, potion roll boundaries, fully equipped characters, power
 icons, ward absorption and timing, and physical, fire and arcane hits.
 It verifies XP rollover, the stat cap, refund limits, cancellation and
@@ -153,5 +209,5 @@ See [combat and timing](cavern-combat.md) for the normal-speed suite.
 
 | VICE 3.8 gear check | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 1,895 | 13,173 | 14,453 | 15.45% | 0 | 0 |
-| PAL | 1,795 | 13,132 | 14,412 | 26.68% | 0 | 0 |
+| NTSC | 2,314 | 13,446 | 14,726 | 13.86% | 0 | 0 |
+| PAL | 2,214 | 13,580 | 14,860 | 24.40% | 0 | 0 |

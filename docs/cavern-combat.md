@@ -9,16 +9,18 @@ The PRG starts at the town counter. Combat waits for your first successful step 
 
 ![The knight fires Nova beside a cyan town portal in the first cave. A green dragon and two skeletons guard the passage.](images/cave-gameplay.png)
 
-The white arrows are the knight's Nova. The cyan ring just below the
-knight is a [town portal](controls.md#town-scrolls). The blue segments
+This v0.04 view shows the knight's Nova and the old cyan ring. The
+current [town portal](controls.md#town-scrolls) covers four cells, as
+shown in the [final arena](depths.md#floor-16). The blue segments
 below the six skills track [experience](equipment.md#leveling-up).
 
 One PRG holds [15 generated floors and a final arena](depths.md).
 Each generated floor has 255 monsters and a distinct combination of three
 tactics. Floor 16 has twelve guards and a stationary 4x4 red demon.
 Defeating the demon ends the game immediately.
-The table below describes the first floor. Counts, health and melee damage
-stay tied to footprint size on later floors.
+The table below describes the first floor. Each floor after the first adds
+1, 2 or 3 HP by size, including the guards on floor 16. Cindermaw stays
+at 160 HP.
 
 The game builds the 64 by 64 tile level (128 by 128 character cells)
 on the 6510. `generate.asm` seeds a 16-bit shift register from input timing
@@ -45,6 +47,14 @@ stay solid. Both maps use the resulting collision boundary.
 | Goblin | 167 | 1x1 | 4 | Closes on the knight and tries a side step if blocked. Melee does 1 damage. |
 | Skeleton | 64 | 2x2 | 10 | Shoots, waits, then advances twice. Slow melee and bullets each do 2 damage. |
 | Dragon | 24 | 3x3 | 24 | Uses a slow yellow fireball beyond 5 cells for 4 damage, three fire rays at 2 to 5 cells for 3 each, or a pair of 5-damage blows in melee. |
+
+A sweeping noise announces dragon breath. The three rays leave a fan
+of orange flames on bare floor. Each cell burns for 128 active ticks
+(about 2.1 seconds NTSC or 2.6 seconds PAL) and deals 4 fire damage
+before defenses. The game lights at most one cell per tick. Each ray
+stops at walls and leaves existing loot alone.
+
+![Dragon breath leaving a trail of burning cells toward the knight](images/dragon-fire.png)
 
 Goblins lunge, skeletons raise a weapon or draw a bow, and dragons show
 claws or a flame. The stationary font reserves its last 16 characters for
@@ -74,14 +84,15 @@ The shop is a paused trading screen. Entering it leaves the live dungeon
 in RAM, including enemies, loot, discovery and missiles. It sells the ten
 equipment types, two potions and town scrolls. The two ring positions accept the same
 class of item. The 24-bit unsigned wallet saturates at 16,777,215 gold.
-Prices and combat bonuses are temporary balance choices. Each type and
-tier has fixed stats. Independent stat rolls, a walkable town and saving
-multiple floors remain open.
+The counter quotes [buy and sale prices](equipment.md#item-levels-and-prices)
+from rarity and item level. Shift-click sells immediately. Press C to
+replace the counter with the character sheet while keeping the bag open.
+Both views allow skill inspection and selection.
 
-A [scroll](controls.md#town-scrolls) opens a cyan gate on a free step.
-Monsters cannot hide it. Stepping in saves the tile beneath the knight,
-and the shop suspends the dungeon without a copy. Returning clears the
-saved gate and draws a shrinking swirl at that cell. The knight stays
+A [scroll](controls.md#town-scrolls) opens a cyan gate on a free 2x2 patch.
+Monsters cannot hide it. Stepping onto any part suspends the dungeon
+without a copy. Returning clears all four cells, including the ones
+beneath the knight, and draws a shrinking swirl. The knight stays
 in place, and combat clocks resume on the next step.
 
 The XP bar sits below the skills. Defeating enemies earns
@@ -93,8 +104,8 @@ See [content budget](capacity.md) for resident expansion and disk options.
 The game keeps the selected item in its original slot until both ends of
 a trade or swap are valid. Drops test the whole footprint. A large item
 temporarily covered by a monster stays put until all quarters can be
-recovered. Ground swords and shields keep their 2 by 2 art. Other gear
-uses color-coded one-cell markers, with individual icons in the sheets.
+recovered. All gear uses 2x2 chests colored by rarity on the ground
+and individual icons in the sheets.
 The mana potion count sits immediately to the right of its bulb.
 
 Esc opens a clickable menu. Master volume ranges from 0 to 11. Music
@@ -117,7 +128,9 @@ to town. The next descent creates a fresh dungeon.
   This identifies the owner without another 16 KB occupancy plane.
   The game services one monster impact per tick and retries simultaneous
   contacts. The scheduler attempts up to eight monster turns, yielding
-  early based on the CIA timer and pending screen updates.
+  early based on the CIA timer and pending screen updates. Diagonal
+  lowers the limit to four for a second. Cross protects the knight for
+  half a second. Both still fire their normal volleys.
 - The shared 16-shot pool alternates two groups of eight. Seven effect
   sprites rotate through visible shots. Sprite zero is the crosshair.
   Players fire directional arrows. Enemies use round bullets, small
@@ -132,11 +145,12 @@ to town. The next descent creates a fresh dungeon.
   HUD reuses sprites 6 and 7 for the yellow diamond and cyan viewport below
   the playfield. `music.asm` uses two SID voices for the score and a third
   for effects. Player damage takes priority over monster hits and shots.
-  The four 32-step phrases play four times, about 111 seconds NTSC
-  or 112 seconds PAL. The score fades at the ends and rests for ten
-  seconds before repeating. Effects temporarily restore
-  the shared SID master volume. The score runs through camera preparation
-  and scrolling. Opening the paused map silences all three voices.
+  The original score, The Bell Tower and Ember March rotate in order.
+  Each plays a 128-step phrase four times, about 111 seconds NTSC
+  or 112 seconds PAL. A fade and ten seconds of rest separate tracks.
+  Effects temporarily restore the shared SID master volume. The main
+  loop services the music once per video frame, including in the shop,
+  the map and camera transitions. Notes last 13 NTSC or 11 PAL frames.
 - `explore.asm` keeps 32 by 32 terrain and discovery masks at $7e00 and
   $7e80. A map sample covers four by four cells. The generator packs
   a one-bit-per-cell level plan into RAM under I/O at $d800. Opening
@@ -189,7 +203,9 @@ The header uses the same alphabet as the playfield. Inspection borrows
 the top one or two playfield rows. Dirty-cell updates skip covered rows.
 Leaving the item repaints them from the world or open sheet. Restart and
 equipment changes split stat calculation, liquid scales and panel repaint
-across paused frames.
+across paused frames. Each row is composed in RAM before the final cells
+and colors are written to the screen. With both panels visible, no
+background row needs to be read.
 
 ## Reproduce the checks
 
@@ -201,10 +217,10 @@ free melee, click movement and camera jumps,
 then stages small encounters in RAM to isolate behavior. It drives the
 1351 counters and CIA buttons, checks cursor pixels across raster splits,
 all six powers, cardinal aim assistance, overlapping shots, walls, trim,
-range, capacity, regeneration, attack poses, the complete music loop,
+range, capacity, regeneration, attack poses, fire trails, a complete score, track changes,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
 map discovery and restoration. A separate fixture mixes the first
-41 world tile IDs. It checks every visible playfield pixel in 142 frames
+65 low tile IDs with the 119 equipment codes. It checks every visible playfield pixel in 142 frames
 per model, including both directions on each axis, the longest 12-cell
 sweeps and direct jumps. It checks that the header and HUD stay fixed
 and verifies both the free space below enemy RAM and the large free block
@@ -213,8 +229,8 @@ Check sound balance and physical pointer feel in the interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 10,463 | 13,756 | 15,036 | 12.04% | 0 | 0 |
-| PAL | 9,329 | 13,693 | 14,973 | 23.82% | 0 | 0 |
+| NTSC | 10,860 | 13,756 | 15,036 | 12.04% | 0 | 0 |
+| PAL | 9,720 | 13,737 | 15,017 | 23.60% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

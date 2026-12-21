@@ -17,7 +17,7 @@ combat_step:
     jsr furnace_attack
     ; Bounded round robin. Yield before an expensive actor if the CIA
     ; timer shows insufficient time for that turn and the dirty-cell flush.
-    lda #8
+    jsr turn_quota
     sta turns_left
 next_turn:
     lda a_queue
@@ -96,6 +96,7 @@ cast_ready:
     stx walk_power
     stx cast_type
     jsr game_select
+    jsr cast_utility
     lda #0
     sta shooter
     sta aim_octant
@@ -186,7 +187,7 @@ advance_bolt:
     ldy shot_x,x
     lda (srcptr),y
     bne +
-    jmp bolt_show
+    jmp bolt_floor
 +
     cmp #1
     beq hit_rock
@@ -455,10 +456,8 @@ hit_value:
     sta damage
     lda power+3
     beq take_hit
-    lda mana
-    cmp max_mp
-    bcs take_hit
-    inc mana
+    ldy #1
+    jsr restore_stat
 take_hit:
     lda a_size,x
     cmp #4
@@ -508,6 +507,9 @@ expire_flash:
     jsr unlink
     jsr gain_xp
     jsr drop_coin
+    jsr remove_body
+    jmp settle_gear
+remove_body:
     ldx a_actor
     jsr actor_rect
     lda a_left
@@ -540,8 +542,14 @@ actor_rect:
 ; Prefer a free cell in the dead monster's underlay. If the footprint
 ; is completely covered by treasure or stairs, use a nearby bare cell.
 drop_coin:
+    lda #0
+    sta dropped_gear
     jsr roll_loot
     beq coin_none
+    bpl +
+    sta dropped_gear
+    rts
++
     sta drop_tile
     ldy a_actor
     lda A_SAVED,y

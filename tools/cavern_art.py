@@ -65,14 +65,18 @@ def attack_tables(single,tints):
     colors.extend([0]*128)
     codes[41:44]=[137,138,139]
     colors[41:44]=[7]*3
-    codes[44:62]=BOSS_CODES+[238,239]
-    colors[44:62]=[2]*16+[8,3]
+    codes[44:65]=BOSS_CODES+[238,168,169,170,171]
+    colors[44:65]=[2]*16+[8]+[3]*4
     for tile in (18,19,20,21,23,24,26,*range(32,41)):
         colors[tile]=12
-    for rank,ink in enumerate((1,6,7,8,4,9)):
-        start=160+rank*16
-        codes[start:start+16]=[140+rank*9+min(8,i) for i in range(16)]
+    # A 2x2 chest uses four palette-specific characters. The low
+    # bits within each quadrant store the level and gear class.
+    for rank,ink in enumerate((12,1,6,7,8,4,9)):
+        start=128+rank*16
+        codes[start:start+16]=[140+rank*4+i//4 for i in range(16)]
         colors[start:start+16]=[ink]*16
+        codes[240+rank]=140+rank*4
+        colors[240+rank]=ink
     return codes,colors
 
 
@@ -92,14 +96,38 @@ def prepare(out):
     # Four amounts of gold, from one short pile to a full hoard.
     font[113*8:114*8]=bytes.fromhex('000000003c423c7e')
     font[137*8:140*8]=bytes.fromhex('00003c423c7e427e 003c423c7e427e7e 1e211e3f7de3bdff')
-    # Recognizable markers for small common equipment. Colored satchels
-    # share one glyph per tier. Weapons and shields keep their 2x2 art.
+    # Small glyphs supply templates for the enlarged inventory art.
     icons=['c03008fc0830c000','183c244242241800','424224183c3c1800',
            '66ffbd3c3c7e7e00','3c7effdb81810000','7e7e666666666600',
            '0000ffa5ff000000','00666666ffff0000']
-    font[128*8:136*8]=bytes.fromhex(''.join(icons))
-    pack=b''.join(tiles[i] for i in (18,19,20,21,26,23,24,40))+bytes.fromhex('24183c7effbd7e00')
-    font[140*8:194*8]=pack*6
+    # The former one-cell gear markers are now arms and gauntlets.
+    for i,shape in enumerate(('0000030f38303060','6060606060607070',
+                              '3838383838383838','3c6662663c180000')):
+        left=bytes.fromhex(shape)
+        right=bytes(int(f'{b:08b}'[::-1],2) for b in left)
+        font[(128+2*i)*8:(130+2*i)*8]=left+right
+    chest=picture((
+        '................','...##########...','..##..#..#..##..','.##...#..#...##.',
+        '.#....#..#....#.','.##############.','.######..######.','.##..######..##.',
+        '.##..##..##..##.','.##...####...##.','.##..........##.','.##..........##.',
+        '.##############.','..##........##..','................','................'))
+    font[140*8:168*8]=b''.join(map(bytes,chest))*7
+    # Three ring frames occupy spare glyphs. The VIC reads the live
+    # frame from 168..171, shared by all four quarters of the gate.
+    for i,radius in enumerate((7,6,3)):
+        ring = picture(tuple(''.join(
+            '#' if radius-1.4 < ((x-7.5)**2+(y-7.5)**2)**.5 < radius+.4
+            or (i<2 and 2 < ((x-7.5)**2+(y-7.5)**2)**.5 < 4
+                and ((x<8) ^ (y<8) ^ i)) else '.'
+            for x in range(16)) for y in range(16)))
+        start=(172+4*i)*8
+        font[start:start+32]=b''.join(map(bytes,ring))
+    # Mirrored contour around head, shoulders, waist, legs and feet.
+    for i,side in enumerate(('0003070e0c0c0c0c','0c0c0e070303070f',
+                             '1f78e0c086868686','0606060606060606','06061e38303f0000')):
+        left=bytes.fromhex(side)
+        right=bytes(int(f'{b:08b}'[::-1],2) for b in left)
+        font[(184+2*i)*8:(186+2*i)*8]=left+right
     font[194*8:195*8]=bytes.fromhex('0000200000000200')
     # The equipment and bag panels share these 16x16 silhouettes.
     for i,icon in enumerate(['0103064c38304880',*icons[:4],'7e5a7e5a5a3c1800',*icons[4:]]):

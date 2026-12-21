@@ -90,6 +90,10 @@ gen_clear:
     ldy #32
     lda #0
 -
+    cpx #128
+    bcs +
+    sta burn_x,x
++
     sta row_heads,x
     sta actor_next,x
     sta enemy_hp,x
@@ -539,7 +543,7 @@ spawn_actor:
     and #3
     sta a_dir,x
     ldy a_size,x
-    lda spawn_hp,y
+    jsr spawn_health
     sta enemy_hp,x
     cpx #0
     bne +

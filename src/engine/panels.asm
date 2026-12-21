@@ -50,6 +50,14 @@ escape_resume:
     jmp panel_open
 check_sheet:
     lda panel
+    cmp #6
+    beq shop_keys
+    cmp #3
+    bne +
+    lda fitting
+    bne shop_keys
+    lda panel
++
     cmp #4
     bcs ui_mouse
     lda panel_keys
@@ -57,6 +65,9 @@ check_sheet:
     beq ui_mouse
     eor panel
     jmp panel_open
+    ; In town C alternates the left side. I cannot dismiss the bag.
+shop_keys:
+    jmp shop_controls
 ui_mouse:
     lda panel
     bne +
@@ -80,9 +91,12 @@ ui_mouse:
     lda panel
     cmp #6
     bne inspect_slot
-    lda slot_type,x
+    jsr shop_level
+    jsr shop_item
     bne show_hover
 inspect_slot:
+    lda levels,x
+    sta gear_level
     lda pack,x
     bne show_hover
     cpx #11
@@ -128,7 +142,7 @@ select_slot:
 +
     cpx #255
     beq check_drop
-    jmp select_item
+    jmp item_click
 check_drop:
     lda panel
     cmp #3
@@ -143,7 +157,7 @@ check_drop:
 ui_return:
     rts
 
-; Both halves share the same 4-column layout and mouse hit boxes.
+; The left panel follows a figure. The bag uses a four-column grid.
 ; The shop retains its 11 single-line purchase buttons.
 ui_probe:
     ldx #255
@@ -189,12 +203,7 @@ ui_probe:
     beq shop_probe
     and #1
     beq ui_return
-    lda #0
-    jsr grid_slot
-    cpx #11
-    bcc ui_return
-    ldx #255
-    rts
+    jmp outfit_probe
 shop_probe:
     cpy #11
     bcs ui_return
@@ -316,6 +325,11 @@ ui_finished:
 paint_row:
     stx ui_line
     jsr a_restore_row
+    lda panel
+    beq ui_next
+    jsr compose_row
+    jmp publish_row
+compose_row:
     lda panel
     beq ui_next
     ldy #32
@@ -440,8 +454,10 @@ shop_bottom:
 shop_labels: !byte 7,8,5,6,10
 ui_index: !byte 0
 character_grid:
-    cpx #11
-    bcc grid_cells
+    cpx #12
+    bcs +
+    jmp outfit_row
++
     jmp character_stats
 
 inventory_row:
@@ -487,10 +503,16 @@ grid_cells:
     iny
 inv_repeat:
     ldx ui_index
-    cpy #16
-    bcs bag_icon
-    cpx #11
-    bcs inv_done
+    jsr bag_icon
+    inc ui_index
+    iny
+    iny
+    iny
+    tya
+    and #15
+    cmp #1
+    bne inv_repeat
+    rts
 bag_icon:
     lda pack,x
     beq slot_empty
@@ -503,15 +525,11 @@ bag_icon:
 slot_empty:
     lda #11
     sta ui_ink
-    cpy #16
-    bcc silhouette
     lda #194
     sta (dstptr),y
     iny
     sta (dstptr),y
-    jmp next_icon
-silhouette:
-    lda slot_type,x
+    rts
 large_icon:
     asl
     asl
@@ -527,50 +545,19 @@ large_icon:
     inx
     txa
     sta (dstptr),y
-next_icon:
-    inc ui_index
-    iny
-    iny
-    iny
-    tya
-    and #15
-    cmp #1
-    bne inv_repeat
     rts
 grid_offsets: !byte 0,0,0,4,4,4,8,8,8,12,12,12
 grid_parts: !byte 0,2,255,0,2,255,0,2,255,0,2,255
 ui_part: !byte 0
 ui_ink: !byte 0
 
-; Leave two rows above the slots for inspection, and show derived
-; ratings and both potion counts below the equipment silhouettes.
+; Hero ratings fit below the figure. The HUD still shows both belts.
 character_stats:
-    cpx #16
+    cpx #17
     bcc +
-    beq paint_potions
     jmp level_button
-paint_potions:
-    ldy #2
-    lda #118
-    sta (dstptr),y
-    lda #2
-    sta (map_a),y
-    ldy #9
-    lda #123
-    sta (dstptr),y
-    lda #14
-    sta (map_a),y
-    lda potions
-    ora #48
-    ldy #4
-    sta (dstptr),y
-    lda potions+1
-    ora #48
-    ldy #11
-    sta (dstptr),y
-    rts
 +
-    lda char_lines-11,x
+    lda char_lines-12,x
     tax
     ldy #1
 -
@@ -581,13 +568,13 @@ paint_potions:
     cpy #15
     bcc -
     ldx ui_line
-    lda stat_l-11,x
+    lda stat_l-12,x
     tax
     lda strength,x
     ldy #6
     jsr stat_value
     ldx ui_line
-    lda stat_r-11,x
+    lda stat_r-12,x
     tax
     lda strength,x
     ldy #14
@@ -741,6 +728,12 @@ menu_text:
 ; Give modal screens their own instructions. The normal HUD is restored
 ; on close and immediately resumes tracking the object under the cursor.
 panel_header:
+    cmp #3
+    bne +
+    ldx fitting
+    beq +
+    lda #9
++
     asl
     tax
     lda panel_titles,x
@@ -759,11 +752,11 @@ panel_header:
 +
     rts
 panel_titles:
-    !word title,char_title,bag_title,swap_title,settings_title,confirm_title,shop_title,edit_title,win_title
+    !word title,char_title,bag_title,swap_title,settings_title,confirm_title,shop_title,edit_title,win_title,fitting_title
 char_title: !scr "select gear   drop on the exposed floor "
 bag_title: !scr "select loot   drop on the exposed floor "
 swap_title: !scr "click to swap   right click to cancel   "
 settings_title: !scr "options                   esc to return "
 confirm_title: !scr "restart will erase this adventure       "
-shop_title: !scr "shop    gear 5g    scroll 3g    esc menu"
+shop_title: !scr "shop   c gear   shift sell   1-6 skills "
 panels_end:

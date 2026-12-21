@@ -12,83 +12,72 @@ portal_trip: !byte 0
 portal_age: !byte 0
 portal_col: !byte 0
 portal_row: !byte 0
-portal_plane: !byte 0
 portal_dir: !byte 0
-portal_dx: !byte 2,0,-1,0
-portal_dy: !byte 0,2,0,-1
+portal_dx: !byte 2,0,-2,0
+portal_dy: !byte 0,2,0,-2
 
-; No clock changes on arrival, even on a blocked movement attempt.
-; Leave a_play on its last completed tick so no flash expiry is lost.
+; Leave expiry clocks still during arrival. Overlay the shrinking gate
+; only in the draw queue. Any first step restores the world immediately.
 arrival_step:
     lda #0
     sta a_queue
     sta a_tick
     sta skip_step
-    jsr return_animation
     jsr portal_animate
     jsr walk_step
     lda game_started
     beq +
-    lda #0
-    sta return_glow
     inc skip_step
 +
-    jmp a_publish
-
-; Queue a shrinking portal over its actual entry quadrant. The world
-; and the four saved tiles are untouched. A step can interrupt it.
-return_animation:
     lda return_glow
-    beq glow_done
+    beq arrival_done
+    jsr gate_location
+    jsr box_dirty
+    lda game_started
+    bne glow_end
     dec return_glow
-    lda portal_col
-    sta a_left
-    lda portal_row
-    sta a_top
-    jsr ground_dirty
-    lda return_glow
-    beq glow_done
-    ldx a_queue
-    beq glow_done
-    lda #PORTAL_TILE
-    sta $027f,x
-    lda return_glow
-    and #12
-    asl
-    tay
-    ldx #0
+    beq arrival_done
+    lda a_queue
+    cmp #4
+    bne arrival_done
+    ldx #3
 -
-    lda closing_gate,y
-    sta $4800+239*8,x
-    iny
-    inx
-    cpx #8
-    bcc -
-glow_done:
+    txa
+    clc
+    adc #PORTAL_TILE
+    sta $0280,x
+    dex
+    bpl -
+    ldy #64
+    lda return_glow
+    cmp #6
+    bcc +
+    ldy #0
++
+    jsr gate_frame
+    jmp arrival_done
+glow_end:
+    lda #0
+    sta return_glow
+arrival_done:
+    jmp a_publish
+gate_location:
+    lda portal_col
+    sta gx
+    lda portal_row
+    sta gy
     rts
-closing_gate:
-    !byte 0,0,0,$18,$18,0,0,0
-    !byte 0,0,$18,$24,$24,$18,0,0
-    !byte 0,$18,$24,$5a,$5a,$24,$18,0
 field_tick:
     jsr portal_input
-    lda depth
-    cmp #DEPTH_COUNT
-    beq +
-    rts
-+
     jmp furnace_tick
 portal_input:
     lda scroll_edge
     beq portal_animate
-    lda return_glow
-    bne portal_error
     lda scrolls
     beq portal_error
     lda portal_live
     bne portal_error
-    ; Only spend a scroll if there is a clear step into the gate.
-    ; Test both cells of each candidate leading edge, east first.
+    ; Only spend a scroll when a complete empty 2x2 fits beside us.
     lda #0
     sta portal_dir
 portal_try:
@@ -96,32 +85,13 @@ portal_try:
     lda portal_dx,x
     clc
     adc a_x
-    sta portal_col
-    tay
+    sta gx
     lda portal_dy,x
     clc
     adc a_y
-    sta portal_row
-    tax
-    lda cache_lo,x
-    sta srcptr
-    lda cache_hi,x
-    sta srcptr+1
-    lda (srcptr),y
-    bne portal_next
-    lda portal_dir
-    and #1
-    beq +
-    iny
-    bne ++
-+
-    tya
-    ora #128
-    tay
-++
-    lda (srcptr),y
+    sta gy
+    jsr box_free
     beq portal_place
-portal_next:
     inc portal_dir
     lda portal_dir
     cmp #4
@@ -129,52 +99,56 @@ portal_next:
 portal_error:
     jmp deny
 portal_place:
-    ldy portal_col
+    ldy gx
+    sty portal_col
+    lda gy
+    sta portal_row
     lda #PORTAL_TILE
-    sta (srcptr),y
-    sty a_left
-    lda portal_row
-    sta a_top
+    sta (dstptr),y
+    iny
+    lda #PORTAL_TILE+1
+    sta (dstptr),y
+    tya
+    ora #128
+    tay
+    lda #PORTAL_TILE+3
+    sta (dstptr),y
+    dey
+    lda #PORTAL_TILE+2
+    sta (dstptr),y
     dec scrolls
     jsr scroll_digit
     lda #1
     sta portal_live
     lda #$ff
     sta portal_age
-    jsr ground_dirty
+    jsr box_dirty
 portal_animate:
     lda portal_live
     beq portal_done
     inc portal_age
     lda portal_age
     and #7
-    bne +
+    bne portal_done
     lda portal_age
     and #8
-    sta portal_age_mask
-    ldx #7
--
-    txa
-    ora portal_age_mask
+    asl
+    asl
     tay
-    lda gate_swirl,y
-    sta $4800+239*8,x
-    dex
-    bpl -
-+
+gate_frame:
+    ldx #0
+-
+    lda $4800+172*8,y
+    sta $4800+168*8,x
+    iny
+    inx
+    cpx #32
+    bcc -
 portal_done:
     rts
-portal_age_mask: !byte 0
-gate_swirl: !byte $18,$3c,$66,$db,$db,$66,$3c,$18
-    !byte $18,$24,$52,$a9,$95,$4a,$24,$18
-
-; The tile is now in the knight's underlay. On return, shrink its
-; outline in the return overlay, then restore the normal character.
 use_portal:
     lda #1
     sta portal_trip
-    lda collect_plane
-    sta portal_plane
     lda #2
     sta stair_cmd
     rts
@@ -184,12 +158,10 @@ town_return:
     sta queued_drinks
     lda portal_trip
     beq portal_done
-    lda portal_plane
-    sta srcptr+1
+    sta box_pass
+    jsr gate_location
+    jsr scan_box
     lda #0
-    sta srcptr
-    tay
-    sta (srcptr),y
     sta portal_live
     sta portal_trip
     lda #12

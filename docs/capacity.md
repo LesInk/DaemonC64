@@ -7,8 +7,8 @@ one needing its own animation, collision rule and AI.
 
 ## Resident game
 
-Both playable builds have **6,863 bytes free** across the regions below.
-The largest block is **4,415 consecutive bytes at `$31b9-$42f7`**. Add new
+Both playable builds have **4,730 bytes free** across the regions below.
+The largest block is **2,806 consecutive bytes at `$3802-$42f7`**. Add new
 resident code and data just before `resident_end` in
 [anchors.asm](../src/engine/anchors.asm). ACME checks that the next byte
 does not cross into the HUD matrix. The VICE checks fill the gap with a
@@ -24,25 +24,26 @@ cannot tell us how much room remains for gameplay.
 
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
-| adventure_end | $1d37 | $2000 | 713 |
-| resident_end | $31b9 | $42f8 | 4,415 |
-| hover_end | $5f00 | $6000 | 256 |
-| panels_end | $6f55 | $7000 | 171 |
+| adventure_end | $1d41 | $2000 | 703 |
+| resident_end | $3802 | $42f8 | 2,806 |
+| hover_end | $5f15 | $6000 | 235 |
+| panels_end | $6f4d | $7000 | 179 |
 | effects_end | $7400 | $7400 | 0 |
-| music_end | $764b | $77c0 | 373 |
+| music_end | $779a | $77c0 | 38 |
 | depth_end | $cc98 | $cd00 | 104 |
 | panel_data_end | $cff2 | $d000 | 14 |
-| trade_end | $e731 | $e900 | 463 |
-| panel_keys_end | $ee5b | $ef00 | 165 |
+| trade_end | $e72a | $e900 | 470 |
+| panel_keys_end | $ee6f | $ef00 | 145 |
 | options_end | $f3fc | $f400 | 4 |
-| tips_end | $fc47 | $fd00 | 185 |
-| **Total** | | | **6,863** |
+| tips_end | $fce0 | $fd00 | 32 |
+| **Total** | | | **4,730** |
 
 ### What changed since v0.03
 
 Counting the same twelve regions, the budget grew from 2,144 bytes
 in v0.03 to 9,554 after the size pass. The campaign, portals, shop
-changes and character advancement use 2,691 of those bytes.
+changes and character advancement used 2,691 of those bytes by v0.04.
+The new equipment, shop, music, gate and combat changes use 2,133 more.
 
 - The [scrolling copy](../src/engine/pan-copy.asm) now takes 1,161 bytes
   including its address setup and alignment. The old unrolled copy alone
@@ -65,10 +66,11 @@ the existing world and monster storage. Shortening the campaign from
 64 floors to 16 changes the limit in a comparison and saves no RAM.
 
 New items that share an equipment class and artwork are cheaper than
-new classes. The current item byte packs type and rarity into separate
-nibbles. Each non-common tier already uses all 16 ground tile values
-for two four-cell items and eight single-cell satchels. More classes
-will need a revised ground encoding or a separate item record. See
+new classes. The 11 equipment and 16 bag slots each store type and rarity
+in one byte and level in another. A 2x2 floor chest stores all three in
+its four world bytes. Each byte selects its own colored quadrant without
+a lookup in a separate list of items. The [encoder and decoder](../src/engine/loot.asm)
+handle any corner and the ground hidden beneath the knight. See
 [equipment and treasure](equipment.md) for the current rules.
 
 ### Other resident data
@@ -92,17 +94,22 @@ fit at $cf00 because the icons now live permanently in the game font.
 | 0-63 | Empty floor and panel alphabet |
 | 64-83 | Item icons and frames |
 | 84-96 | Cindermaw, first 13 cells |
-| 97-136 | World artwork, including separately colored item markers |
+| 97-127 | World artwork |
+| 128-135 | Arms of the character outline |
+| 136 | Spare |
 | 137-139 | Larger coin piles |
-| 140-193 | Colored swords, shields and satchels |
-| 194 | Dotted bag background |
+| 140-167 | Four chest quadrants for each of seven rarities |
+| 168-183 | Live 2x2 gate and three animation frames |
+| 184-193 | Head, shoulders, torso and feet of the character outline |
+| 194 | Dotted empty slots |
 | 195 | Cindermaw, cell 14 |
 | 196-235 | Ten 2x2 equipment icons |
 | 236-237 | Cindermaw, cells 15 and 16 |
-| 238-239 | Animated fire and town portal |
+| 238 | Animated fire |
+| 239 | Spare |
 | 240-255 | Attack poses |
 
-The boss, flames and portal fill the last 18 glyph slots. The boss
+The boss
 uses a single set of red tiles unique to floor 16. Future art can
 share these slots on other floors if generation installs the correct
 glyphs on each visit. Three extra projectile pictures occupy the
@@ -153,4 +160,4 @@ the present game. Disk capacity does not improve the CPU or raster budget.
 [Town portals](../src/engine/portal.asm) reuse the shop suspension
 path and keep the entire active floor in RAM. A walkable town would
 need a second small scene or a regenerated town map. Random item stats
-would need instance records alongside the current type and rarity byte.
+would need instance records alongside the current type, rarity and level.

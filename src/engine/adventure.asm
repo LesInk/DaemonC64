@@ -1,7 +1,10 @@
 ; Full restart keeps the user's sound/preferences and discards run data.
 new_adventure:
     jsr reset_progress
+    ldx #0
+    jsr select_song
     lda #0
+    sta fitting
     sta tip
     sta tip_rows
     sta recovery_phase
@@ -39,6 +42,7 @@ new_adventure:
     ldx #26
 -
     sta pack,x
+    sta levels,x
     dex
     bpl -
     ldx #5
@@ -200,6 +204,12 @@ swapping:
     lda pack,x
 +
     sta pack,y
+    lda levels,x
+    pha
+    lda levels,y
+    sta levels,x
+    pla
+    sta levels,y
     lda held
     sta pack,x
 commit_item:

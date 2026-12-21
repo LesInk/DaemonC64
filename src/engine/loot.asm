@@ -1,21 +1,28 @@
-; World codes 18..21 and 26/23/24/40 are four distinct quadrants.
-; Address offsets point back to the top left, even on corner contact.
-loot_dx: !byte 0,1,0,1,0,1,0,0,0
-loot_dy: !byte 0,0,1,1,0,0,1,0,0
-loot_code: !byte 0,26,32,33,34,35,18,36,37,38,39
-loot_kind: !byte 2,3,4,5,7,8,9,10
+; A floor item is its own record. Four bytes encode a tier (0..6),
+; a type (1..10) and a zero-based item level (0..31). Every quadrant
+; maps directly to a colored glyph, including during a camera pan.
+;   TL $80 + tier*16 + type-pair (pair 4 uses $f0+tier instead)
+;   TR base+4 + type parity*2 + level bit 4
+;   BL base+8 + level bits 3..2, BR base+12 + level bits 1..0.
+; Monsters restore the same four bytes through their normal underlays.
+box_cells: !fill 4,0
+box_base: !byte 0
+box_pair: !byte 0
+box_tile: !byte 0
+box_local: !byte 0
+box_pass: !byte 0
 loot_check:
+    cmp #128
+    bcs pick_gear
     cmp #FIRE_TILE
     beq loot_return
-    cmp #PORTAL_TILE
-    bne +
+    bcc +
     jmp use_portal
 +
-    jsr plain
     cmp #28
     beq use_stair
     cmp #29
-    bne +
+    bne loot_return
 use_stair:
     inc on_stair
     ldx stair_lock
@@ -26,42 +33,11 @@ use_stair:
     ldx #8
 stair_pending:
     stx stair_cmd
-    rts
-+
-    cmp #32
-    bcc loot_large
-    cmp #40
-    beq sword_last
-    tax
-    lda loot_kind-32,x
-    ora loot_rank
-    jsr bag_add
-    bcs loot_return
-    lda #0
-    ldy #0
-    sta (srcptr),y
 loot_return:
     rts
-sword_last:
-    lda #21
-    ldx #1
-    bne loot_offset
-loot_large:
-    cmp #18
-    bcc loot_return
-    cmp #27
-    bcs loot_return
-    ldx #6
-    cmp #22
-    bcc loot_offset
-    ldx #1
-loot_offset:
-    pha
-    txa
-    ora loot_rank
-    sta loot_type
-    pla
-    tax
+
+pick_gear:
+    sta box_tile
     lda collect_plane
     sec
     sbc #>A_SAVED
@@ -69,23 +45,83 @@ loot_offset:
     and #1
     clc
     adc a_x
-    sec
-    sbc loot_dx-18,x
     sta gx
     pla
     lsr
     clc
     adc a_y
-    sec
-    sbc loot_dy-18,x
     sta gy
-    ; Validate before changing anything. A monster may still be standing
-    ; on the far half. In that case leave the whole item until uncovered.
+    lda box_tile
+    jsr read_box
+    beq loot_return
+    jsr bag_add
+    bcs loot_return
+    inc box_pass
+    jsr scan_box
+    jmp box_dirty
+
+; Share the decoder between hover and collection. If a monster
+; covers any part, defer collection until all four cells can be read.
+read_box:
+    cmp #240
+    bcs box_top
+    pha
+    and #4
+    beq +
+    dec gx
++
+    pla
+    and #8
+    beq box_top
+    dec gy
+box_top:
     lda #0
-    sta loot_pass
-loot_sweep:
+    sta box_pass
+    jsr scan_box
+    bcc box_fail
+    lda box_cells+1
+    and #$70
+    sta box_base
+    lda box_cells
+    cmp #240
+    bcc +
+    lda #4
++
+    and #7
+    asl
+    sta box_pair
+    lda box_cells+1
+    and #2
+    lsr
+    ora box_pair
+    clc
+    adc #1
+    ora box_base
+    pha
+    lda box_cells+1
+    and #1
+    asl
+    asl
+    sta box_pair
+    lda box_cells+2
+    and #3
+    ora box_pair
+    asl
+    asl
+    sta box_pair
+    lda box_cells+3
+    and #3
+    ora box_pair
+    sta gear_level
+    pla
+    rts
+box_fail:
+    lda #0
+    rts
+
+scan_box:
     ldx #3
-loot_piece:
+box_cell:
     txa
     lsr
     clc
@@ -104,74 +140,40 @@ loot_piece:
     sec
     sbc a_x
     cmp #2
-    bcs loot_world
-    sta loot_local
+    bcs box_world
+    sta box_local
     lda g_tmp
     sec
     sbc a_y
     cmp #2
-    bcs loot_world
+    bcs box_world
     asl
-    adc loot_local
+    adc box_local
     adc #>A_SAVED
     sta dstptr+1
     lda #0
     sta dstptr
     tay
-loot_world:
-    lda loot_pass
-    bne loot_erase
+box_world:
+    lda box_pass
+    bne box_erase
     lda (dstptr),y
-    stx loot_index
-    jsr plain
-    ldx loot_index
-    cmp #18
-    bcc loot_exit
-    cmp #22
-    bcc loot_valid
-    cmp #23
-    beq loot_valid
-    cmp #24
-    beq loot_valid
-    cmp #26
-    beq loot_valid
-    cmp #40
-    bne loot_exit
-    beq loot_valid
-loot_erase:
+    bpl box_hidden
+    sta box_cells,x
+    jmp box_next
+box_erase:
     lda #0
     sta (dstptr),y
-loot_valid:
+box_next:
     dex
-    bpl loot_piece
-    lda loot_pass
-    bne loot_redraw
-    lda loot_type
-    jsr bag_add
-    bcs loot_exit
-    inc loot_pass
-    jmp loot_sweep
-loot_redraw:
-    lda gx
-    sta a_left
-    lda gy
-    sta a_top
-    lda #2
-    sta a_width
-    sta a_height
-    jsr a_dirty
-loot_exit:
-    lda collect_plane
-    sta srcptr+1
-    lda #0
-    sta srcptr
+    bpl box_cell
+    sec
+    rts
+box_hidden:
+    clc
     rts
 on_stair: !byte 0
 stair_lock: !byte 0
-loot_pass: !byte 0
-loot_type: !byte 0
-loot_local: !byte 0
-loot_index: !byte 0
 
 ; Carry is set if all sixteen slots were occupied.
 bag_add:
@@ -185,70 +187,114 @@ bag_add:
     rts
 +
     sta bag,x
+    lda gear_level
+    sta bag_levels,x
     clc
     rts
 
-; Generator and player drops share the same quadrant encoding.
+; Generator, monster death and manual drops use the same encoder.
 place_item:
+    sta placed_tile
+    jsr box_pointer
+    lda placed_tile
+    bmi encode_gear
+    sta (dstptr),y
+    rts
+encode_gear:
+    and #$f0
+    sta box_base
+    lda placed_tile
+    and #15
+    sec
+    sbc #1
+    lsr
+    sta box_pair
+    lda #0
+    rol
+    asl
+    ora #4
+    ora box_base
+    ldx gear_level
+    cpx #16
+    bcc +
+    ora #1
++
+    iny
+    sta (dstptr),y
+    dey
+    lda box_pair
+    cmp #4
+    bcc +
+    lda box_base
+    lsr
+    lsr
+    lsr
+    lsr
+    and #7
+    ora #$f0
+    bne ++
++
+    ora box_base
+++
+    sta (dstptr),y
+    tya
+    ora #128
+    tay
+    txa
+    lsr
+    lsr
+    and #3
+    ora #8
+    ora box_base
+    sta (dstptr),y
+    iny
+    txa
+    and #3
+    ora #12
+    ora box_base
+    sta (dstptr),y
+    rts
+box_pointer:
     ldx gy
     ldy gx
-    sta placed_tile
     lda cache_lo,x
     sta dstptr
     lda cache_hi,x
     sta dstptr+1
-    lda placed_tile
-    sta (dstptr),y
-    cmp #160
-    bcc place_normal
-    and #15
-    cmp #8
-    bcs place_done
-    lda placed_tile
-    clc
-    adc #1
+    rts
+; Only empty floor may host a new footprint. Edges outside the map
+; must fail before accessing the world pointer table.
+box_free:
+    lda gx
+    cmp #127
+    bcs box_busy
+    lda gy
+    cmp #127
+    bcs box_busy
+    jsr box_pointer
+    lda (dstptr),y
     iny
-    sta (dstptr),y
+    ora (dstptr),y
+    bne box_busy
     tya
     ora #128
     tay
-    lda placed_tile
-    clc
-    adc #3
-    sta (dstptr),y
+    lda (dstptr),y
     dey
-    sbc #0
-    sta (dstptr),y
+    ora (dstptr),y
     rts
-place_normal:
-    cmp #18
-    beq place_shield
-    cmp #26
-    bne place_done
-    lda #23
-    iny
-    sta (dstptr),y
-    tya
-    ora #128
-    tay
-    lda #40
-    sta (dstptr),y
-    dey
-    lda #24
-    sta (dstptr),y
+box_busy:
+    lda #1
     rts
-place_shield:
-    iny
-    lda #19
-    sta (dstptr),y
-    tya
-    ora #128
-    tay
-    lda #21
-    sta (dstptr),y
-    dey
-    lda #20
-    sta (dstptr),y
-place_done:
-    rts
+box_dirty:
+    lda gx
+    sta a_left
+    lda gy
+    sta a_top
+    lda #2
+    sta a_width
+    sta a_height
+    lda #0
+    sta red_bit
+    jmp a_dirty_rect
 loot_end:

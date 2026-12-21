@@ -201,6 +201,16 @@ a_restore_row:
     clc
     adc #$94
     sta map_a+1
+!if WALK {
+    lda panel
+    beq +
+    jsr stage_row
+    lda panel
+    cmp #3
+    bcc +
+    rts
++
+}
     ldy #32
 -
     lda (srcptr),y
@@ -228,7 +238,6 @@ a_step:
     ; The strip copy leaves room for a short Q/E scan. Retain the
     ; rising edges and apply them when gameplay resumes.
     jsr pan_drink
-    jsr audio_tick
     jmp input_done
 +
     jsr walk_scan
@@ -244,12 +253,13 @@ check_overlays:
     ora repaint
     ora generating
     beq +
-    jsr audio_tick
     jsr orb_step
     jmp input_done
 +
     jsr game_ui
 input_done:
+    ; One common clock for gameplay, transitions, maps and all overlays.
+    jsr audio_tick
 
 }
     inc step_count
@@ -469,6 +479,10 @@ a_room_number:
     !source "src/engine/portal.asm"
     !source "src/engine/finale.asm"
     !source "src/engine/counter.asm"
+    !source "src/engine/economy.asm"
+    !source "src/engine/outfit.asm"
+    !source "src/engine/score.asm"
+    !source "src/engine/breath.asm"
 resident_end:
     !if * > HUD_SCREEN { !error "Game code overlaps HUD matrix" }
 } else {

@@ -29,7 +29,7 @@ item_names:
     !scr "armor   ","shield  ","helmet  ","leggings","belt    ","shoes   "
 ui_labels:
     !scr "  character   ","  inventory   ","    shop      "
-    !scr " atk 0  def 0 "," gold         "," sell held +3 "
+    !scr " atk 0  def 0 "," gold         ","  sell held   "
     !scr "  descend >>  "," scroll   3g  "," hp 2   mp 2  "
     !scr " drop on map  ","              "
 panel_data_end:

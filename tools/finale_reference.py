@@ -50,6 +50,10 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     expect('scrolls',old_scrolls-1)
     expect('portal_col',7)
     expect('portal_row',6)
+    def gate_cells(board):
+        return bytes(board[y*128+x] for y in (6,7) for x in (7,8))
+    if gate_cells(world()) != bytes((61,62,63,64)):
+        raise AssertionError('Missing 2x2 portal')
     advance(3)
     picture('portal')
     write('walk_tap',1)
@@ -77,13 +81,15 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     expect('portal_live',0)
     at_boss()
     click(3)
-    if suspended!=state() or frozen!=world():
+    cleaned=bytearray(frozen)
+    cleaned[6*128+8]=cleaned[7*128+8]=0
+    if suspended!=state() or cleaned!=world():
         raise AssertionError('Shop visit advanced or regenerated the fight')
     write('walk_tap',3)
     advance()
     expect('game_started',1)
     expect('a_x',5)
-    if world()[6*128+7]!=0:
+    if gate_cells(world())!=bytes(4):
         raise AssertionError('Portal survived its return trip')
 
     # Stage the knight beside the first flame on the original board.

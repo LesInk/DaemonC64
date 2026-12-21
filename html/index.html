@@ -19,16 +19,18 @@
 <main>
 <h1 id="diabloc64">DiabloC64</h1>
 <p><a href="docs/cavern-combat.html#level-and-encounters"><img src="../docs/images/cave-gameplay.png" alt="DiabloC64 v0.04 on floor 1. The knight fires Nova near a green dragon and an open town portal. The blue XP bar sits below the skills." /></a></p>
-<p><a href="docs/equipment.html"><img src="../docs/images/item-inspection.png" alt="DiabloC64 v0.04 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels." /></a></p>
-<p><a href="#play-in-vice">Play v0.04 in VICE</a> · <a href="https://github.com/LesInk/DiabloC64/releases/tag/v0.03">Download the previous release, v0.03, for NTSC or PAL</a></p>
+<p><a href="docs/equipment.html"><img src="../docs/images/item-inspection.png" alt="DiabloC64 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels." /></a></p>
+<p><a href="#play-in-vice">Play the current build in VICE</a> · <a href="https://github.com/LesInk/DiabloC64/releases/tag/v0.04">Download v0.04 for NTSC or PAL</a></p>
 <p>A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
 Start with 20 gold in the town shop, choose your equipment, and click <strong>DESCEND</strong>.
-The <strong>v0.04</strong> campaign has 15 generated floors and a final arena.
+The campaign has 15 generated floors and a final arena.
 Take the dark-blue stairs down, then defeat Cindermaw on floor 16 to win.
 Light-blue stairs go back up. Each arrival pauses combat until your first step.</p>
 <p>Collect <a href="docs/equipment.html">equipment and treasure</a> in seven rarities.
-Hover to see bonuses and powers. Press <strong>C</strong> and <strong>I</strong> together to equip
-an item or compare your character's stats.</p>
+Deeper floors bring tougher enemies and better odds of rare loot. Hover
+to see the item level, bonuses, powers and shop price. In town, press <strong>C</strong>
+to equip gear, <strong>Shift-click</strong> to sell, and <strong>C</strong> again to trade. You can
+also inspect and select skills before entering the dungeon.</p>
 <h2 id="play-in-vice">Play in VICE</h2>
 <p>The playable build uses Python 3, ACME 0.97 and GTK3 VICE 3.8.
 Run this from the repository root, replacing the paths with your executables.</p>
@@ -67,6 +69,10 @@ Add <code>--model pal</code> for PAL. In VICE, <strong>Alt+M</strong> releases o
 <tr>
 <td>C / I</td>
 <td>Toggle character or inventory. Open both to equip items</td>
+</tr>
+<tr>
+<td>Shift-click in town</td>
+<td>Sell a bag item or equipped gear immediately</td>
 </tr>
 <tr>
 <td>C then LEVEL UP</td>

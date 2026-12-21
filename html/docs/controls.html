@@ -23,11 +23,23 @@
 <code>--model pal</code>. The launcher uses VICE 3.8 with sound and a proportional
 Commodore 1351 on port 1. Click the window for keyboard focus. <strong>Alt+M</strong>
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.</p>
-<p><strong>Start in town</strong> with 20 gold. Click a gear row to buy it for 5 gold,
-click HP / MP to buy a potion for 2, or buy a scroll for 3. Click a bag item, then <strong>SELL
-HELD</strong> for 3 gold. <strong>DESCEND</strong> enters floor 1. Allow about five seconds to
+<p><strong>Start in town</strong> with 20 gold. Hover over an item to see its level and
+the price in yellow. <strong>BUY 5 GOLD</strong> means you pay 5 gold for the item.
+<strong>SELL 3 GOLD</strong> means the shop pays you 3 gold. Click a shop row to buy.
+Potions cost 2 and scrolls cost 3.
+<a href="equipment.html#item-levels-and-prices">Prices rise with item level and rarity</a>.</p>
+<ul>
+<li>Press <strong>C</strong> to swap the counter for your equipment, then <strong>C</strong> to return.
+The bag stays open. Click an item and its destination to equip or unequip.</li>
+<li><strong>Shift-click</strong> an item to sell it immediately, including equipped gear in
+town. You can also pick up a bag item and click <strong>SELL HELD</strong> at the counter.</li>
+<li>Hover over the six powers for mana, base damage per shot, shot count and
+special effects. Click a power or press <strong>1</strong> through <strong>6</strong> to select it.
+Combat stays paused.</li>
+</ul>
+<p>Click <strong>DESCEND</strong> at the counter to enter floor 1. Allow about five seconds to
 build each floor. The header shows the floor and room style. <strong>FL</strong> beside the minimap keeps the two-digit floor visible while you inspect an item.</p>
-<p><img src="../../docs/images/shop.png" alt="Wooden shop counter with scrolls and the inventory" /></p>
+<p><img src="../../docs/images/shop.png" alt="Shop counter and inventory with the Cross skill selected and its guard effect shown above" /></p>
 <p><strong>Move to start.</strong> On each floor and after a shopping trip, the first
 successful step resumes play. You can aim, inspect gear and select a
 skill safely before moving. Clicking a monster will not start a fight.</p>
@@ -77,7 +89,7 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.</
 </tr>
 <tr>
 <td><strong>C</strong></td>
-<td>Toggle the character sheet. Click LEVEL UP to assign pending points.</td>
+<td>Toggle the character sheet. In town, return to the counter with C. Click LEVEL UP to assign pending points.</td>
 </tr>
 <tr>
 <td><strong>I</strong></td>
@@ -107,8 +119,8 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.</
 </table></div>
 <h3 id="town-scrolls">Town scrolls</h3>
 <p>Start with two scrolls and carry up to four. The parchment left of the
-mana bulb shows how many remain. <strong>T</strong> opens a portal beside you on a
-clear step. You keep your scroll if there is no room or a portal is
+mana bulb shows how many remain. <strong>T</strong> opens an animated <strong>2x2</strong> gate on clear floor
+beside the knight. You keep your scroll if there is no room or a portal is
 already open. Step into it and click <strong>DESCEND</strong> or press <strong>+</strong> in town.
 You return to the same spot with the same monsters, loot, map and shots.
 The portal closes. Changing dungeon floors also removes an unused portal.</p>
@@ -127,11 +139,11 @@ victory screen, click <strong>NEW GAME</strong> or press <strong>Return</strong>
 <p>Open <strong>C</strong> and <strong>I</strong> together to swap equipment. Click a filled slot to
 carry its icon, then click a destination. Slots accept only compatible gear.
 Open just one sheet to drop an item on the exposed half of the floor.
-A sword or shield needs a clear 2 by 2 patch. You can safely cancel a
+All gear needs a clear 2 by 2 patch. You can safely cancel a
 selection with right-click. Both sheets pause combat.</p>
-<p>Empty silhouettes show the slot type on hover. Dotted spaces are free bag
-slots. The character sheet lists STR, INT, DEX and CON with derived stats
-and potion counts below the slots. Hover over loot to read its name, stats
+<p>Dots mark empty equipment and bag slots. Hover over an equipment slot for
+its name. STR, INT, DEX, CON and derived stats sit below the figure. Potion
+counts remain beside the bulbs. Hover over loot to read its name, stats
 and any power. Hover above the skills to inspect active effects.
 See <a href="equipment.html">equipment and treasure</a> for rarities, bonuses and drops.</p>
 <h3 id="powers">Powers</h3>
@@ -174,7 +186,7 @@ See <a href="equipment.html">equipment and treasure</a> for rarities, bonuses an
 <tr>
 <td style="text-align:right">4</td>
 <td>Cross</td>
-<td>Four cardinal directions</td>
+<td>Four cardinal directions and half a second of protection</td>
 <td style="text-align:right">16</td>
 <td style="text-align:right">7</td>
 <td style="text-align:right">32</td>
@@ -182,7 +194,7 @@ See <a href="equipment.html">equipment and treasure</a> for rarities, bonuses an
 <tr>
 <td style="text-align:right">5</td>
 <td>Diagonal</td>
-<td>Four diagonals</td>
+<td>Four diagonals and one second of slower enemy turns</td>
 <td style="text-align:right">18</td>
 <td style="text-align:right">8</td>
 <td style="text-align:right">64</td>

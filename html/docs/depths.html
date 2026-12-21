@@ -42,8 +42,11 @@ Pick up anything you want to keep. Restart in settings starts a new campaign.</p
 <h2 id="try-the-first-eight-floors">Try the first eight floors</h2>
 <p>Each row gives the room style and three species on that floor. All 255
 creatures get scheduled turns, including those outside the camera.
-Damage and health still use the <a href="cavern-combat.html">original size classes</a>.
-Balancing is pending.</p>
+A small monster starts with 4 HP and gains 1 per floor after the first.
+Medium monsters start with 10 and gain 2. Large ones start with 24 and
+gain 3. On floor 15 these totals are 18, 38 and 66 HP. Melee damage
+still follows <a href="cavern-combat.html">size</a>. Deeper floors also increase
+the <a href="equipment.html#rarity-by-floor">odds of higher gear tiers</a>.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -162,7 +165,7 @@ python tools/stress.py --tier dungeon --check-play --model both
 the CIA input pins, checks right-click isolation and town resume, stages
 both stair tiles beside the knight and checks the return layout. It verifies
 2x2 access to all 144 room centers and the exit, all 255 actor footprints,
-art and tactics on floors 1 through 15. It runs 40 active frames per floor and tests
+health, art and tactics on floors 1 through 15. It runs 40 active frames per floor and tests
 opening moves, recovery and closer attacks for every regular species. The
 finale check exercises arrival, fire, the heavy shot, T, shopping, return,
 expiry under the knight, victory by mouse attack and a new game. Captures and
@@ -183,18 +186,18 @@ results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <tr>
 <td>NTSC</td>
 <td style="text-align:right">6,648</td>
-<td style="text-align:right">13,330</td>
-<td style="text-align:right">14,610</td>
-<td style="text-align:right">14.54%</td>
+<td style="text-align:right">13,646</td>
+<td style="text-align:right">14,926</td>
+<td style="text-align:right">12.69%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
 <td style="text-align:right">6,638</td>
-<td style="text-align:right">13,335</td>
-<td style="text-align:right">14,615</td>
-<td style="text-align:right">25.65%</td>
+<td style="text-align:right">13,633</td>
+<td style="text-align:right">14,913</td>
+<td style="text-align:right">24.13%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

@@ -39,6 +39,11 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
         if plane('title', 23)[21:] != f'{number:02}'.encode():
             raise AssertionError(f'Incorrect header on floor {number}')
         if number != 16:
+            sizes=plane('a_size',256)
+            hp=plane('enemy_hp',256)
+            for actor,size in enumerate(sizes[1:],1):
+                if hp[actor]!=(0,4,10,24)[size]+(number-1)*size:
+                    raise AssertionError(f'Incorrect HP on floor {number}, actor {actor}')
             return verify_floor()
 
     def step_on(tile):

@@ -18,6 +18,10 @@ Use GTK3 VICE 3.8 C64SC with a proportional 1351 mouse on port 1. See
 | v0.03 | [Seven equipment rarities, item powers, attributes, damage types and treasure](docs/equipment.md) |
 | v0.04 | [15 floors and a final showdown](docs/depths.md), [XP and stat allocation](docs/equipment.md), town portals and distinct enemy projectiles |
 
+The working build adds [gear levels and prices](docs/equipment.md#item-levels-and-prices),
+stronger monsters, 2x2 gates and equipment drops, a character sheet in town,
+two defensive skill effects, lingering fire and three SID tracks.
+
 ## Priorities
 
 - Use the [resident memory budget](docs/capacity.md#resident-game) to

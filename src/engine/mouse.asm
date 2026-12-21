@@ -471,33 +471,27 @@ mouse_identify:
     sty identify_x
     lda (srcptr),y
     sta ground_hover
-    cmp #160
-    bcs mouse_gear
+    bmi mouse_gear
     cmp #44
-    bcc +
+    bcc mouse_small
     cmp #FIRE_TILE
-    bcs mouse_magic
+    bcc mouse_boss
+    beq mouse_flame
+    lda #28
+    rts
+mouse_flame:
+    lda #27
+    rts
+mouse_boss:
     lda #14
     rts
-mouse_magic:
-    sec
-    sbc #FIRE_TILE-27
-    rts
-+
-    cmp #41
-    bcc +
-    lda #15
-    rts
-+
-    cmp #32
-    bcc +
-    cmp #40
-    beq mouse_sword
 mouse_gear:
     lda #26
     rts
-mouse_sword:
-    lda #18
+mouse_small:
+    cmp #41
+    bcc +
+    lda #15
     rts
 +
     tay

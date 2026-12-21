@@ -26,8 +26,11 @@ Pick up anything you want to keep. Restart in settings starts a new campaign.
 
 Each row gives the room style and three species on that floor. All 255
 creatures get scheduled turns, including those outside the camera.
-Damage and health still use the [original size classes](cavern-combat.md).
-Balancing is pending.
+A small monster starts with 4 HP and gains 1 per floor after the first.
+Medium monsters start with 10 and gain 2. Large ones start with 24 and
+gain 3. On floor 15 these totals are 18, 38 and 66 HP. Melee damage
+still follows [size](cavern-combat.md). Deeper floors also increase
+the [odds of higher gear tiers](equipment.md#rarity-by-floor).
 
 | Floor | Room style | 1x1 | 2x2 | 3x3 |
 | --- | --- | --- | --- | --- |
@@ -100,7 +103,7 @@ The first requests 1000% emulator speed to shorten the tour. It exercises
 the CIA input pins, checks right-click isolation and town resume, stages
 both stair tiles beside the knight and checks the return layout. It verifies
 2x2 access to all 144 room centers and the exit, all 255 actor footprints,
-art and tactics on floors 1 through 15. It runs 40 active frames per floor and tests
+health, art and tactics on floors 1 through 15. It runs 40 active frames per floor and tests
 opening moves, recovery and closer attacks for every regular species. The
 finale check exercises arrival, fire, the heavy shot, T, shopping, return,
 expiry under the knight, victory by mouse attack and a new game. Captures and
@@ -108,8 +111,8 @@ results go to `build/depth-check/<model>/`.
 
 | VICE 3.8 tour | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 6,648 | 13,330 | 14,610 | 14.54% | 0 | 0 |
-| PAL | 6,638 | 13,335 | 14,615 | 25.65% | 0 | 0 |
+| NTSC | 6,648 | 13,646 | 14,926 | 12.69% | 0 | 0 |
+| PAL | 6,638 | 13,633 | 14,913 | 24.13% | 0 | 0 |
 
 The second command runs the [normal gameplay checks](cavern-combat.md)
 at 100% speed. Both check emulated cycles. Different seeds and encounters

@@ -1,6 +1,19 @@
 ; I is column 4 PB1. C shares PB4 with fire. ESC is RUN/STOP in
 ; VICE's symbolic keymap. Accept the C64 left arrow as well.
 scan_panels:
+    ; PB4 is grounded by fire. Keep the right Shift sample from just
+    ; before a click. Left Shift is available directly in walk_keys.
+    lda mouse_down
+    bne +
+    lda #$bf
+    sta $dc00
+shift_sample:
+    lda $dc01
+shift_release:
+    eor #255
+    and #16
+    sta shift_right
++
     lda #$ef
     sta $dc00
     lda $dc01
@@ -9,7 +22,9 @@ scan_panels:
     sta panel_keys
     lda #$fb
     sta $dc00
+character_sample:
     lda $dc01
+character_release:
     ora mouse_down
     eor #255
     and #16

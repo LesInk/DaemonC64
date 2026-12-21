@@ -1,5 +1,5 @@
 ; The first line is the normal header. Only while inspecting a piece
-; of gear, borrow one playfield row for stats and a second for its power.
+; of gear, borrow one playfield row for stats and a second for powers or prices.
 ; Never replace world cells. Movement can continue below the overlay.
 tip = $06c4
 tip_rows = $06c5
@@ -14,10 +14,27 @@ tip_power = $4453
 
 ; $01..$6a = equipment, $80..8a = empty slot, $90..9a = status.
 inspect:
+    cmp #128
+    bcs +
+    cmp #0
+    beq +
+    jsr quote_side
+    cpx tip_side
+    bne quote_change
+    ldy gear_level
+    cpy tip_level
+    beq +
+quote_change:
+    stx tip_side
+    ldy gear_level
+    sty tip_level
+    jmp new_inspect
++
     cmp tip
     bne +
     rts
 +
+new_inspect:
     sta tip_new
     cmp #0
     bne new_tip
@@ -75,6 +92,7 @@ new_tip:
     bpl -
     lda #0
     sta tip_col
+    jsr level_step
     lda tip
     jsr unpack
 write_mod:
@@ -88,6 +106,8 @@ mods_done:
     lda item_rank
     cmp #4
     bcs with_power
+    lda tip_side
+    bne with_power
     lda tip_rows
     cmp #2
     bcc +
@@ -96,7 +116,7 @@ mods_done:
 +
     lda #1
     sta tip_rows
-    rts
+    jmp tip_numbers
 with_power:
     lda #2
     sta tip_rows
@@ -110,6 +130,10 @@ with_power:
     bpl -
     ldx #0
     lda item_rank
+    cmp #4
+    bcs +
+    jmp tip_numbers
++
     cmp #6
     bne +
     ldx item_type
@@ -125,19 +149,58 @@ with_power:
     bcc -
     lda item_rank
     cmp #6
+    bne ward_tip
+    jsr unique_tip
+    lda tip_side
     beq +
+    ldx item_type
+    ; End the description on a word boundary before the sale price.
+    ; Keep the original full text outside town and on HUD badges.
+    ldy shop_power_len-1,x
+    lda #32
+-
+    sta tip_power,y
+    iny
+    cpy #19
+    bcc -
++
+    jmp tip_numbers
+ward_tip:
+    clc
+    adc item_step
     asl
     asl
     asl
     jsr two_digits
+    ldy tip_side
+    beq +
+    ; Leave thirteen columns for SELL 130 GOLD on powered items.
+    stx tip_power+12
+    sta tip_power+13
+    ldx #10
+-
+    lda shop_ward,x
+    sta tip_power,x
+    dex
+    bpl -
+    lda #32
+    sta tip_power+11
+    sta tip_power+14
+    lda #8
+    sta tip_power+15
+    lda #16
+    sta tip_power+16
+    jmp tip_numbers
++
     stx tip_power+20
     sta tip_power+21
     lda #8
     sta tip_power+23
     lda #16
     sta tip_power+24
-+
-    rts
+    jmp tip_numbers
+shop_power_len: !byte 11,13,12,11,17,13,18,15,14,14
+shop_ward: !scr "ward 5s/10s"
 simple_tip:
     jsr restore_tips
     lda tip_new
@@ -186,7 +249,9 @@ status_text:
     bcc -
     lda tip
     cmp #144
-    bne +
+    beq ++
+    jmp unique_badge
+++
     lda ward
     jsr two_digits
     stx tip_name+20

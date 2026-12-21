@@ -2,19 +2,21 @@
 
 [![DiabloC64 v0.04 on floor 1. The knight fires Nova near a green dragon and an open town portal. The blue XP bar sits below the skills.](docs/images/cave-gameplay.png)](docs/cavern-combat.md#level-and-encounters)
 
-[![DiabloC64 v0.04 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels.](docs/images/item-inspection.png)](docs/equipment.md)
+[![DiabloC64 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels.](docs/images/item-inspection.png)](docs/equipment.md)
 
-[Play v0.04 in VICE](#play-in-vice) · [Download the previous release, v0.03, for NTSC or PAL](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
+[Play the current build in VICE](#play-in-vice) · [Download v0.04 for NTSC or PAL](https://github.com/LesInk/DiabloC64/releases/tag/v0.04)
 
 A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
 Start with 20 gold in the town shop, choose your equipment, and click **DESCEND**.
-The **v0.04** campaign has 15 generated floors and a final arena.
+The campaign has 15 generated floors and a final arena.
 Take the dark-blue stairs down, then defeat Cindermaw on floor 16 to win.
 Light-blue stairs go back up. Each arrival pauses combat until your first step.
 
 Collect [equipment and treasure](docs/equipment.md) in seven rarities.
-Hover to see bonuses and powers. Press **C** and **I** together to equip
-an item or compare your character's stats.
+Deeper floors bring tougher enemies and better odds of rare loot. Hover
+to see the item level, bonuses, powers and shop price. In town, press **C**
+to equip gear, **Shift-click** to sell, and **C** again to trade. You can
+also inspect and select skills before entering the dungeon.
 
 ## Play in VICE
 
@@ -36,6 +38,7 @@ Add `--model pal` for PAL. In VICE, **Alt+M** releases or recaptures the mouse.
 | Q / E | Drink a health or mana potion |
 | T | Spend a scroll to open a portal. Step in to shop and click DESCEND to return |
 | C / I | Toggle character or inventory. Open both to equip items |
+| Shift-click in town | Sell a bag item or equipped gear immediately |
 | C then LEVEL UP | Allocate five points with the mouse and confirm with OK |
 | M / Esc | Open the map or settings |
 | + / - | Test travel down or up one floor from anywhere. Go up from floor 1 to trade in town |

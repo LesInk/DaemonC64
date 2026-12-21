@@ -20,56 +20,80 @@
 <h1 id="equipment-and-treasure">Equipment and treasure</h1>
 <p>Hover over equipment on the ground, in the shop, in your inventory or
 on your character. The top line gives the rarity and name. The next
-line shows the base stat first, followed by the bonuses. A third line
-appears for a power. Move away to restore the covered playfield.
+line shows the base stat first, followed by the bonuses. Look for the
+level beside the stats or beside the name on a mythic item. The dungeon
+uses <strong>L01</strong> through <strong>L32</strong>. In town, the same indicator reads <strong>LEVEL 1</strong>
+through <strong>LEVEL 32</strong>. A third line shows any power and the shop price.
+Move away to restore the covered playfield.
 Inspecting the ground leaves combat running.</p>
-<p><img src="../../docs/images/item-inspection.png" alt="Nyx's Sword equipped in the upper-left slot with its damage, attributes and Leech power above the character sheet and inventory." /></p>
+<p><img src="../../docs/images/item-inspection.png" alt="Nyx's Sword equipped on the left with its damage, attributes and Leech power above the character sheet and inventory." /></p>
 <p>Here, Nyx's Sword adds 2 melee damage and 4 points each to STR, INT
 and DEX. The third line shows Leech, which restores 1 HP on a melee hit.</p>
 <h2 id="using-the-two-sheets">Using the two sheets</h2>
 <p>Press <strong>C</strong> for equipment and <strong>I</strong> for the 16-slot bag. Both pause play.
-Each icon is two characters wide and two high. A gray silhouette marks
-an empty equipment slot. Hover over it for the slot name. Dots mark
-empty bag spaces.</p>
+Each icon is two characters wide and two high. Dots mark free spaces on
+both sheets. Hover over a dotted equipment slot to identify it. In town,
+<strong>C</strong> switches between the counter and the figure. The bag stays open.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
-<th>Left to right</th>
-<th>Slot 1</th>
-<th>Slot 2</th>
-<th>Slot 3</th>
-<th>Slot 4</th>
+<th>Row</th>
+<th>Far left</th>
+<th>Left</th>
+<th>Center</th>
+<th>Right</th>
+<th>Far right</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Top</td>
-<td>Sword</td>
-<td>Crossbow</td>
-<td>Ring 1</td>
-<td>Ring 2</td>
-</tr>
-<tr>
-<td>Middle</td>
-<td>Amulet</td>
-<td>Armor</td>
-<td>Shield</td>
+<td>Head</td>
+<td></td>
+<td></td>
 <td>Helmet</td>
+<td>Amulet</td>
+<td></td>
 </tr>
 <tr>
-<td>Bottom</td>
-<td>Leggings</td>
+<td>Chest</td>
+<td>Sword</td>
+<td>Shield</td>
+<td>Armor</td>
+<td></td>
+<td>Crossbow</td>
+</tr>
+<tr>
+<td>Waist</td>
+<td></td>
+<td>Ring 1</td>
 <td>Belt</td>
+<td>Ring 2</td>
+<td></td>
+</tr>
+<tr>
+<td>Legs</td>
+<td></td>
+<td></td>
+<td>Leggings</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Feet</td>
+<td></td>
+<td></td>
 <td>Shoes</td>
+<td></td>
 <td></td>
 </tr>
 </tbody>
 </table></div>
 <p>Open both sheets to equip or swap. Click the source and then the destination.
 Right-click cancels. With one sheet open, click an empty patch of the
-exposed floor to drop the selected item. Swords and shields need a clear
-2x2 patch. Other colored gear uses one satchel cell on the floor. The item
-keeps its rarity and powers through pickup, swapping and dropping.</p>
+exposed floor to drop the selected item. All equipment needs a clear
+2x2 patch. A colored chest on the floor holds one item. Hover over any
+quarter to identify it. The item keeps its level, rarity and powers
+through pickup, swapping and dropping.</p>
 <h2 id="rarity-and-names">Rarity and names</h2>
 <div class="wrap"><table>
 <thead>
@@ -129,8 +153,160 @@ keeps its rarity and powers through pickup, swapping and dropping.</p>
 <strong>Rare Wildly Stout Amulet of Fire</strong> gives CON +2 as its base, then
 CON +4, fire resistance +1 and STR +4. <strong>Mythic Maji's Crossbow</strong>
 gives ranged damage +2, all four attribute bonuses and the ward.
-The town sells common gear. Dungeon generation rolls sword and shield
-tiers. Monsters can drop the other eight kinds.</p>
+The table gives starting values. Dungeon generation rolls sword and
+shield tiers. Monsters can drop any of the ten kinds.</p>
+<h2 id="item-levels-and-prices">Item levels and prices</h2>
+<p>The shop matches your character level. Found equipment uses the lower
+of your level and twice the floor number. A level 20 knight can find
+level 6 gear on floor 3 and level 20 gear on floor 10. The cap is 32.
+Existing gear keeps the level it had when it appeared.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Item level</th>
+<th style="text-align:right">Extra points per base stat and bonus</th>
+<th>Legendary / mythic ward</th>
+<th>Shop stock</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1-8</td>
+<td style="text-align:right">0</td>
+<td>32 / 40 HP</td>
+<td>Common</td>
+</tr>
+<tr>
+<td>9-16</td>
+<td style="text-align:right">1</td>
+<td>40 / 48 HP</td>
+<td>Uncommon</td>
+</tr>
+<tr>
+<td>17-24</td>
+<td style="text-align:right">2</td>
+<td>48 / 56 HP</td>
+<td>Epic</td>
+</tr>
+<tr>
+<td>25-32</td>
+<td style="text-align:right">3</td>
+<td>56 / 64 HP</td>
+<td>Rare</td>
+</tr>
+</tbody>
+</table></div>
+<p>The same extra points apply to Leech, Pierce, Siphon, Focus, Stone,
+Frost and Grace. Haste subtracts that many ticks after halving the mana
+interval, with a minimum of two ticks. Brew and Stride keep their full
+heal and double walking speed.</p>
+<p><img src="../../docs/images/shop-price.png" alt="A level 1 common sword with a yellow BUY 5 GOLD price below the stats" /></p>
+<p>The yellow <strong>BUY</strong> price is what you pay. The <strong>SELL</strong> price is what
+you receive for an item in your bag or on your character. Each rarity step
+above common adds 16 gold to either price. Buying starts at 5 gold plus
+2 per level above 1. Selling starts at 3 plus 1 per level above 1.
+For example, a rare level 32 sword costs 115 and sells for 82.
+<strong>Shift-click</strong> sells immediately in town.</p>
+<h3 id="rarity-by-floor">Rarity by floor</h3>
+<p>These weights apply when the game generates gear. Each row totals 32.
+A high level on the knight changes the possible item level, while
+dungeon depth determines how often the better tiers appear.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Floors</th>
+<th style="text-align:right">Common</th>
+<th style="text-align:right">Uncommon</th>
+<th style="text-align:right">Epic</th>
+<th style="text-align:right">Rare</th>
+<th style="text-align:right">Legendary</th>
+<th style="text-align:right">Mythic</th>
+<th style="text-align:right">Unique</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1-2</td>
+<td style="text-align:right">23</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>3-4</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>5-6</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>7-8</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>9-10</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">9</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>11-12</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>13-14</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">7</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>15-16</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">2</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="leveling-up">Leveling up</h2>
 <p>The XP bar under the skills has 18 segments. Small, medium and large
 monsters give 1, 2 and 4 XP respectively when their death flash ends.
@@ -214,8 +390,8 @@ sets the capacity. Wards do not stack.</p>
 <thead>
 <tr>
 <th>Unique item</th>
-<th>Base stat for this item type</th>
-<th>Power</th>
+<th>Starting base stat</th>
+<th>Starting power</th>
 </tr>
 </thead>
 <tbody>
@@ -271,13 +447,14 @@ sets the capacity. Wards do not stack.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Two Echo's Rings give both sets of stats and a single Siphon effect.</p>
+<p>Two Echo's Rings give both sets of stats and the stronger Siphon effect.</p>
 <h2 id="monster-drops">Monster drops</h2>
 <p>Each death rolls once. Gold takes 50% of outcomes, gear takes 27%,
 and health potions take the percentage below. The rest leave no drop.
 The game tries the first cell under the monster and then nearby empty
 cells. It skips the drop if none are available. Existing loot and stairs
-are protected.</p>
+are protected. Even the smallest monster needs a full 2x2 space to
+drop gear. Gold and potions need only one cell.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -323,11 +500,15 @@ are protected.</p>
 <p>Four coin pictures represent the 1-9, 10-99, 100-999 and 1,000+ bands.
 Current stacks pay 1, 10, 100 or 1,000 respectively. Hover for the amount
 or walk over the coins to collect them. A pickup message shows the amount
-for half a second. The shop still pays 3 gold for any item.</p>
+for half a second.</p>
 <h2 id="regression-checks">Regression checks</h2>
 <p>Run <code>python tools/stress.py --tier dungeon --check-gear --model both</code>.
-This accelerated VICE check uses the playable PRG. It exercises each
+This accelerated VICE check uses the playable PRG. It presses C and
+right Shift through the keyboard matrix and monitors every write to
+an empty bag cell through six redraws. A transient dungeon tile or
+blank in that slot fails the check. It also exercises each
 rarity, hover text and row restoration, live swaps, dropped quadrants,
+high-level gear, all ten classes from small monsters, blocked drops,
 gold values, potion roll boundaries, fully equipped characters, power
 icons, ward absorption and timing, and physical, fire and arcane hits.
 It verifies XP rollover, the stat cap, refund limits, cancellation and
@@ -349,19 +530,19 @@ See <a href="cavern-combat.html">combat and timing</a> for the normal-speed suit
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">1,895</td>
-<td style="text-align:right">13,173</td>
-<td style="text-align:right">14,453</td>
-<td style="text-align:right">15.45%</td>
+<td style="text-align:right">2,314</td>
+<td style="text-align:right">13,446</td>
+<td style="text-align:right">14,726</td>
+<td style="text-align:right">13.86%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">1,795</td>
-<td style="text-align:right">13,132</td>
-<td style="text-align:right">14,412</td>
-<td style="text-align:right">26.68%</td>
+<td style="text-align:right">2,214</td>
+<td style="text-align:right">13,580</td>
+<td style="text-align:right">14,860</td>
+<td style="text-align:right">24.40%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

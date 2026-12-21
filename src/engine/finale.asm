@@ -18,6 +18,8 @@ reset_floor_events:
     sta victory
     sta fire_wave
     sta fire_clock
+    sta chill
+    sta ember_count
     sta return_glow
     sta skip_step
     lda #HALF_SECOND*2
@@ -81,7 +83,7 @@ arena_finish:
     lda #22
     sta $8605
     lda #27
-    sta $8388
+    sta $8389
     jmp mark_stairs
 
 ; Y retains the angle for spread velocity. The renderer ORs bit 6
@@ -178,6 +180,12 @@ flame_art:
     !byte $08,$18,$5a,$7e,$f7,$e3,$66,$3c
     !byte $20,$30,$36,$7e,$ef,$c7,$66,$3c
 furnace_tick:
+    lda depth
+    cmp #DEPTH_COUNT
+    beq +
+    lda ember_count
+    beq flame_timer
++
     lda fire_clock
     and #7
     bne flame_timer
@@ -195,6 +203,11 @@ furnace_tick:
 flame_timer:
     lda fire_clock
     inc fire_clock
+    ldx depth
+    cpx #DEPTH_COUNT
+    beq +
+    jmp burn_tick
++
     cmp #16
     bcc flame_add
     sec
@@ -203,6 +216,7 @@ flame_timer:
     bcs flame_done
     tax
     jsr flame_position
+flame_remove:
     ; While the knight is over this cell its ground is in one of
     ; four underlay planes. Clear that exact plane, never the knight.
     lda (srcptr),y
@@ -269,9 +283,6 @@ flame_position:
 ; Test all four cells after movement. A single fire hit uses the same
 ; resistance, ward, grace and priority sound path as enemy fireballs.
 burn_contact:
-    lda depth
-    cmp #DEPTH_COUNT
-    bne flame_done
 !for n,0,3 {
     lda A_SAVED+n*256
     cmp #FIRE_TILE

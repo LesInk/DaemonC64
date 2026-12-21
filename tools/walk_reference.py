@@ -11,11 +11,14 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
 
     def write(address, data):
         # Use RAM for game state and CPU-visible I/O for the CIA pins.
-        if isinstance(address, str):
+        # Named state can live under the VIC/SID window. Always use
+        # the RAM bank there. Only explicit I/O addresses drive hardware.
+        named = isinstance(address, str)
+        if named:
             address = symbols[address]
         if isinstance(data, int):
             data = bytes([data])
-        bank = 0 if 0xd000 <= address < 0xe000 else 1
+        bank = 0 if not named and 0xd000 <= address < 0xe000 else 1
         request = struct.pack('<BHHBH', 0, address, address+len(data)-1, 0, bank)
         monitor.command(2, request+data)
 
@@ -192,10 +195,14 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         write(0x8000,world)
         for key in ('coarse_x','coarse_y','a_anchor','a_mode','walk_auto',
                     'walk_cast','walk_tap','walk_power','shot_cursor','hud_time',
-                    'invincible','fx_priority','fx_pending','fx_time'):
+                    'invincible','fx_priority','fx_pending','fx_time',
+                    'player_flash','portal_live','portal_trip','return_glow'):
             write(key,0)
         write('a_play',bytes(2))
         write('a_cursor',actor or 1)
+        write('chill',0)
+        write('ember_count',0)
+        write('burn_x',bytes(128))
         write('health',20)
         write('mana',100)
         write('mana_clock',half)
@@ -224,7 +231,8 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                     peak_step=read('c_peak_step',2),passed=True)
 
     if gear:
-        from gear_reference import check_items
+        from gear_reference import check_items, check_counter
+        check_counter(monitor, symbols, write, expect)
         descend(0x4213)
         check_items(monitor, symbols, out, advance, read, write, expect, plane,
                     click, point, button, sheet, arena, half)
@@ -237,9 +245,100 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
 
     expect('panel',6)
     monitor.screenshot(out/'town.png')
+    # Every shop frame drives the same note divider, including transactions.
+    divider=11 if model=='pal' else 13
+    for _ in range(divider*3):
+        before=read('music_clock')
+        advance()
+        expect('music_clock',before-1 or divider)
+    for slot in range(6):
+        point(65+slot*24,184)
+        expect('tip',0xb1+slot)
+        click()
+        expect('walk_power',slot)
+        expect('mana',100)
+        expect('panel',6)
+        if slot==3:
+            monitor.screenshot(out/'shop-skill.png')
+    write('walk_pick',1)
+    advance()
+    expect('walk_power',0)
+    def shop_input(field,value):
+        pc=symbols['panel_input']
+        check=monitor.checkpoint(pc)
+        monitor.command(0xaa)
+        if monitor.wait_stop()!=pc:
+            raise AssertionError('Missed shop input')
+        monitor.command(0x13,check[:4])
+        write(field,value)
+        advance(15)
+    def check_quote(expected,level,mythic=False):
+        def row(addr,width):
+            return ''.join(chr(c+64 if 0<c<27 else c) for c in monitor.memory(addr,width,1))
+        stats=row(0x4400,40) if mythic else row(0x442b,32)
+        quote=row(0x4453,32)
+        if not stats.rstrip().endswith(' LEVEL '+str(level)) or not quote.endswith(' '+expected):
+            raise AssertionError(f'Bad price or level: {stats!r}, {quote!r}')
+        expect('tip_rows',2)
+    point(67,36)
+    check_quote('BUY 5 GOLD',1)
+    advance(2)
+    monitor.screenshot(out/'shop-buy.png')
+    # Three-digit sales must not overwrite a fifth stat or any power.
+    for item,price in ((0x51,114),(0x61,130),(0x6a,130)):
+        write('bag',item)
+        write('bag_levels',31)
+        point(171,44)
+        check_quote(f'SELL {price} GOLD',32,item==0x51)
+        advance(2)
+        monitor.screenshot(out/f'shop-price-{item:02x}.png')
+    write('bag',0)
+    write('bag_levels',0)
+    write('gold',200)
+    write('char_level',32)
+    point(67,36)
+    expect('tip',0x31)
+    check_quote('BUY 115 GOLD',32)
+    button(4,2)
+    expect('bag',0x31)
+    expect('bag_levels',31)
+    expect('gold',85,3)
+    shop_input('panel_keys',1)
+    expect('panel',3)
+    expect('fitting',1)
+    button(17,3)
+    button(1,4)
+    expect('pack',0x31)
+    expect('levels',31)
+    expect('attack_rating',8)
+    monitor.screenshot(out/'shop-equipped.png')
+    button(1,4)
+    button(17,3)
+    expect('pack',0)
+    expect('bag_levels',31)
+    shop_input('panel_keys',1)
+    expect('panel',6)
+    expect('fitting',0)
+    point(171,44)
+    check_quote('SELL 82 GOLD',32)
+    # Ground PB4 for the mouse. Supply left Shift after scanning so
+    # the simulated pin does not also assert RUN/STOP in another row.
+    write(0xdc01,239)
+    write(0xdc03,16)
+    shop_input('walk_keys',128)
+    write(0xdc03,0)
+    advance()
+    expect('bag',0)
+    expect('gold',167,3)
+    expect('held',0)
+    expect('a_play',0,2)
+    write('char_level',1)
+    write('gold',20)
     button(4,2)
     expect('bag',1)
     expect('gold',15,3)
+    point(171,44)
+    check_quote('SELL 3 GOLD',1)
     button(17,3)
     expect('held',1)
     button(6,15)
@@ -406,24 +505,25 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     # Exercise the three inventory layouts, swaps, drops and pickup.
     arena()
     write('pack',bytes(27))
+    write('levels',bytes(27))
     write('bag',bytes((1,6,2,3)))
     sheet(3)
     button(17,3)
     expect('held',1)
-    button(1,2)
+    button(1,4)
     expect('pack',1)
     expect('held',0)
     expect('attack_rating',4)
     button(21,3)
-    button(9,5)
+    button(4,5)
     expect('armor_rating',1)
     monitor.screenshot(out/'equipment.png')
     button(25,3)
-    button(1,2)  # Bow cannot replace the sword in the melee slot.
+    button(1,4)  # Bow cannot replace the sword in the melee slot.
     expect('held',2)
     click(right=True)
     expect('held',0)
-    button(1,2)
+    button(1,4)
     button(17,3)
     expect('bag',1)
     expect('attack_rating',2)
@@ -432,7 +532,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     button(7,5)
     expect('held',0)
     expect('bag',0)
-    if monitor.memory(0x8000+128*5+7,2,1)!=bytes((26,23)):
+    if monitor.memory(0x8000+128*5+7,2,1)!=bytes((128,132)):
         raise AssertionError('Missing upper sword quadrants after drop')
     sheet(0)
     write('walk_tap',1)
@@ -444,20 +544,21 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         if any(monitor.memory(0x8000+128*y+7,2,1)):
             raise AssertionError('Sword quadrants survived pickup')
     sheet(1)
-    button(9,5)
+    button(4,5)
     button(17,8)
     expect('armor_rating',0)
     sheet(0)
-    if monitor.memory(0x8000+128*8+17,2,1)!=bytes((18,19)):
+    if monitor.memory(0x8000+128*8+17,2,1)!=bytes((130,134)):
         raise AssertionError('Shield did not drop from the character sheet')
-    arena(items=[(7,5,32)])
+    arena(items=[(7,5,128),(8,5,134),(7,6,136),(8,6,140)])
     write('bag',bytes([1])*16)
     for direction in (1,3):
         write('walk_tap',direction)
         advance(8)
-    if monitor.memory(0x8000+128*5+7,1,1)!=bytes([32]):
+    if monitor.memory(0x8000+128*5+7,1,1)!=bytes([128]):
         raise AssertionError('Full bag destroyed a pickup')
     write('pack',bytes(27))
+    write('levels',bytes(27))
     # Step through the entrance and return with dungeon state intact.
     arena(items=[(7,5,28)])
     write('stair_lock',0)
@@ -600,6 +701,10 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         point(207,64)
         click()
         expect('mana',100-cost)
+        if i==3:
+            expect('invincible',half-1)
+        elif i==4:
+            expect('chill',2*half-2)
         if live()!=[i]*count or plane('skill_delay',6)[i]!=cooldown-1:
             raise AssertionError(f'Wrong volley or delay for skill {i+1}')
         if monitor.memory(symbols["HUD_SCREEN"]+40+8+3*i,1,1)!=bytes([0xb0]):
@@ -747,10 +852,27 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     if plane('enemy_phase')[9]!=3:
         raise AssertionError('Dragon did not pause after its second strike')
     arena(9,11)
+    write('game_started',0)
+    sheet(0)
+    write('game_started',1)
+    write('a_cursor',9)
     advance()
     pose(11,5,dragon,64)
     if live()!=[8]*3:
         raise AssertionError('Expected fire cone at five cells')
+    advance()
+    expect('fx_priority',1)
+    expect('fx_time',28)
+    write('invincible',200)
+    advance(32)
+    fire=monitor.memory(0x8000,16384,1)
+    if fire.count(60)<4 or len(set(i//128 for i,t in enumerate(fire) if t==60))<3:
+        raise AssertionError('Dragon cone left no fan of embers')
+    monitor.screenshot(out/'dragon-fire.png')
+    write(symbols['enemy_hp']+9,0)
+    advance(144)
+    if 60 in monitor.memory(0x8000,16384,1):
+        raise AssertionError('Dragon fire did not expire')
     arena(9,15)
     advance()
     if live()!=[7]:
@@ -808,11 +930,15 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     write('grid_fx_enable',0)
     write('mouse_x',struct.pack('<HB',307,4))
     write('smooth',1)
-    world=bytes((7*y*y+x*(1+y%3))%41 for y in range(58) for x in range(128))
+    # Use visible, stationary animation frames during this pixel test.
+    write(0x4800+168*8,monitor.memory(0x4800+172*8,32,1))
+    write(0x4800+238*8,plane('flame_art',8))
+    tiles=(*range(65),*range(128,247))
+    world=bytes(tiles[(7*y*y+x*(1+y%3))%len(tiles)] for y in range(58) for x in range(128))
     write(0x8000,world)
     sheet(0)
-    codes=plane('a_single',41)
-    inks=plane('a_tint',41)
+    codes=plane('a_single',256)
+    inks=plane('a_tint',256)
     font=monitor.memory(0x4800,2048,1)
     addr=symbols['irq_top']
 
@@ -871,7 +997,9 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                     buf.extend(inks[tile] if v&(128>>bit) else 0 for bit in range(8))
                 off=(oy+16+y)*w+ox+31
                 if pix[off:off+256]!=buf[px%8:px%8+256]:
-                    raise AssertionError(f'Pan pixel mismatch at {start=} {target=} {smooth=} {i=} {y=}')
+                    x=next(j for j in range(256) if pix[off+j]!=buf[px%8+j])
+                    tile=world[first+(px%8+x)//8]
+                    raise AssertionError(f'Pan pixel mismatch at {start=} {target=} {smooth=} {i=} {x=} {y=} {tile=}')
         monitor.command(0x13,checkpoint[:4])
         write('game_started',0)
         advance()
@@ -920,4 +1048,14 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     expect('music_rest',0)
     expect('music_index',0)
     expect('music_volume',1)
+    for index,score in enumerate(('bells','march','melody')):
+        if index:
+            write('music_rest',1)
+            write('music_clock',1)
+            advance()
+        expect('song',(index+1)%3)
+        for label,off in (('lead_read',0),('bass_read',128)):
+            addr=monitor.memory(symbols[label]+1,2,1)
+            if int.from_bytes(addr,'little')!=symbols[score]+off:
+                raise AssertionError(f'Wrong {label} for {score}')
     return report('cavern-combat')

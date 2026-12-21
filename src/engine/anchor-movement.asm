@@ -81,7 +81,7 @@ a_edge_probe_cell:
     beq a_blocked
     cmp #44
     bcc a_open
-    cmp #62
+    cmp #65
     bcs a_open
     cmp #60
     bcc a_blocked
@@ -296,7 +296,15 @@ a_dirty_cell:
     bcs +
     adc dstptr
     sta $0200,x
+!if WALK {
+    ; The high bit of a world byte now belongs to gear. Store the
+    ; transient red flash in the unused high bit of the screen address.
+    lda red_bit
+    and #128
+    ora dstptr+1
+} else {
     lda dstptr+1
+}
     adc #0
     sta $0240,x
     lda (srcptr),y
@@ -325,12 +333,11 @@ a_flush:
     lda $0200,x
     sta dstptr
     lda $0240,x
-    sta dstptr+1
 !if WALK {
-    lda $0280,x
     bpl +
-    cmp #160
-    bcs +
+    and #127
+    sta dstptr+1
+    lda $0280,x
     and #127
     tay
     lda a_single,y
@@ -338,10 +345,9 @@ a_flush:
     lda #2
     bne flush_color
 +
-    tay
-} else {
-    ldy $0280,x
 }
+    sta dstptr+1
+    ldy $0280,x
     lda a_single,y
     sta g_tmp
     lda a_tint,y
