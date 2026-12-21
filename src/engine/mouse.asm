@@ -23,7 +23,6 @@ mouse_init:
     lda #$5f                       ; VIC bank 1, sprite data at $57c0
     sta $43f8
     sta $47f8
-    jsr orb_init
     rts
 
 ; The top IRQ publishes the hotspot once per frame. The middle and HUD
@@ -221,9 +220,9 @@ open_map:
     lda #3
 change_map:
     sta map_mode
-    lda #64
-    sta c_ptr_bank1
+    jsr cancel_tip
     lda #0
+    sta tip_rows
     sta grid_fx_msb
     sta hud_time
     sta mouse_fire
@@ -471,10 +470,19 @@ mouse_identify:
     sta srcptr+1
     sty identify_x
     lda (srcptr),y
+    sta ground_hover
+    cmp #160
+    bcs mouse_gear
+    cmp #41
+    bcc +
+    lda #15
+    rts
++
     cmp #32
     bcc +
     cmp #40
     beq mouse_sword
+mouse_gear:
     lda #26
     rts
 mouse_sword:

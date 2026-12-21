@@ -11,6 +11,8 @@
 <nav><div><strong>DIABLO C64</strong>
 <a href="../index.html">Home</a>
 <a href="../docs/index.html">All docs</a>
+<a href="../docs/depths.html">Dungeon floors</a>
+<a href="../docs/depths.html#try-the-first-eight-floors">Creatures</a>
 <a href="../docs/cavern-combat.html">Combat</a>
 <a href="../docs/controls.html" aria-current="page">Controls</a>
 </div></nav>
@@ -23,9 +25,12 @@ Commodore 1351 on port 1. Click the window for keyboard focus. <strong>Alt+M</st
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.</p>
 <p><strong>Start in town</strong> with 20 gold. Click a gear row to buy it for 5 gold,
 or click HP / MP to buy a potion for 2. Click a bag item, then <strong>SELL
-HELD</strong> for 3 gold. <strong>DESCEND</strong> builds your dungeon on the C64. Allow
-about five seconds on first entry. You can come back to the shop by
-walking over the light-blue stairs. Descend again to resume that run.</p>
+HELD</strong> for 3 gold. <strong>DESCEND</strong> enters floor 1. Allow about five seconds to
+build each floor. The header shows the floor and room style. <strong>FL</strong> beside the minimap keeps the two-digit floor visible while you inspect an item.</p>
+<p>Walk over dark-blue stairs to go down or light-blue stairs to go up.
+Floor 1 leads up to the shop. Returning from the shop resumes the same
+floor. Between dungeon floors you keep your character and inventory.
+The layout repeats on a return visit, with fresh monsters, loot and discovery.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -52,7 +57,7 @@ walking over the light-blue stairs. Descend again to resume that run.</p>
 </tr>
 <tr>
 <td>Move the mouse</td>
-<td>Hover over a creature, item, stair, power or bulb for details.</td>
+<td>Hover over a creature, item, stair, power icon or bulb for details.</td>
 </tr>
 <tr>
 <td><strong>1</strong> through <strong>6</strong> or click a power</td>
@@ -60,7 +65,7 @@ walking over the light-blue stairs. Descend again to resume that run.</p>
 </tr>
 <tr>
 <td><strong>Q</strong> / <strong>E</strong></td>
-<td>Drink a health / mana potion. Each restores half of the maximum, capped at full. A descending tone signals an empty stack or a full bulb.</td>
+<td>Drink a health / mana potion. Each normally restores half the maximum, capped at full. A descending tone signals an empty stack or a full bulb.</td>
 </tr>
 <tr>
 <td><strong>C</strong></td>
@@ -79,6 +84,14 @@ walking over the light-blue stairs. Descend again to resume that run.</p>
 <td>Pause and open the discovered map. Repeat to return.</td>
 </tr>
 <tr>
+<td><strong>+</strong></td>
+<td>Test descent from anywhere in play, or leave town. Stops at floor 64.</td>
+</tr>
+<tr>
+<td><strong>-</strong></td>
+<td>Test ascent from anywhere in play. From floor 1 this opens town.</td>
+</tr>
+<tr>
 <td><strong>Return</strong> after defeat</td>
 <td>Stand back up in place at full health with a short grace period.</td>
 </tr>
@@ -90,10 +103,11 @@ carry its icon, then click a destination. Slots accept only compatible gear.
 Open just one sheet to drop an item on the exposed half of the floor.
 A sword or shield needs a clear 2 by 2 patch. You can safely cancel a
 selection with right-click. Both sheets pause combat.</p>
-<p>Equipment slots are melee weapon, bow, two rings, amulet, armor, shield,
-helmet, leggings, belt and shoes. A sword raises the fallback strike from
-2 to 4 damage. Defense counts occupied armor slots, with a provisional
-one-point reduction on hits above one damage when any armor is worn.</p>
+<p>Empty silhouettes show the slot type on hover. Dotted spaces are free bag
+slots. The character sheet lists STR, INT, DEX and CON with derived stats
+and potion counts below the slots. Hover over loot to read its name, stats
+and any power. Hover above the skills to inspect active effects.
+See <a href="equipment.html">equipment and treasure</a> for rarities, bonuses and drops.</p>
 <h3 id="powers">Powers</h3>
 <div class="wrap"><table>
 <thead>
@@ -157,6 +171,8 @@ one-point reduction on hits above one damage when any armor is worn.</p>
 </tr>
 </tbody>
 </table></div>
+<p>Damage in the table is before gear bonuses. Bolt and Twin are physical,
+Fan and Diagonal are fire, and Cross and Nova are arcane.</p>
 <p>If you point at open ground within one character of a monster, the
 label and aim move to that monster. Direct hits take priority. Ties go
 up, down, left, then right. Diagonals stay unassisted. The crosshair stays where you pointed.</p>
@@ -165,12 +181,12 @@ show a cooldown. Each active second has about 60 NTSC or 50 PAL ticks.
 Shots already in flight continue independently. A cast needs enough mana
 and room for the entire volley.</p>
 <p>Start with <strong>20 health</strong>, <strong>100 mana</strong> and <strong>two potions of each kind</strong>.
-Mana recovers one point every half second. Walk over gold or potions to
+Base mana recovery is one point every half second. Walk over gold or potions to
 collect them. Each belt stack holds four. Spare bottles stay on the floor.
 Gold briefly overrides the hover line. Walk over equipment to collect it. A full bag leaves the item on the ground.</p>
 <p>The yellow diamond on the minimap marks the knight. The cyan outline
 shows the current view. The larger map fits the whole level and reveals
-the entrance and dark-blue exit as you explore. The exit marks the end of this first dungeon. It does not load another level yet. Close VICE to quit.</p>
+the entrance and dark-blue exit as you explore. See <a href="depths.html">dungeon floors</a> for the travel rules and enemy tactics. Close VICE to quit.</p>
 <p>See <a href="cavern-combat.html">combat and timing</a> for the interactive checks or
 <a href="full-dungeon.html">the automated dungeon tour</a> for the scripted benchmark.</p>
 <h2 id="other-scripted-tests">Other scripted tests</h2>

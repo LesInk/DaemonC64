@@ -360,8 +360,28 @@ elapsed_high: !byte 0
 !if * > $3c00 { !error "Code overlaps benchmark ABI" }
 !if GRID {
 !if ANCHORS {
-    * = $7200
-    !source "src/engine/grid-data.asm"
+    !if WALK {
+        * = $7000
+        grid_fx_pointer: !fill 8,$40
+        grid_fx_msb: !byte 0
+        grid_fx_enable: !byte 0
+        s_phase_back: !byte 0
+        s_phase_front: !byte 0
+        g_tmp = $ca
+        g_localx = $cb
+        g_localy = $cc
+        g_fx_x = $62
+        g_fx_y = $82
+        g_fx_dir = $a2
+        g_fx_start_x: !fill 8,0
+        g_fx_start_y: !fill 8,0
+        !source "src/engine/attributes.asm"
+        !source "src/engine/status.asm"
+        !if * > $7400 { !error "Stats overlap SID" }
+    } else {
+        * = $7200
+        !source "src/engine/grid-data.asm"
+    }
     !if * > $7700 { !error "Anchor state overlaps palette" }
 } else {
     !if * > $3800 { !error "Code overlaps character-tier state" }

@@ -1,5 +1,5 @@
 ; Icon glyphs $41..4a, thin frames and slots. Screen codes 1..63
-; come from the ROM header. The font swap leaves terrain codes intact.
+; come from the ROM header. Install icons permanently in the font.
 ui_art:
     !fill 8,0
     !byte 1,3,6,76,56,48,72,128
@@ -22,6 +22,8 @@ ui_art:
     !byte 1,1,1,1,1,1,1,255
     !byte 0,0,24,24,24,0,0,0
 ui_art_end:
+!if * != $4aa0 { !error "Icon allocation changed" }
+* = $cf00
 item_names:
     !scr "weapon  ","bow     ","ring 1  ","ring 2  ","amulet  "
     !scr "armor   ","shield  ","helmet  ","leggings","belt    ","shoes   "
@@ -31,3 +33,4 @@ ui_labels:
     !scr "  descend >>  ","  5 gold each "," hp 2   mp 2  "
     !scr " drop on map  ","              "
 panel_data_end:
+!if * > $d000 { !error "Panel data overflow" }

@@ -16,10 +16,9 @@ a_second = $38
 a_pair = $3a
 a_strip = $3c
 !if WALK {
-a_group_hi: !for i,0,31 { !byte $cc+(i >> 3) }
-a_group_lo: !for i,0,31 { !byte (i & 7)*32 }
-
+PAN_BASE = $6000
 } else {
+PAN_BASE = $c000
 a_group_hi: !for i,0,27 { !byte $cc+(i >> 3) }
 a_group_lo: !for i,0,27 { !byte (i & 7)*32 }
 }
@@ -104,6 +103,7 @@ a_vertical_pan: !byte 0
 }
 a_start_pan:
     sta a_target
+!if WALK { jsr cancel_tip : lda #0 : sta tip_rows : lda a_target }
     tax
     lda coarse_x
     cmp a_anchor_x,x
@@ -119,7 +119,7 @@ a_start_pan:
     sta a_min_y
 !if DUNGEON {
     ; Pack only the swept rectangle. Leave room for the extra column
-    ; used by D016 and one lower glyph for vertical font pairs.
+    ; used by D016. Half-steps use the next row within this rectangle.
     lda #32
     sta a_pan_width
     lda #18
@@ -198,7 +198,18 @@ a_ready_pan:
     inc a_mode
 !if WALK {
     lda smooth
-    bne +
+    beq a_jump
+    lda a_vertical_pan
+    beq +
+    lda coarse_y
+    cmp a_min_y
+    beq +
+    ; The first upward step shifts all 18 rows. Stage its last half
+    ; row now, while row 19 is still hidden by the bitmap split.
+    ldx a_pan_height
+    dex
+    jmp a_bottom
+a_jump:
     ; Publish only the destination on the first copy frame.
     lda a_len
     sec
@@ -256,6 +267,40 @@ a_vertical_offset:
     lsr
     lsr
     sta a_strip_y
+!if WALK {
+    ; The main 18 rows only change every other vertical frame.
+    ; Down: update the bottom edge on half steps, all rows on whole
+    ; steps. Up: preload the next edge on whole steps while hidden.
+    ; Jumps and arrival always repaint the complete aligned screen.
+    lda a_progress
+    cmp a_len
+    beq a_aligned
+    ldx a_strip_y
+    lda coarse_y
+    cmp a_min_y
+    bne a_up
+    lda s_phase_back
+    beq a_aligned
+    inx
+    bne a_pan_edge_row
+a_up:
+    lda s_phase_back
+    bne a_aligned
+    ; The previous half-step is still fetching row 19 at line 207.
+    ; Only recycle that row after the HUD interrupt on this light frame.
+-
+    lda $d012
+    cmp #212
+    bcc -
+a_pan_edge_row:
+    txa
+    clc
+    adc #17
+    tax
+    jsr a_bottom
+    jmp a_painted
+a_aligned:
+} else {
     ; Empty upper halves borrow the incoming glyph color only while
     ; scrolling. Restore gray when exactly aligned, including on arrival.
     lda s_phase_back
@@ -269,7 +314,9 @@ a_aligned:
     lda #12
 !for i,4,19 { sta a_palette+i }
 a_paint:
+}
     jsr a_draw_strip
+a_painted:
     lda a_progress
     cmp a_len
     beq a_arrive
@@ -294,6 +341,24 @@ a_arrive:
 a_pan_done:
     rts
 
+!if WALK {
+; A half step shows the top four pixels of row 19. On line 211
+; the VIC fetches row 19 again, this time from the HUD matrix.
+a_bottom:
+    lda a_strip_lo,x
+    sta a_strip
+    lda a_strip_hi,x
+    sta a_strip+1
+    ldy #32
+-
+    lax (a_strip),y
+    sta $4400+19*40+3,y
+    lda a_palette,x
+    sta $d800+19*40+3,y
+    dey
+    bpl -
+    rts
+}
 a_pack_row:
     lda a_prep_row
     clc
@@ -305,12 +370,14 @@ a_pack_row:
     sta a_first
     lda cache_hi,x
     sta a_first+1
+!if WALK = 0 {
     lda cache_lo+1,x
     clc
     adc a_min_x
     sta a_second
     lda cache_hi+1,x
     sta a_second+1
+}
     ldx a_prep_row
     lda a_strip_lo,x
     sta a_strip
@@ -319,14 +386,17 @@ a_pack_row:
 !if DUNGEON { ldy a_pan_width } else { ldy #52 }
 a_pack_cell:
     lda (a_first),y
-!if WALK { tax : lda pan_tiles,x }
     tax
+!if WALK {
+    ; Same glyph as a stationary redraw, regardless of its neighbors.
+    lda a_single,x
+    sta (a_strip),y
+} else {
     lda a_group_lo,x
     sta a_pair
     lda a_group_hi,x
     sta a_pair+1
     lda (a_second),y
-!if WALK { tax : lda pan_tiles,x }
     tax
     sty g_tmp
     txa
@@ -338,14 +408,17 @@ a_pack_cell:
     bne +
     inc a_fault
 +
+}
     dey
     bpl a_pack_cell
     inc a_prep_row
     rts
 
+!if WALK = 0 {
 a_fringe: !binary "build/stress/assets/anchor-colors.bin",16,4
-a_strip_lo: !for i,0,31 { !byte <($c000+64*i) }
-a_strip_hi: !for i,0,31 { !byte >($c000+64*i) }
+}
+a_strip_lo: !for i,0,31 { !byte <(PAN_BASE+64*i) }
+a_strip_hi: !for i,0,31 { !byte >(PAN_BASE+64*i) }
 a_draw_strip:
     ; No indexed page crossings: the maximum offset is 20+32 in a
     ; 64-byte aligned row. Only the camera uses these zero-page pointers.

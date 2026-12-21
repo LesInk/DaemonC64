@@ -11,6 +11,8 @@
 <nav><div><strong>DIABLO C64</strong>
 <a href="index.html">Home</a>
 <a href="docs/index.html">All docs</a>
+<a href="docs/depths.html">Dungeon floors</a>
+<a href="docs/depths.html#try-the-first-eight-floors">Creatures</a>
 <a href="docs/cavern-combat.html">Combat</a>
 <a href="docs/controls.html">Controls</a>
 </div></nav>
@@ -24,10 +26,28 @@ assets, assembles the selected program and writes outputs under <code>build/</co
 <p>Run <code>python tools/stress.py --tier dungeon --play</code> from the repository root.
 Use GTK3 VICE 3.8 C64SC with a proportional 1351 mouse on port 1. See
 <a href="docs/controls.html">controls</a> for movement, combat, inventory and travel.</p>
-<p>This branch builds the <a href="docs/cavern-combat.html">single-dungeon game</a>.
-The town shop preserves progress when you return to trade. The
-<a href="https://github.com/LesInk/DiabloC64/releases/tag/v0.03">v0.03 release</a>
-includes the later floor and equipment systems shown in the README.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Release</th>
+<th>Milestone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v0.01</td>
+<td><a href="docs/cavern-combat.html">Cavern combat</a>, procedural dungeon, shop, equipment, map and settings</td>
+</tr>
+<tr>
+<td>v0.02</td>
+<td><a href="docs/cavern-combat.html#hardware-scrolling">Hardware scrolling</a>, <a href="docs/depths.html">64 floors, eight layouts and 24 monster types</a></td>
+</tr>
+<tr>
+<td>v0.03</td>
+<td><a href="docs/equipment.html">Seven equipment rarities, item powers, attributes, damage types and treasure</a></td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="priorities">Priorities</h2>
 <ul>
 <li>Keep movement at the video frame rate, about 60 Hz NTSC and 50 Hz PAL.
@@ -37,7 +57,7 @@ collision footprints and behavior independent of the visible display.</li>
 with active monsters. Review the <a href="docs/capacity.html">RAM budget</a> before
 expanding the resident game.</li>
 <li>Playtest item balance, movement and held attacks with the current mouse
-controls.</li>
+controls. Dungeon travel still resets enemies, loose items and discovery.</li>
 <li>Run the <a href="docs/running-stress-tests.html">long benchmark profile</a> before
 claiming long-run acceptance. Keep the <a href="tests/baselines/index.html">approved baselines</a>
 for comparisons.</li>
@@ -60,6 +80,14 @@ to cover NTSC and PAL.</p>
 <tr>
 <td><code>python tools/stress.py --tier dungeon --check-play</code></td>
 <td>Stock-speed combat, controls, exploration and frame timing</td>
+</tr>
+<tr>
+<td><code>python tools/stress.py --tier dungeon --check-depths</code></td>
+<td>Accelerated floor tour and monster tactics</td>
+</tr>
+<tr>
+<td><code>python tools/stress.py --tier dungeon --check-gear</code></td>
+<td>Accelerated equipment, drops, powers and damage checks</td>
 </tr>
 <tr>
 <td><code>python tools/stress.py --tier dungeon</code></td>

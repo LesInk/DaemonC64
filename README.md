@@ -8,12 +8,17 @@
 
 A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
 Start with 20 gold in the town shop, choose your equipment, and click **DESCEND**.
-The C64 builds a new dungeon in about five seconds. Explore it, fight goblins,
-skeletons and dragons, and return to the light-blue stairs to sell your loot.
+The C64 generates 64 floors, one at a time, in about five seconds each.
+Each floor has a different combination of three enemy types. Find the
+dark-blue stairs to descend or the light-blue stairs to go back up.
+
+Collect [equipment and treasure](docs/equipment.md) in seven rarities.
+Hover to see bonuses and powers. Press **C** and **I** together to equip
+an item or compare your character's stats.
 
 ## Play in VICE
 
-The playable build on `main` uses Python 3, ACME 0.97 and GTK3 VICE 3.8.
+The playable build uses Python 3, ACME 0.97 and GTK3 VICE 3.8.
 Run this from the repository root, replacing the paths with your executables.
 
 ```powershell
@@ -31,11 +36,16 @@ Add `--model pal` for PAL. In VICE, **Alt+M** releases or recaptures the mouse.
 | Q / E | Drink a health or mana potion |
 | C / I | Toggle equipment or inventory. Open both to equip items |
 | M / Esc | Open the map or settings |
+| + / - | Test travel down or up one floor from anywhere. Go up from floor 1 to trade in town |
 
 ## Development
 
-The game currently supports one generated dungeon and a shop that preserves
-your progress while you trade. The playable assembly entry point is
+The shop preserves floor 1 during trade. Travel between dungeon floors
+regenerates the destination from its seed. Your character carries over,
+but monsters, ground loot and exploration reset. See the
+[room and monster guide](docs/depths.md) for tactics and the full tour.
+
+The playable assembly entry point is
 [`src/stress.asm`](src/stress.asm). To check gameplay and frame timing in
 VICE on both video standards, use the same executable paths with
 `python tools/stress.py --tier dungeon --check-play --model both`.

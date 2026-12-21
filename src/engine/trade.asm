@@ -113,11 +113,11 @@ drop_held:
     ldy gx
     lda (srcptr),y
     bne trade_error
-    ldx held
-    lda loot_code,x
-    cmp #26
+    lda held
+    and #15
+    cmp #1
     beq check_large
-    cmp #18
+    cmp #6
     bne drop_ready
 check_large:
     lda ui_y
@@ -136,9 +136,12 @@ check_large:
     bne trade_error
     dey
     lda (srcptr),y
-    bne trade_error
-    lda loot_code,x
+    beq +
+    jmp trade_error
++
 drop_ready:
+    lda held
+    jsr gear_tile
     jsr place_item
     ldx origin
     lda #0

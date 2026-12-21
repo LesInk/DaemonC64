@@ -74,7 +74,7 @@ class Monitor:
         return data[2:]
 
     def checkpoint(self, addr):
-        self.command(0x12, struct.pack('<HHBBBBB', addr, addr, 1, 1, 4, 0, 0))
+        return self.command(0x12, struct.pack('<HHBBBBB', addr, addr, 1, 1, 4, 0, 0))
 
     def resource_int(self, name):
         encoded = name.encode('ascii')
@@ -313,7 +313,7 @@ def verify_split_pixels(monitor, symbols):
 
 
 def build(args, model, out):
-    generate(ROOT / 'build' / 'stress' / 'assets')
+    generate(ROOT / 'build' / 'stress' / 'assets', playable=args.play)
     if args.tier in ("anchors","dungeon"):
         if args.tier=='dungeon':
             from dungeon_level import generate as generate_anchors
@@ -406,7 +406,7 @@ def run_model(args, model, out):
         reservation.bind(('127.0.0.1', 0))
         port = reservation.getsockname()[1]
     command = [str(args.vice), '-config', str(vice_config), '-default', '+saveres', '+confirmonexit',
-               '-model', 'ntsc' if model == 'ntsc' else 'c64', '-speed', '100', '+warp',
+               '-model', 'ntsc' if model == 'ntsc' else 'c64', '-speed', '1000' if args.check_depths else '100', '+warp',
                '+autostart-warp', '-autostartprgmode', '1', '+sound', '-jamaction', '5',
                '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{port}',
                '-logfile', str(out / 'vice.log'), '-autostart', str(program)]
@@ -435,7 +435,7 @@ def run_model(args, model, out):
         deadline = time.monotonic() + (args.frames + args.warmup) * 8 / (50 if model == 'pal' else 59.826) * 2 + 60
         if args.check_play:
             # The four score repetitions alone take about 112 seconds at stock speed.
-            deadline = time.monotonic() + 300
+            deadline = time.monotonic() + (650 if args.check_depths else 300)
         if args.watchdog_seconds is not None:
             deadline = time.monotonic() + args.watchdog_seconds
         for _ in range(100):
@@ -453,15 +453,15 @@ def run_model(args, model, out):
         report['vice_version'] = list(version[1:1 + version[0]])
         report['vice_speed_settings'] = {name: monitor.resource_int(name)
                                          for name in ('Speed', 'InitialWarpMode', 'AutostartWarp')}
-        if report['vice_speed_settings'] != {'Speed': 100, 'InitialWarpMode': 0, 'AutostartWarp': 0}:
-            raise RuntimeError('VICE speed/initial-warp/autostart-warp settings are not stock')
+        if report['vice_speed_settings'] != {'Speed': 1000 if args.check_depths else 100, 'InitialWarpMode': 0, 'AutostartWarp': 0}:
+            raise RuntimeError('Unexpected VICE speed/initial-warp/autostart-warp settings')
         if args.check_play:
             from walk_reference import verify
-            result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance)
+            result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance, args.check_depths, args.check_gear)
             report['scenarios'].append(result)
             report['frames'] = result['frames']
             report['pass'] = True
-            print(f"{model} cavern-combat: PASS | {result}", flush=True)
+            print(f"{model} {result['name']}: PASS | {result}", flush=True)
             return True
         monitor.checkpoint(symbols['scenario_checkpoint'])
         monitor.checkpoint(symbols['benchmark_done'])
@@ -710,6 +710,8 @@ def main():
     parser.add_argument('--scenario', type=int, choices=range(8), help='single-scenario diagnostic; not acceptance')
     parser.add_argument('--warmup', type=int)
     parser.add_argument('--visible', action='store_true')
+    parser.add_argument('--check-gear', action='store_true', help='exercise gear, drops and powers in accelerated VICE')
+    parser.add_argument('--check-depths', action='store_true', help='tour all floors and test monster tactics in accelerated VICE')
     parser.add_argument('--check-play', action='store_true', help='run automated combat, 1351, exploration and timing checks on the playable PRG')
     parser.add_argument('--play', action='store_true', help='interactive dungeon with WASD and 1-6, no timed finish')
     parser.add_argument('--overload', action='store_true', help='negative control: must return failure')
@@ -721,6 +723,16 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.check_gear:
+        if args.check_depths:
+            parser.error('Run --check-gear separately from --check-depths')
+        args.output = args.output or ROOT / 'build' / 'gear-check'
+        args.check_depths = True
+    if args.check_depths:
+        if args.check_play:
+            parser.error('Run --check-play separately at stock speed')
+        args.check_play = True
+        args.output = args.output or ROOT / 'build' / 'depth-check'
     if args.check_play:
         if args.play or args.build_only:
             parser.error('--check-play runs the playable build automatically. Omit --play and --build-only.')

@@ -34,11 +34,13 @@ enemy_turn:
     sta ai_range
     cmp #2
     bcc enemy_melee
-    lda a_size,x
-    cmp #2
-    bcc pursue
-    beq skeleton
-    jmp dragon
+    ; A target can leave reach before the second melee strike.
+    lda enemy_phase,x
+    bpl +
+    lda #4
+    sta enemy_phase,x
++
+    jmp choose_action
 wander:
     ; Off-screen actors still move. Stagger distant turns, leaving
     ; the front of the frame budget for active combat and projectiles.
@@ -106,6 +108,12 @@ skeleton_fire:
 ; Move along the larger gap. A blocked step tries the perpendicular axis,
 ; including a side step around a goblin already engaged in melee.
 pursue:
+    jsr facing
+    lda ai_dir
+    sta a_dir,x
+    jsr a_move
+    jmp check_step
+facing:
     lda #2
     bit ai_x
     bpl +
@@ -126,9 +134,8 @@ pursue:
     sty ai_dir
     sta ai_alt
 +
-    lda ai_dir
-    sta a_dir,x
-    jsr a_move
+    rts
+check_step:
     ldx ai_actor
     lda a_x,x
     cmp a_oldx
@@ -255,7 +262,7 @@ show_shot:
     lda #64
 
 ; Only queued screen cells carry pose bits. Keep ground, actor ownership,
-; projectile hits and the scrolling pair table in their normal tile IDs.
+; projectile hits and the camera strip in their normal tile IDs.
 ; Finish this frame's turn batch here so at most one pose expires per tick.
 show_attack:
     sta red_bit
@@ -289,19 +296,63 @@ pose_done:
 
 ; A short grace interval prevents overlapping hits in a single frame.
 ; Priority 3 preempts shooting or monster-hit sounds on the next SID tick.
-hurt_player:
-    ldy invincible
+hurt_fire:
+    ; Normal fire protection leaves at least one point. Frost can
+    ; absorb the remainder. Physical armor only applies to weapons.
+    sec
+    sbc fire_res
     beq +
+    bcs ++
++
+    lda #1
+++
+    ldy power+6
+    beq protect
+    sec
+    sbc #2
+    beq no_harm
+    bcs protect
+no_harm:
     rts
-+
-    sta g_tmp
-    lda armor_rating
+hurt_player:
+    ldy #PHYSICAL
+    sty incoming_type
+    ldy power+5
     beq +
-    lda g_tmp
-    cmp #2
-    bcc +
-    dec g_tmp
+    sec
+    sbc #1
+    beq no_harm
 +
+    sec
+    sbc armor_rating
+    beq +
+    bcs protect
++
+    lda #1
+protect:
+    ldy invincible
+    bne no_harm
+    sta g_tmp
+    lda ward
+    beq unprotected
+    sec
+    sbc g_tmp
+    bcc shatter
+    beq shatter
+    sta ward
+    rts
+shatter:
+    lda g_tmp
+    sec
+    sbc ward
+    sta g_tmp
+    lda #0
+    sta ward
+    tax
+    jsr paint_power
+    lda g_tmp
+    beq no_harm
+unprotected:
     lda health
     sec
     sbc g_tmp
@@ -310,7 +361,9 @@ hurt_player:
 +
     sta health
     lda #12
-    sta invincible
     sta player_flash
+    clc
+    adc power+8
+    sta invincible
     lda #3
     jmp request_sound

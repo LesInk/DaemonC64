@@ -11,10 +11,11 @@ Run `python tools/stress.py --tier dungeon --play` from the repository root.
 Use GTK3 VICE 3.8 C64SC with a proportional 1351 mouse on port 1. See
 [controls](docs/controls.md) for movement, combat, inventory and travel.
 
-This branch builds the [single-dungeon game](docs/cavern-combat.md).
-The town shop preserves progress when you return to trade. The
-[v0.03 release](https://github.com/LesInk/DiabloC64/releases/tag/v0.03)
-includes the later floor and equipment systems shown in the README.
+| Release | Milestone |
+| --- | --- |
+| v0.01 | [Cavern combat](docs/cavern-combat.md), procedural dungeon, shop, equipment, map and settings |
+| v0.02 | [Hardware scrolling](docs/cavern-combat.md#hardware-scrolling), [64 floors, eight layouts and 24 monster types](docs/depths.md) |
+| v0.03 | [Seven equipment rarities, item powers, attributes, damage types and treasure](docs/equipment.md) |
 
 ## Priorities
 
@@ -25,7 +26,7 @@ includes the later floor and equipment systems shown in the README.
   with active monsters. Review the [RAM budget](docs/capacity.md) before
   expanding the resident game.
 - Playtest item balance, movement and held attacks with the current mouse
-  controls.
+  controls. Dungeon travel still resets enemies, loose items and discovery.
 - Run the [long benchmark profile](docs/running-stress-tests.md) before
   claiming long-run acceptance. Keep the [approved baselines](tests/baselines/README.md)
   for comparisons.
@@ -39,6 +40,8 @@ to cover NTSC and PAL.
 | --- | --- |
 | `python tools/stress.py --tier dungeon --play --build-only` | Assemble the playable PRG without starting VICE |
 | `python tools/stress.py --tier dungeon --check-play` | Stock-speed combat, controls, exploration and frame timing |
+| `python tools/stress.py --tier dungeon --check-depths` | Accelerated floor tour and monster tactics |
+| `python tools/stress.py --tier dungeon --check-gear` | Accelerated equipment, drops, powers and damage checks |
 | `python tools/stress.py --tier dungeon` | [Scripted room tour](docs/full-dungeon.md) with 255 monsters and 32 projectiles |
 
 The stock-speed test requires zero missed frames, zero late screen splits

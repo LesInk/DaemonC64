@@ -7,12 +7,17 @@ The PRG starts at the town counter. Monsters wait for the first command in the d
 
 ## Level and encounters
 
+One PRG holds [64 floors, 24 monster types and eight room styles](depths.md).
+Each floor has 255 monsters and a distinct combination of three tactics.
+The table below describes the first floor. Counts, health and melee damage
+stay tied to footprint size on later floors.
+
 The game builds the 64 by 64 tile level (128 by 128 character cells)
 on the 6510. `generate.asm` seeds a 16-bit shift register from input timing
-and CIA timers on first descent. It carves an open core around each of
+and CIA timers on first descent. It carves a core around each of
 144 centers and connects every new site to its west or north neighbor.
-Random extra passages add loops. Two-, three- and four-cell doorways and
-eight-cell openings produce both narrow passages and joined rooms.
+Random extra passages add loops. Doorways from two to eight cells wide
+produce both narrow passages and joined rooms.
 This is a different layout from the fixed [scripted tour](full-dungeon.md).
 
 Generation runs in phases. Clear old world and actor state, carve two
@@ -49,10 +54,11 @@ get stuck at obstacles. Click-to-walk uses local steering too.
 
 The player has 12 ticks of protection after a hit. A monster flashes red
 for eight active ticks before resuming or dying. Death restores all covered
-ground. A coin goes on an empty square in the footprint, then on a free
-neighbor if necessary. If both are completely occupied the player gets
-the coin directly. Picking up gold shows `+1 GOLD` for 30 NTSC or 25 PAL
-ticks. A hover label otherwise persists until the target changes.
+ground before placing loot. The roll gives gold 50% of the time,
+equipment 27%, and a health potion up to 10%, depending on monster size
+and the player's belt. An occupied drop area can prevent placement.
+Gold shows a half-second notice with the actual amount. See
+[equipment and treasure](equipment.md) for damage types and item stats.
 
 ## Town, inventory and settings
 
@@ -60,8 +66,9 @@ The shop is a paused trading screen. Entering it leaves the live dungeon
 in RAM, including enemies, loot, discovery and missiles. It sells the ten
 equipment types and two potions. The two ring positions accept the same
 class of item. The 24-bit unsigned wallet saturates at 16,777,215 gold.
-Prices and combat bonuses are temporary balance choices. Individual item
-rolls, teleport scrolls, a walkable town and multi-level travel remain open.
+Prices and combat bonuses are temporary balance choices. Each type and
+tier has fixed stats. Independent stat rolls, teleport scrolls, a walkable
+town and persistent floor state remain open.
 
 See [content budget](capacity.md) for resident expansion and disk options.
 
@@ -81,7 +88,7 @@ to town. The next descent creates a fresh dungeon.
 ## Frame scheduling and memory
 
 - `anchors.asm` runs input, the HUD, movement, combat and a final dirty-cell
-  flush. The knight moves at most once per eight active frames. Pans freeze
+  flush. The knight can move every eight active frames, or four with Stride. Pans freeze
   combat and preserve shots. The tight copy loop samples the mouse and
   buffers Q/E. Hold movement or fire through the pan to resume.
   The keyboard scanner checks that the shared PB4 line is released
@@ -110,14 +117,45 @@ to town. The next descent creates a fresh dungeon.
   seconds before repeating. Effects temporarily restore
   the shared SID master volume. The score runs through camera preparation
   and scrolling. Opening the paused map silences all three voices.
-- `explore.asm` keeps 32 by 32 terrain and discovery masks at $7800 and
-  $7880. A map sample covers four by four cells. The generator also packs
-  a one-bit-per-cell level plan into RAM under I/O at $d800. While paused,
-  the map borrows the $6000 scrolling font and saves it in the camera's
-  $c000 strip buffer. It restores the font on close. Each transition takes
-  18 frames. The full level fits the 128 by 128 pixel view without scrolling.
+- `explore.asm` keeps 32 by 32 terrain and discovery masks at $7e00 and
+  $7e80. A map sample covers four by four cells. The generator packs
+  a one-bit-per-cell level plan into RAM under I/O at $d800. Opening
+  the map replaces the inactive camera strip at $6000 with the masked
+  map font. Closing restores the playfield rows. Both operations take
+  18 frames. The next pan rebuilds its strip from the live world.
 - Code under I/O at $d000 runs with RAM selected. The IRQ restores hardware
   access temporarily. The timer sampler lives outside the bank it switches.
+
+## Hardware scrolling
+
+The camera still travels four pixels per frame. The VIC-II moves the
+playfield using $d016 horizontally and the three low bits of $d011
+vertically. Every packed cell uses the same character as a stationary
+redraw. A goblin below a wall and a goblin below a dragon both use the
+same goblin drawing. Each keeps its own color.
+
+The top status line occupies raster lines 51 through 58. Lines 59 through
+66 are a blank gap. The generation progress bar shares the status line.
+The first playfield characters now occupy matrix row 1. In
+aligned frames the VIC-II fetches this row at line 67. For a half-step
+it fetches at 63 and the raster handler blanks the first four lines.
+This exposes the lower four pixels of the outgoing row at the top and
+the upper four pixels of row 19 at the bottom. The bitmap HUD always
+starts on line 211, fetching from its own matrix at $42f8 and bitmap
+at $77c0. The playfield remains 32 by 18 visible cells.
+
+During a vertical pan, every second frame needs a full 18-row copy. On the other
+frames the camera can prepare the extra bottom row. When moving up,
+the code waits for the current bottom row to be fetched before reusing
+it. The seven projectile slots update during the blank header interval.
+Turning smooth scrolling off still publishes the aligned destination
+directly. The [memory budget](capacity.md) lists the free pages and glyphs.
+
+The header uses the same alphabet as the playfield. Inspection borrows
+the top one or two playfield rows. Dirty-cell updates skip covered rows.
+Leaving the item repaints them from the world or open sheet. Restart and
+equipment changes split stat calculation, liquid scales and panel repaint
+across paused frames.
 
 ## Reproduce the checks
 
@@ -131,13 +169,17 @@ then stages small encounters in RAM to isolate behavior. It drives the
 all six powers, cardinal aim assistance, overlapping shots, walls, trim,
 range, capacity, regeneration, attack poses, the complete music loop,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
-map discovery and restoration. The automated run mutes host audio.
+map discovery and restoration. A separate arrangement within the same
+run mixes the original 41 world tile IDs. For 15 frames in each direction the test
+compares all 256 by 144 visible pixels with the unshifted artwork at the
+expected world offset. It checks the fixed bands during the pan and
+guards the remaining gap below enemy RAM throughout the test. The automated run mutes host audio.
 Check sound balance and physical pointer feel in the interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 10,103 | 14,026 | 15,306 | 10.47% | 0 | 0 |
-| PAL | 8,969 | 14,013 | 15,293 | 22.20% | 0 | 0 |
+| NTSC | 10,175 | 13,939 | 15,219 | 10.97% | 0 | 0 |
+| PAL | 9,041 | 13,906 | 15,186 | 22.74% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

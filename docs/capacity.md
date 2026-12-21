@@ -1,4 +1,4 @@
-# Content budget for the town and inventory build
+# Content budget with hardware scrolling
 
 These are planning estimates for the assembly game. Counts for new skills,
 monsters and terrain styles are alternatives competing for the same space.
@@ -15,28 +15,65 @@ at runtime even though much of each region is zero or repeated in the PRG.
 
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
-| adventure_end | $1eb3 | $2000 | 333 |
-| loot_end | $41ba | $4320 | 358 |
-| generator_end | $5c3e | $6000 | 962 |
-| panels_end | $6e59 | $7000 | 423 |
-| panel_data_end | $cb92 | $cc00 | 110 |
-| trade_end | $e863 | $e900 | 157 |
-| options_end | $f37b | $f400 | 133 |
-| **Total** | | | **2,476** |
+| adventure_end | $1f63 | $2000 | 157 |
+| loot_end | $41cf | $42f8 | 297 |
+| hover_end | $5f02 | $6000 | 254 |
+| panels_end | $6f17 | $7000 | 233 |
+| effects_end | $7350 | $7400 | 176 |
+| depth_end | $cc86 | $cd00 | 122 |
+| panel_data_end | $cff2 | $d000 | 14 |
+| trade_end | $e7cf | $e900 | 305 |
+| options_end | $f3ad | $f400 | 83 |
+| tips_end | $fc47 | $fd00 | 185 |
+| **Total** | | | **1,826** |
 
-The largest of those gaps is 962 bytes. Leave several hundred bytes for
-fixes and measurement. Earlier versions held four pan fonts. The four-pixel
-camera only needs its aligned and half-character phases. The generator
-and panels now share the former font space. The map borrows the half-step
-font while the camera is paused. The character sheets temporarily borrow
-the low stationary glyphs and save them in the unused pan strip.
+Hardware scrolling raised the budget from 2,476 bytes at v0.01 to
+6,040 bytes. Adding the 64 floors left 2,669 bytes at v0.02. The current
+equipment build shares the header alphabet with the game font and
+uses the former header and unused benchmark space for stats and effects.
+The first four underlay planes still hold 256 entries each. The remaining
+five use 32 entries each because at most one 3x3 monster occurs per group
+of eight IDs. This releases 1,120 bytes for inspection routines.
+The game copies tints and power labels to $0300 and $0700 from the
+initial world area before generating the first floor. The regression
+guards the final 122 bytes below $cd00.
+
+The game removed a 2,048-byte half-step font and a 1,024-byte vertical
+pair table. The paused map now shares $6000 with the camera strip.
+Enemy phase and flash data occupy $cd00 and $ce00. The panel labels
+fit at $cf00 because the icons now live permanently in the game font.
+
+### Character budget
+
+| Codes | Use |
+| --- | --- |
+| 0-63 | Empty floor and panel alphabet |
+| 64-83 | Item icons and frames |
+| 84-96 | Available (13) |
+| 97-136 | World artwork, including separately colored item markers |
+| 137-139 | Larger coin piles |
+| 140-193 | Colored swords, shields and satchels |
+| 194 | Dotted bag background |
+| 195 | Available (1) |
+| 196-235 | Ten 2x2 equipment icons |
+| 236-239 | Available (4) |
+| 240-255 | Attack poses |
+
+The 18 free character codes provide 144 bytes for artwork inside the
+existing font. They are separate from the 1,826 bytes above.
+
+### Planning estimates
+
+The estimates below are incremental. The game already uses 24 creature
+types across 64 floors. It keeps one active species per footprint size,
+replacing their artwork and tactics between floors.
 
 | Feature | Without another load | With one standard D64 and a loader |
 | --- | --- | --- |
-| New skills | 2 to 4 variants of current patterns. Keep six active slots and add selection or replacement. | 12 to 24 distributed across loadouts, with six active at once. |
-| New monster kinds | 2 to 4 variants sharing silhouettes and AI. A new animated 3x3 would need a revised character allocation. | 12 to 24 across themed rosters, loading only the relevant pictures and behavior for a level. |
+| New skills | 1 to 3 variants of current patterns. Keep six active slots and add selection or replacement. | 12 to 24 distributed across loadouts, with six active at once. |
+| New monster kinds | A few variants with shared AI. Expanding beyond eight families needs revised page selection. | 12 to 24 across themed rosters, loading only the relevant pictures and behavior for a level. |
 | Simultaneous monsters | 255, already populated. ID 0 belongs to the player. | Still 255 with this engine. |
-| Levels | One live dungeon plus the paused shop. A depth counter and fresh seed could support dozens of successive floors without storing them. | Dozens of generated floors, or roughly four complete uncompressed dungeon snapshots if most of the remaining disk were used for state. |
+| Levels | 64 floors with one live dungeon and the paused shop. More floors can reuse the existing combinations. | Dozens of generated floors, or roughly four complete uncompressed dungeon snapshots if most of the remaining disk were used for state. |
 | Additional map styles | One modest variation on the current carver, reusing the wall glyphs. | Roughly 4 to 8 themed sets of art, rules and encounter data. |
 
 ### How to read the estimates
@@ -44,7 +81,7 @@ the low stationary glyphs and save them in the unused pan strip.
 For a small resident extension, allow about 100 to 250 bytes per pattern
 variation, 100 to 300 per AI variation and a few hundred for a different
 door or room rule. These figures assume reused art and compact tables.
-The current renderer has 256 character codes per phase, seven projectile
+The current renderer has 256 character codes in the playfield font, seven projectile
 sprites plus the pointer, and sixteen logical missiles. Changing those
 limits requires engineering and fresh timing measurements. Additional
 enemy types need a type field distinct from footprint size.
@@ -56,7 +93,7 @@ bytes** before a loader, file rounding or saves. One possible disk budget
 would reserve 10 KB for loading and tables, 60 KB for six themed packs of
 about 10 KB each, 15 KB for spell and enemy definitions, and the balance
 for saved changes. A complete snapshot needs at least the 16 KB world,
-roughly 4.5 KB of creature state and underlays, discovery and other state.
+roughly 3 KB of creature state and underlays, discovery and other state.
 A seed plus a log of collected items, slain enemies and changes is cheaper.
 
 The current PRG runs from RAM under BASIC, I/O and KERNAL ROM. A disk
@@ -72,5 +109,4 @@ the return cell and floor seed, animate one blue portal endpoint and reuse
 the shop suspension path. Consume the connection on returning to the
 dungeon. A walkable town would need a second small scene or a regenerated
 town map. Random item stats will also need instance records instead of
-only the current type IDs. Reserve the open character rows under attack
-and defense for page controls when there are more stats to show.
+the current packed type and rarity byte.

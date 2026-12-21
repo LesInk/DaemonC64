@@ -60,6 +60,15 @@ melee_hit_target:
     bne strike_done
     lda #30
     sta swing_delay
+    lda #PHYSICAL
+    sta outgoing_type
+    lda power+1
+    beq +
+    lda health
+    cmp max_hp
+    bcs +
+    inc health
++
     lda attack_rating
     sta damage
     jmp take_hit

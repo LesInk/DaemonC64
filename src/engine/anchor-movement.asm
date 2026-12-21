@@ -190,6 +190,30 @@ a_allowed:
 !if pass = 0 { ldy a_oldx } else { ldy a_newx }
 !for col,0,.n-1 {
 !if col { iny }
+!if WALK & (row*.n+col >= 4) {
+    ; At most one large monster in each group of eight IDs. Only these
+    ; actors need the last five planes. Keep all nine cells independent.
+    !if row*.n+col = 4 {
+        txa
+        lsr
+        lsr
+        lsr
+        tax
+        stx saved_slot
+    }
+    !if pass = 0 {
+        lda $f800+(row*.n+col-4)*32,x
+        sta (srcptr),y
+    } else {
+        lda (srcptr),y
+        sta $f800+(row*.n+col-4)*32,x
+        ldx a_art_index
+        lda a_art+row*.n+col,x
+        sta (srcptr),y
+        ldx saved_slot
+    }
+    !if row*.n+col = 8 { ldx a_actor }
+} else {
 !if pass = 0 {
     lda A_SAVED+(row*.n+col)*(CREATURE_COUNT+1),x
     sta (srcptr),y
@@ -204,10 +228,12 @@ a_allowed:
 }
 }
 }
+}
     jmp a_dirty
 }
 a_two:
     +a_stamp 2
+!if WALK { saved_slot = $55 }
 a_three:
     +a_stamp 3
 a_one:
@@ -247,6 +273,7 @@ a_dirty_rect:
     sta a_rows
 a_dirty_row:
     ldx g_localy
+!if WALK { cpx tip_rows : bcc a_skip_row }
     cpx #18
     bcs a_skip_row
     lda screen_lo,x
@@ -306,6 +333,8 @@ a_flush:
 !if WALK {
     lda $0280,x
     bpl +
+    cmp #160
+    bcs +
     and #127
     tay
     lda a_single,y

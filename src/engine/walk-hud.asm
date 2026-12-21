@@ -7,6 +7,10 @@ hud_empty:
     bne hud_done
     lda #19
 hud_notice:
+    pha
+    lda #0
+    jsr inspect
+    pla
     ldx #HALF_SECOND
     stx hud_time
     jmp hud_message
@@ -18,6 +22,7 @@ hud_hover:
 +
     lda health
     bne +
+    jsr inspect
     lda #24
     bne hud_compare
 +
@@ -26,6 +31,11 @@ hud_hover:
     dec hud_time
     bne hud_done
 +
+    jsr floor_hint
+    beq +
+    jmp inspect
++
+    jsr inspect
     lda mouse_target
 hud_compare:
     cmp hud_target
@@ -145,20 +155,23 @@ orb_init:
 orb_step:
     ldx #1
 orb_next:
-    ldy health,x
+    ldy orb_rows,x
+    lda health,x
     cpx #0
-    bne +
-    tya
-    asl
-    asl
-    clc
-    adc health
-    tay
+    bne test_mana
+    cmp hp_scale,y
+    beq orb_lower
+    bcc orb_lower
+    bcs orb_raise
+test_mana:
+    cmp mp_scale,y
+    beq orb_lower
+    bcc orb_lower
+orb_raise:
+    cpy #25
+    bcc +
+    jmp orb_skip
 +
-    lda orb_level,y
-    cmp orb_rows,x
-    beq orb_skip
-    bcc orb_drain
     ldy orb_rows,x
     inc orb_rows,x
     jsr orb_address
@@ -170,6 +183,18 @@ orb_next:
     ldy g_tmp
 }
     jmp orb_skip
+orb_lower:
+    cpy #0
+    beq orb_skip
+    cpx #0
+    bne +
+    cmp hp_scale-1,y
+    jmp orb_compare
++
+    cmp mp_scale-1,y
+orb_compare:
+    beq orb_drain
+    bcs orb_skip
 orb_drain:
     dec orb_rows,x
     ldy orb_rows,x

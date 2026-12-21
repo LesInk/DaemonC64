@@ -46,7 +46,7 @@ SHIELD=picture((
     '....##.##.##....','.....######.....','......####......','.......##.......'))
 
 
-def definition():
+def artwork():
     # Build legal vertical adjacencies from layer geometry, not from one
     # scripted run's observed movements. Two nonoverlapping actor rectangles
     # can touch, and an actor can cover ground-item cells. Item-on-item
@@ -63,6 +63,11 @@ def definition():
             ids.append(glyphs.index(tile))
         n=int(len(ids)**.5)
         maps.append(tuple(tuple(ids[y*n:(y+1)*n]) for y in range(n)))
+    return glyphs,maps
+
+
+def definition():
+    glyphs,maps=artwork()
     def top(shapes): return {a for shape in shapes for a in shape[0]}
     def bottom(shapes): return {a for shape in shapes for a in shape[-1]}
     def ids(shapes): return {a for shape in shapes for row in shape for a in row}

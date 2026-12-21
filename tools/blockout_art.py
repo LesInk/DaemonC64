@@ -2,7 +2,7 @@
 from pathlib import Path
 
 
-def generate(out: Path):
+def generate(out: Path, playable=False):
     out.mkdir(parents=True, exist_ok=True)
     pixels = [[0] * 320 for _ in range(40)]
 
@@ -81,6 +81,8 @@ def generate(out: Path):
             effects.extend(bits.to_bytes(3,'big'))
         effects.append(0)
     (out / 'effects.bin').write_bytes(effects)
+    if playable:
+        return
     from composite_art import generate as generate_composite
     generate_composite(out,effects)
     # Nine base glyphs give 81 vertical pairs. Eight 2KB font slots live in

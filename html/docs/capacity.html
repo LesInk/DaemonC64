@@ -4,18 +4,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Content budget for the town and inventory build | DiabloC64</title>
+<title>Content budget with hardware scrolling | DiabloC64</title>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
 <nav><div><strong>DIABLO C64</strong>
 <a href="../index.html">Home</a>
 <a href="../docs/index.html">All docs</a>
+<a href="../docs/depths.html">Dungeon floors</a>
+<a href="../docs/depths.html#try-the-first-eight-floors">Creatures</a>
 <a href="../docs/cavern-combat.html">Combat</a>
 <a href="../docs/controls.html">Controls</a>
 </div></nav>
 <main>
-<h1 id="content-budget-for-the-town-and-inventory-build">Content budget for the town and inventory build</h1>
+<h1 id="content-budget-with-hardware-scrolling">Content budget with hardware scrolling</h1>
 <p>These are planning estimates for the assembly game. Counts for new skills,
 monsters and terrain styles are alternatives competing for the same space.
 A new skill using an existing shot pattern is considerably cheaper than
@@ -38,60 +40,147 @@ at runtime even though much of each region is zero or repeated in the PRG.</p>
 <tbody>
 <tr>
 <td>adventure_end</td>
-<td style="text-align:right">$1eb3</td>
+<td style="text-align:right">$1f63</td>
 <td style="text-align:right">$2000</td>
-<td style="text-align:right">333</td>
-</tr>
-<tr>
-<td>loot_end</td>
-<td style="text-align:right">$41ba</td>
-<td style="text-align:right">$4320</td>
-<td style="text-align:right">358</td>
-</tr>
-<tr>
-<td>generator_end</td>
-<td style="text-align:right">$5c3e</td>
-<td style="text-align:right">$6000</td>
-<td style="text-align:right">962</td>
-</tr>
-<tr>
-<td>panels_end</td>
-<td style="text-align:right">$6e59</td>
-<td style="text-align:right">$7000</td>
-<td style="text-align:right">423</td>
-</tr>
-<tr>
-<td>panel_data_end</td>
-<td style="text-align:right">$cb92</td>
-<td style="text-align:right">$cc00</td>
-<td style="text-align:right">110</td>
-</tr>
-<tr>
-<td>trade_end</td>
-<td style="text-align:right">$e863</td>
-<td style="text-align:right">$e900</td>
 <td style="text-align:right">157</td>
 </tr>
 <tr>
+<td>loot_end</td>
+<td style="text-align:right">$41cf</td>
+<td style="text-align:right">$42f8</td>
+<td style="text-align:right">297</td>
+</tr>
+<tr>
+<td>hover_end</td>
+<td style="text-align:right">$5f02</td>
+<td style="text-align:right">$6000</td>
+<td style="text-align:right">254</td>
+</tr>
+<tr>
+<td>panels_end</td>
+<td style="text-align:right">$6f17</td>
+<td style="text-align:right">$7000</td>
+<td style="text-align:right">233</td>
+</tr>
+<tr>
+<td>effects_end</td>
+<td style="text-align:right">$7350</td>
+<td style="text-align:right">$7400</td>
+<td style="text-align:right">176</td>
+</tr>
+<tr>
+<td>depth_end</td>
+<td style="text-align:right">$cc86</td>
+<td style="text-align:right">$cd00</td>
+<td style="text-align:right">122</td>
+</tr>
+<tr>
+<td>panel_data_end</td>
+<td style="text-align:right">$cff2</td>
+<td style="text-align:right">$d000</td>
+<td style="text-align:right">14</td>
+</tr>
+<tr>
+<td>trade_end</td>
+<td style="text-align:right">$e7cf</td>
+<td style="text-align:right">$e900</td>
+<td style="text-align:right">305</td>
+</tr>
+<tr>
 <td>options_end</td>
-<td style="text-align:right">$f37b</td>
+<td style="text-align:right">$f3ad</td>
 <td style="text-align:right">$f400</td>
-<td style="text-align:right">133</td>
+<td style="text-align:right">83</td>
+</tr>
+<tr>
+<td>tips_end</td>
+<td style="text-align:right">$fc47</td>
+<td style="text-align:right">$fd00</td>
+<td style="text-align:right">185</td>
 </tr>
 <tr>
 <td><strong>Total</strong></td>
 <td style="text-align:right"></td>
 <td style="text-align:right"></td>
-<td style="text-align:right"><strong>2,476</strong></td>
+<td style="text-align:right"><strong>1,826</strong></td>
 </tr>
 </tbody>
 </table></div>
-<p>The largest of those gaps is 962 bytes. Leave several hundred bytes for
-fixes and measurement. Earlier versions held four pan fonts. The four-pixel
-camera only needs its aligned and half-character phases. The generator
-and panels now share the former font space. The map borrows the half-step
-font while the camera is paused. The character sheets temporarily borrow
-the low stationary glyphs and save them in the unused pan strip.</p>
+<p>Hardware scrolling raised the budget from 2,476 bytes at v0.01 to
+6,040 bytes. Adding the 64 floors left 2,669 bytes at v0.02. The current
+equipment build shares the header alphabet with the game font and
+uses the former header and unused benchmark space for stats and effects.
+The first four underlay planes still hold 256 entries each. The remaining
+five use 32 entries each because at most one 3x3 monster occurs per group
+of eight IDs. This releases 1,120 bytes for inspection routines.
+The game copies tints and power labels to $0300 and $0700 from the
+initial world area before generating the first floor. The regression
+guards the final 122 bytes below $cd00.</p>
+<p>The game removed a 2,048-byte half-step font and a 1,024-byte vertical
+pair table. The paused map now shares $6000 with the camera strip.
+Enemy phase and flash data occupy $cd00 and $ce00. The panel labels
+fit at $cf00 because the icons now live permanently in the game font.</p>
+<h3 id="character-budget">Character budget</h3>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Codes</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-63</td>
+<td>Empty floor and panel alphabet</td>
+</tr>
+<tr>
+<td>64-83</td>
+<td>Item icons and frames</td>
+</tr>
+<tr>
+<td>84-96</td>
+<td>Available (13)</td>
+</tr>
+<tr>
+<td>97-136</td>
+<td>World artwork, including separately colored item markers</td>
+</tr>
+<tr>
+<td>137-139</td>
+<td>Larger coin piles</td>
+</tr>
+<tr>
+<td>140-193</td>
+<td>Colored swords, shields and satchels</td>
+</tr>
+<tr>
+<td>194</td>
+<td>Dotted bag background</td>
+</tr>
+<tr>
+<td>195</td>
+<td>Available (1)</td>
+</tr>
+<tr>
+<td>196-235</td>
+<td>Ten 2x2 equipment icons</td>
+</tr>
+<tr>
+<td>236-239</td>
+<td>Available (4)</td>
+</tr>
+<tr>
+<td>240-255</td>
+<td>Attack poses</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 18 free character codes provide 144 bytes for artwork inside the
+existing font. They are separate from the 1,826 bytes above.</p>
+<h3 id="planning-estimates">Planning estimates</h3>
+<p>The estimates below are incremental. The game already uses 24 creature
+types across 64 floors. It keeps one active species per footprint size,
+replacing their artwork and tactics between floors.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -103,12 +192,12 @@ the low stationary glyphs and save them in the unused pan strip.</p>
 <tbody>
 <tr>
 <td>New skills</td>
-<td>2 to 4 variants of current patterns. Keep six active slots and add selection or replacement.</td>
+<td>1 to 3 variants of current patterns. Keep six active slots and add selection or replacement.</td>
 <td>12 to 24 distributed across loadouts, with six active at once.</td>
 </tr>
 <tr>
 <td>New monster kinds</td>
-<td>2 to 4 variants sharing silhouettes and AI. A new animated 3x3 would need a revised character allocation.</td>
+<td>A few variants with shared AI. Expanding beyond eight families needs revised page selection.</td>
 <td>12 to 24 across themed rosters, loading only the relevant pictures and behavior for a level.</td>
 </tr>
 <tr>
@@ -118,7 +207,7 @@ the low stationary glyphs and save them in the unused pan strip.</p>
 </tr>
 <tr>
 <td>Levels</td>
-<td>One live dungeon plus the paused shop. A depth counter and fresh seed could support dozens of successive floors without storing them.</td>
+<td>64 floors with one live dungeon and the paused shop. More floors can reuse the existing combinations.</td>
 <td>Dozens of generated floors, or roughly four complete uncompressed dungeon snapshots if most of the remaining disk were used for state.</td>
 </tr>
 <tr>
@@ -132,7 +221,7 @@ the low stationary glyphs and save them in the unused pan strip.</p>
 <p>For a small resident extension, allow about 100 to 250 bytes per pattern
 variation, 100 to 300 per AI variation and a few hundred for a different
 door or room rule. These figures assume reused art and compact tables.
-The current renderer has 256 character codes per phase, seven projectile
+The current renderer has 256 character codes in the playfield font, seven projectile
 sprites plus the pointer, and sixteen logical missiles. Changing those
 limits requires engineering and fresh timing measurements. Additional
 enemy types need a type field distinct from footprint size.</p>
@@ -143,7 +232,7 @@ bytes</strong> before a loader, file rounding or saves. One possible disk budget
 would reserve 10 KB for loading and tables, 60 KB for six themed packs of
 about 10 KB each, 15 KB for spell and enemy definitions, and the balance
 for saved changes. A complete snapshot needs at least the 16 KB world,
-roughly 4.5 KB of creature state and underlays, discovery and other state.
+roughly 3 KB of creature state and underlays, discovery and other state.
 A seed plus a log of collected items, slain enemies and changes is cheaper.</p>
 <p>The current PRG runs from RAM under BASIC, I/O and KERNAL ROM. A disk
 version needs a loading path that safely handles those banks and preserves
@@ -156,8 +245,7 @@ the return cell and floor seed, animate one blue portal endpoint and reuse
 the shop suspension path. Consume the connection on returning to the
 dungeon. A walkable town would need a second small scene or a regenerated
 town map. Random item stats will also need instance records instead of
-only the current type IDs. Reserve the open character rows under attack
-and defense for page controls when there are more stats to show.</p>
+the current packed type and rarity byte.</p>
 </main>
 </body>
 </html>

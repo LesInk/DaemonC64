@@ -1,6 +1,11 @@
 ; Full restart keeps the user's sound/preferences and discards run data.
 new_adventure:
     lda #0
+    sta tip
+    sta tip_rows
+    sta recovery_phase
+    sta ascending
+    sta stair_cmd
     sta must_generate
     sta town_ready
     sta game_started
@@ -41,6 +46,7 @@ new_adventure:
     dex
     bpl -
     lda #1
+    sta depth
     sta a_cursor
     sta music_clock
     lda #4
@@ -58,7 +64,6 @@ new_adventure:
     sta potions
     sta potions+1
     jsr potion_digits
-    jsr recalc
     jsr game_select
     ldx #5
 -
@@ -70,6 +75,9 @@ new_adventure:
     dex
     bpl -
     jsr sound_pause
+    jsr clear_discovery
+    jmp visit_town
+clear_discovery:
     lda #0
     ldx #127
 -
@@ -92,13 +100,13 @@ new_adventure:
     ldx g_tmp
     dex
     bpl -
+    rts
 visit_town:
     lda #6
     jmp panel_open
 
-; The paused inventory shares the strip workspace, so defer generation
-; until the font has been put back. The completed dungeon remains in
-; memory throughout every subsequent trip to town.
+; The generator has populated the destination. Position the camera at
+; the arrival stair before revealing the first slice of the new map.
 enter_floor:
     lda #0
     sta generating
@@ -107,6 +115,17 @@ enter_floor:
     sta a_prep_row
     sta coarse_x
     sta coarse_y
+    lda ascending
+    beq +
+    lda #122                 ; bottom-right anchor (95,109)
+    sta a_target
+    sta a_anchor
+    lda #95
+    sta coarse_x
+    lda #109
+    sta coarse_y
++
+    lda #0
     ldx #15
 -
     sta shot_life,x
@@ -119,12 +138,11 @@ enter_floor:
     lda #0
     sta stair_lock
     jsr map_init
+    jsr stamp_depth
     ldx #39
 -
     lda title,x
     sta $4400,x
-    lda #32
-    sta $4428,x
     dex
     bpl -
     jsr game_select
@@ -132,27 +150,6 @@ enter_floor:
     sta town_ready
     lda #0
     jmp panel_open
-
-recalc:
-    lda #2
-    ldx pack
-    beq +
-    lda #4
-+
-    sta attack_rating
-    lda #0
-    ldx #10
--
-    ldy pack,x
-    beq +
-    clc
-    adc #1
-+
-    dex
-    cpx #4
-    bcs -
-    sta armor_rating
-    rts
 
 ; Held items stay in the source slot until a legal swap, sale or drop
 ; commits. Cancelling can never delete an item or create a duplicate.
@@ -163,6 +160,7 @@ select_item:
     beq select_return
     sta held
     stx origin
+    and #15
     asl
     asl
     asl
@@ -180,14 +178,15 @@ select_item:
     lda #$5c
     sta $43f8
     sta $47f8
-    ldx held
-    lda item_ink,x
+    lda held
+    jsr gear_color
     sta $d027
 select_return:
     rts
 swapping:
     cpx #11
     bcs +
+    and #15
     cmp slot_type,x
     bne reject_item
 +
@@ -196,16 +195,27 @@ swapping:
     beq +
     cpy #11
     bcs +
+    and #15
     cmp slot_type,y
     bne reject_item
+    lda pack,x
 +
     sta pack,y
     lda held
     sta pack,x
 commit_item:
     jsr release_item
-    jsr recalc
-    jmp redraw
+    lda #128
+    sta repaint
+    rts
 reject_item:
     jmp deny
+gear_color:
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+    lda rarity_ink,x
+    rts
 adventure_end:
