@@ -1,7 +1,13 @@
-# git ignores
-.local/
+# Generated programs, timing reports and compiler intermediates
+/build/
+*.bc
+*.i
 __pycache__/
-*~
-build
+*.pyc
+
+# Workstation settings and editor backups
+.local/
 .vscode/c_cpp_properties.json
 .vscode/settings.json
+*~
+*.old

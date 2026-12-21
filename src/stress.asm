@@ -1,4 +1,5 @@
-; Separate benchmark binary. Engine is also included by blockout.asm.
+; Shared ACME entry point. tools/stress.py selects the playable dungeon
+; with --tier dungeon --play, or a scripted benchmark for the chosen tier.
 !ifndef MEASURE_FRAMES { MEASURE_FRAMES = 18000 }
 !ifndef WARMUP_FRAMES { WARMUP_FRAMES = 300 }
 !ifndef FORCE_OVERLOAD { FORCE_OVERLOAD = 0 }

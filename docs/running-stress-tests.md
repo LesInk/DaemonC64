@@ -1,8 +1,12 @@
 # Running the block-out benchmark
 
-The benchmark is a separate ACME assembly PRG. It implements the proposed screen using programmer art, without changing the legacy `src/main.asm` target. Its reusable renderer lives in `src/engine/blockout.asm`; future gameplay should call those same routines if its performance is to be covered by this test. This does not certify the legacy prototype or future game features automatically.
+The playable game and scripted benchmarks share the ACME entry point
+[`src/stress.asm`](../src/stress.asm). The runner generates the required
+artwork and assembles a separate PRG for each target. The default
+block-out benchmark measures a fixed workload with placeholder art.
+Use the [gameplay checks](cavern-combat.md) to measure the playable build.
 
-On `experiment/character-creatures`, use `--tier characters` for the [character movement and persistent-loot experiment](character-creatures.md). Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.
+Use `--tier characters` for the [character movement and persistent-loot experiment](character-creatures.md). Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.
 
 For mixed footprints and per-pixel camera movement, use `--tier sized`; see [sized creatures and smooth scrolling](sized-creatures-and-scrolling.md). The approved single-cell demo remains on `checkpoint/character-grid-demo`.
 

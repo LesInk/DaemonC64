@@ -73,41 +73,9 @@ the entrance and dark-blue exit as you explore. The exit marks the end of this f
 See [combat and timing](cavern-combat.md) for the interactive checks or
 [the automated dungeon tour](full-dungeon.md) for the scripted benchmark.
 
-## Original joystick prototype
-
-These controls apply to [src/main.asm](../src/main.asm).
-
-The game reads **C64 joystick port 2**.
-
-| Joystick input | Action |
-| --- | --- |
-| Up | Move the character up. |
-| Down | Move the character down. |
-| Left | Move the character left. |
-| Right | Move the character right. |
-| Fire | Shift the background text screen left and advance the background pattern. Hold to repeat. |
-
-Direction inputs are checked independently, allowing diagonal movement. Movement continues while a direction is held.
-
-Fire currently triggers a scrolling test action; no attack is implemented by this handler.
-
-### Joystick setup in VICE
-
-Use **GTK3 VICE 3.8 (C64SC)**. The local installation already has the user's preferred controls configured. Preserve those settings when launching the game.
-
-The keyboard keys or controller buttons used on the host computer depend on VICE's joystick mapping. Ensure the configured device is assigned to **port 2**. Exact host bindings have not yet been recorded here.
-
-### Keyboard support in the joystick prototype
-
-The prototype scans the C64 keyboard matrix but does not use the scan results for game actions. There are currently no dedicated in-game keyboard bindings for movement, pause, menus, or restart. Keyboard keys mapped to a joystick by VICE still work through joystick port 2.
-
-### Joystick verification
-
-The bindings above were checked against the assembly input loop and `FIRE_ACTION`. VICE 3.8 has been confirmed to load and start the program; individual movement and fire behavior still need playtesting.
-
 ## Other scripted tests
 
-The [sized-creature test](sized-creatures-and-scrolling.md) is also scripted: its 2?2 player steps every eight video frames, while the camera can scroll one pixel each frame.
+The [sized-creature test](sized-creatures-and-scrolling.md) is also scripted: its 2x2 player steps every eight video frames, while the camera can scroll one pixel each frame.
 
 For the implemented composite artwork and colors, launch with `--tier sized --composite-art --visible`; the version without this flag remains the repeated-placeholder benchmark.
 

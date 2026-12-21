@@ -13,3 +13,28 @@
 - [Composite artwork and object colors](composite-art.md): corrected multi-tile knight/dragon/item artwork requirements and the preserved demo checkpoint.
 
 - [Mixed room sizes in the full dungeon](full-dungeon.md) includes the room plan and stress test results for 255 monsters.
+
+- [Project plan](../PROJECT_PLAN.md) records development milestones.
+- [Benchmark baselines](../tests/baselines/README.md) describes the reference measurements.
+
+## Updating the HTML
+
+Edit the Markdown sources. The renderer mirrors them under `html/`, naming
+each README page `index.html`. The shared stylesheet is `html/style.css`.
+From the repository root, install the renderer once and rebuild the pages.
+
+```powershell
+python -m pip install markdown-it-py==4.0.0
+python tools/build_docs.py
+python tools/build_docs.py --check
+```
+
+Open [the local HTML index](../html/docs/index.html) to review the result.
+The check exits with an error if the pages are stale. Include the generated
+pages in the same commit as their sources.
+
+For automatic updates, run `git config --local core.hooksPath .githooks`
+once per clone. If you already use a different hook directory, call
+`python tools/build_docs.py --staged` from your existing pre-commit hook
+instead. The hook renders the staged Markdown and stages the corresponding
+pages. Unstaged Markdown edits stay out of the commit.
