@@ -80,7 +80,7 @@ A fast development run can shorten duration for debugging, but cannot replace th
 ## Implementation checklist
 
 - [x] Define a first test tier: eight sprites, one/two-pixel camera steps, eight-frame decorative UI service limit, and a 10% reserve gate. These remain block-out limits pending final gameplay design.
-- [x] Establish complete back buffers, frame synchronization, and text/character/bitmap splits in the new block-out engine. The legacy assembly target remains separate.
+- [x] Establish complete back buffers, frame synchronization, and text/character/bitmap splits in the block-out engine.
 - [x] Add reusable engine instrumentation and deterministic scripted input.
 - [x] Implement the separate benchmark target and external runner/reporting.
 - [x] Save initial quick NTSC/PAL baselines after validation, including screenshot boundary checks and five deliberate-failure controls. See `tests/baselines/`.

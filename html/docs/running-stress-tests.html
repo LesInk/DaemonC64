@@ -18,8 +18,12 @@
 </div></nav>
 <main>
 <h1 id="running-the-block-out-benchmark">Running the block-out benchmark</h1>
-<p>The benchmark is a separate ACME assembly PRG. It implements the proposed screen using programmer art, without changing the legacy <code>src/main.asm</code> target. Its reusable renderer lives in <code>src/engine/blockout.asm</code>; future gameplay should call those same routines if its performance is to be covered by this test. This does not certify the legacy prototype or future game features automatically.</p>
-<p>On <code>experiment/character-creatures</code>, use <code>--tier characters</code> for the <a href="character-creatures.html">character movement and persistent-loot experiment</a>. Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.</p>
+<p>The playable game and scripted benchmarks share the ACME entry point
+<a href="../../src/stress.asm"><code>src/stress.asm</code></a>. The runner generates the required
+artwork and assembles a separate PRG for each target. The default
+block-out benchmark measures a fixed workload with placeholder art.
+Use the <a href="cavern-combat.html">gameplay checks</a> to measure the playable build.</p>
+<p>Use <code>--tier characters</code> for the <a href="character-creatures.html">character movement and persistent-loot experiment</a>. Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.</p>
 <p>For mixed footprints and per-pixel camera movement, use <code>--tier sized</code>; see <a href="sized-creatures-and-scrolling.html">sized creatures and smooth scrolling</a>. The approved single-cell demo remains on <code>checkpoint/character-grid-demo</code>.</p>
 <p>For actual multi-tile silhouettes and per-instance colors, add <code>--composite-art</code> to the sized tier: <code>python tools/stress.py --tier sized --composite-art --model both --visible</code>. Its smaller initial population and slower decorative UI service are documented in <a href="composite-art.html">composite artwork</a>.</p>
 <p>For the <a href="camera-anchors.html">camera-anchor tour</a>, use <code>python tools/stress.py --tier anchors --model both</code>. This separate profile runs one 1,000-frame tour after 32 warmup frames. It checks 100 persistent monsters, 32 logical projectiles and four paused diagonal transitions. Use <code>--effects 16</code> for a shorter sprite rotation. The general eight-scenario timing below applies to the earlier tiers.</p>
