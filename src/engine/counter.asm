@@ -31,8 +31,9 @@ shop_label:
     bne -
     rts
 shop_gear:
+    lda stock-2,x
+    jsr gear_color
     ldy #12
-    lda #7
     sta (map_a),y
     rts
 shop_post:

@@ -21,9 +21,10 @@
 <p>Hover over equipment on the ground, in the shop, in your inventory or
 on your character. The top line gives the rarity and name. The next
 line shows the base stat first, followed by the bonuses. Look for the
-level beside the stats or beside the name on a mythic item. The dungeon
-uses <strong>L01</strong> through <strong>L32</strong>. In town, the same indicator reads <strong>LEVEL 1</strong>
-through <strong>LEVEL 32</strong>. A third line shows any power and the shop price.
+level beside the stats or beside the name on a mythic item. Both town and
+dungeon views show <strong>LEVEL 1</strong> through <strong>LEVEL 32</strong>. The third line
+shows any power on the left and the gold amount on the right.
+<strong>VAL</strong> is the resale value. In town, <strong>BUY</strong> and <strong>SELL</strong> identify the trade.
 Move away to restore the covered playfield.
 Inspecting the ground leaves combat running.</p>
 <p><img src="../../docs/images/item-inspection.png" alt="Nyx's Sword equipped on the left with its damage, attributes and Leech power above the character sheet and inventory." /></p>
@@ -31,9 +32,12 @@ Inspecting the ground leaves combat running.</p>
 and DEX. The third line shows Leech, which restores 1 HP on a melee hit.</p>
 <h2 id="using-the-two-sheets">Using the two sheets</h2>
 <p>Press <strong>C</strong> for equipment and <strong>I</strong> for the 16-slot bag. Both pause play.
+<strong>Space</strong> closes either or both sheets and cancels any pending swap.
+Hover over a stat for an explanation on the top line.
 Each icon is two characters wide and two high. Dots mark free spaces on
 both sheets. Hover over a dotted equipment slot to identify it. In town,
-<strong>C</strong> switches between the counter and the figure. The bag stays open.</p>
+<strong>C</strong> switches between the counter and the figure. <strong>Space</strong> returns to
+the counter. The bag stays open.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -91,9 +95,12 @@ both sheets. Hover over a dotted equipment slot to identify it. In town,
 <p>Open both sheets to equip or swap. Click the source and then the destination.
 Right-click cancels. With one sheet open, click an empty patch of the
 exposed floor to drop the selected item. All equipment needs a clear
-2x2 patch. A colored chest on the floor holds one item. Hover over any
-quarter to identify it. The item keeps its level, rarity and powers
-through pickup, swapping and dropping.</p>
+2x2 patch. All four characters use the same artwork as the inventory
+and the same <a href="#rarity-and-names">rarity color</a> as the item name. A rare
+shield is yellow across its entire outline. Hover over any quarter to
+identify it. The item keeps its level, rarity and powers through pickup,
+swapping and dropping.</p>
+<p><img src="../../docs/images/floor-items.png" alt="All ten equipment types on the dungeon floor with the resale value of a common sword." /></p>
 <h2 id="rarity-and-names">Rarity and names</h2>
 <div class="wrap"><table>
 <thead>
@@ -133,13 +140,13 @@ through pickup, swapping and dropping.</p>
 <td>Legendary</td>
 <td>Orange</td>
 <td style="text-align:right">3</td>
-<td>Rare naming and a 32-point ward</td>
+<td>Rare naming and a 12-point ward</td>
 </tr>
 <tr>
 <td>Mythic</td>
 <td>Purple</td>
 <td style="text-align:right">4</td>
-<td>Maji's set, +4 to all four attributes and a 40-point ward</td>
+<td>Maji's set, +4 to all four attributes and a 16-point ward</td>
 </tr>
 <tr>
 <td>Unique</td>
@@ -153,8 +160,8 @@ through pickup, swapping and dropping.</p>
 <strong>Rare Wildly Stout Amulet of Fire</strong> gives CON +2 as its base, then
 CON +4, fire resistance +1 and STR +4. <strong>Mythic Maji's Crossbow</strong>
 gives ranged damage +2, all four attribute bonuses and the ward.
-The table gives starting values. Dungeon generation rolls sword and
-shield tiers. Monsters can drop any of the ten kinds.</p>
+The table gives starting values. Loose equipment and monster drops can both be any of the ten kinds.
+Two of the eight loose pickup rolls produce gear.</p>
 <h2 id="item-levels-and-prices">Item levels and prices</h2>
 <p>The shop matches your character level. Found equipment uses the lower
 of your level and twice the floor number. A level 20 knight can find
@@ -166,33 +173,28 @@ Existing gear keeps the level it had when it appeared.</p>
 <th>Item level</th>
 <th style="text-align:right">Extra points per base stat and bonus</th>
 <th>Legendary / mythic ward</th>
-<th>Shop stock</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1-8</td>
 <td style="text-align:right">0</td>
-<td>32 / 40 HP</td>
-<td>Common</td>
+<td>12 / 16 HP</td>
 </tr>
 <tr>
 <td>9-16</td>
 <td style="text-align:right">1</td>
-<td>40 / 48 HP</td>
-<td>Uncommon</td>
+<td>16 / 20 HP</td>
 </tr>
 <tr>
 <td>17-24</td>
 <td style="text-align:right">2</td>
-<td>48 / 56 HP</td>
-<td>Epic</td>
+<td>20 / 26 HP</td>
 </tr>
 <tr>
 <td>25-32</td>
 <td style="text-align:right">3</td>
-<td>56 / 64 HP</td>
-<td>Rare</td>
+<td>24 / 32 HP</td>
 </tr>
 </tbody>
 </table></div>
@@ -200,15 +202,67 @@ Existing gear keeps the level it had when it appeared.</p>
 Frost and Grace. Haste subtracts that many ticks after halving the mana
 interval, with a minimum of two ticks. Brew and Stride keep their full
 heal and double walking speed.</p>
-<p><img src="../../docs/images/shop-price.png" alt="A level 1 common sword with a yellow BUY 5 GOLD price below the stats" /></p>
-<p>The yellow <strong>BUY</strong> price is what you pay. The <strong>SELL</strong> price is what
-you receive for an item in your bag or on your character. Each rarity step
-above common adds 16 gold to either price. Buying starts at 5 gold plus
-2 per level above 1. Selling starts at 3 plus 1 per level above 1.
-For example, a rare level 32 sword costs 115 and sells for 82.
+<p><img src="../../docs/images/shop-price.png" alt="A level 1 common sword with a yellow BUY 10 GOLD price below the stats" /></p>
+<p>The shop rolls once when you visit from a different floor. Repeated
+portals on the same floor keep the stock. Mythic and unique rolls become
+legendary in town. Both potions cost twice the floor number. A scroll
+costs four times the floor number minus one gold.
+The sword on floor 1 is always common so you can afford one at the start.</p>
+<p>The resale value starts at 1 gold for rings and belts, 2 for swords,
+shields, leggings and shoes, 3 for crossbows, amulets and helmets, and
+4 for armor. Add 2 gold per level above 1 and the tier bonus below.
+Multiply this total by the last column to get the shop price.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th style="text-align:right">Sale bonus</th>
+<th style="text-align:right">Buy multiplier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Common</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">5x</td>
+</tr>
+<tr>
+<td>Uncommon</td>
+<td style="text-align:right">5</td>
+<td style="text-align:right">6x</td>
+</tr>
+<tr>
+<td>Epic</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">7x</td>
+</tr>
+<tr>
+<td>Rare</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">8x</td>
+</tr>
+<tr>
+<td>Legendary</td>
+<td style="text-align:right">60</td>
+<td style="text-align:right">9x</td>
+</tr>
+<tr>
+<td>Mythic</td>
+<td style="text-align:right">110</td>
+<td style="text-align:right">10x</td>
+</tr>
+<tr>
+<td>Unique</td>
+<td style="text-align:right">180</td>
+<td style="text-align:right">10x</td>
+</tr>
+</tbody>
+</table></div>
+<p>A rare level 32 sword sells for 94 gold and costs 752 gold to buy.
+Unique level 32 armor sells for 246 gold. The last two buy multipliers apply only to staged test stock.
 <strong>Shift-click</strong> sells immediately in town.</p>
 <h3 id="rarity-by-floor">Rarity by floor</h3>
-<p>These weights apply when the game generates gear. Each row totals 32.
+<p>These weights apply when the game generates gear. Each row totals 128.
 A high level on the knight changes the possible item level, while
 dungeon depth determines how often the better tiers appear.</p>
 <div class="wrap"><table>
@@ -227,9 +281,9 @@ dungeon depth determines how often the better tiers appear.</p>
 <tbody>
 <tr>
 <td>1-2</td>
-<td style="text-align:right">23</td>
-<td style="text-align:right">7</td>
-<td style="text-align:right">2</td>
+<td style="text-align:right">92</td>
+<td style="text-align:right">28</td>
+<td style="text-align:right">8</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
@@ -237,88 +291,127 @@ dungeon depth determines how often the better tiers appear.</p>
 </tr>
 <tr>
 <td>3-4</td>
-<td style="text-align:right">20</td>
-<td style="text-align:right">8</td>
-<td style="text-align:right">3</td>
-<td style="text-align:right">1</td>
+<td style="text-align:right">80</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">4</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>5-6</td>
-<td style="text-align:right">16</td>
-<td style="text-align:right">9</td>
-<td style="text-align:right">5</td>
-<td style="text-align:right">2</td>
+<td style="text-align:right">64</td>
+<td style="text-align:right">36</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">8</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>7-8</td>
+<td style="text-align:right">48</td>
+<td style="text-align:right">40</td>
+<td style="text-align:right">24</td>
 <td style="text-align:right">12</td>
-<td style="text-align:right">10</td>
-<td style="text-align:right">6</td>
-<td style="text-align:right">3</td>
-<td style="text-align:right">1</td>
+<td style="text-align:right">4</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>9-10</td>
-<td style="text-align:right">9</td>
-<td style="text-align:right">9</td>
-<td style="text-align:right">7</td>
-<td style="text-align:right">5</td>
-<td style="text-align:right">2</td>
+<td style="text-align:right">36</td>
+<td style="text-align:right">36</td>
+<td style="text-align:right">28</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">8</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>11-12</td>
-<td style="text-align:right">6</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">34</td>
+<td style="text-align:right">22</td>
 <td style="text-align:right">8</td>
-<td style="text-align:right">8</td>
-<td style="text-align:right">6</td>
-<td style="text-align:right">3</td>
-<td style="text-align:right">1</td>
+<td style="text-align:right">2</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>13-14</td>
-<td style="text-align:right">4</td>
-<td style="text-align:right">7</td>
-<td style="text-align:right">8</td>
-<td style="text-align:right">7</td>
-<td style="text-align:right">4</td>
-<td style="text-align:right">1</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">41</td>
+<td style="text-align:right">30</td>
+<td style="text-align:right">6</td>
+<td style="text-align:right">2</td>
 <td style="text-align:right">1</td>
 </tr>
 <tr>
 <td>15-16</td>
-<td style="text-align:right">2</td>
-<td style="text-align:right">6</td>
-<td style="text-align:right">8</td>
-<td style="text-align:right">8</td>
-<td style="text-align:right">4</td>
-<td style="text-align:right">2</td>
-<td style="text-align:right">2</td>
+<td style="text-align:right">10</td>
+<td style="text-align:right">26</td>
+<td style="text-align:right">41</td>
+<td style="text-align:right">34</td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">1</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="leveling-up">Leveling up</h2>
-<p>The XP bar under the skills has 18 segments. Small, medium and large
-monsters give 1, 2 and 4 XP respectively when their death flash ends.
-Every 18 XP grants a level and five permanent points. Excess XP carries
-over. The current character level limit is 32, independent of dungeon depth.</p>
+<p>The XP bar under the skills has 18 segments. Each segment is one
+eighteenth of the current target. Small, medium and large monsters on
+floor 1 grant 1, 2 and 4 XP when their death flash ends. Each award increases
+linearly with depth, rounded to the nearest point. On floor 15 they grant
+10, 21 and 40 XP. Elites earn triple the normal award for their size.
+A single kill can carry XP across multiple levels.</p>
+<p>Each level grants five permanent points. The XP needed for the next
+level is <code>round(54 * 1.15^(level - 1))</code>. Progress carries over, and
+the character sheet shows your XP and target up to level 32.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th style="text-align:right">Current level</th>
+<th style="text-align:right">XP to next level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">1</td>
+<td style="text-align:right">54</td>
+</tr>
+<tr>
+<td style="text-align:right">2</td>
+<td style="text-align:right">62</td>
+</tr>
+<tr>
+<td style="text-align:right">5</td>
+<td style="text-align:right">94</td>
+</tr>
+<tr>
+<td style="text-align:right">10</td>
+<td style="text-align:right">190</td>
+</tr>
+<tr>
+<td style="text-align:right">20</td>
+<td style="text-align:right">769</td>
+</tr>
+<tr>
+<td style="text-align:right">31</td>
+<td style="text-align:right">3,575</td>
+</tr>
+</tbody>
+</table></div>
 <p><img src="../../docs/images/level-up.png" alt="Level-up controls for STR, INT, DEX and CON" /></p>
 <p>Click <strong>LEVEL UP</strong> at the bottom of the character sheet. The number
 beside <strong>MAX</strong> is three times your current character level. At level 2
 you can raise each starting 4 to at most 6. Equipment adds its bonuses
 after this cap. Use <strong>-</strong> to undo only points added in the current draft.
 <strong>OK</strong> commits all five points together and recalculates combat ratings
-and resource caps. Click <strong>CANCEL</strong>, press Esc or close with <strong>C</strong> to
+and resource caps. Click <strong>CANCEL</strong>, press Esc or close with <strong>C</strong> or <strong>Space</strong> to
 discard the draft. Additional earned batches wait for another <strong>LEVEL UP</strong>.</p>
 <h2 id="character-stats">Character stats</h2>
 <p>The knight starts with 4 in each attribute, 20 HP and 100 MP.
@@ -337,7 +430,7 @@ Bonuses apply at each complete multiple of eight.</p>
 </tr>
 <tr>
 <td>INT</td>
-<td>+1 spell damage, +4 maximum mana and two fewer ticks between mana pulses, down to four before Haste</td>
+<td>+1 spell damage, +4 maximum mana and about 40 ms less between mana pulses</td>
 </tr>
 <tr>
 <td>DEX</td>
@@ -349,11 +442,18 @@ Bonuses apply at each complete multiple of eight.</p>
 </tr>
 </tbody>
 </table></div>
+<p>Before Haste, each mana pulse starts half a second apart. For every
+eight INT, subtract two ticks on PAL. On NTSC subtract two ticks for
+the first step, then three for the second, repeating that pattern. The
+minimum is four ticks on PAL or five on NTSC. For example, 64 INT
+gives a pulse every 9 PAL ticks or 10 NTSC ticks.</p>
 <p>MEL shows total melee damage. BOW and SPL are bonuses to the
 <a href="controls.html#powers">base skill damage</a>. DEF reduces physical damage,
 FIR reduces fire damage and REG is the health restored per pulse.
-Ordinary armor and fire resistance leave at least one damage per hit.
-The unique armor or shield can block an attack completely.</p>
+Armor and Stone together reduce physical damage by at most 60%.
+Fire resistance and the shield's Frost power together reduce fire damage
+by at most 70%. Round the remaining damage up before applying the ward.
+Taking HP damage restarts the regeneration count.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -368,11 +468,11 @@ The unique armor or shield can block an attack completely.</p>
 </tr>
 <tr>
 <td>Fire</td>
-<td>Fan, Diagonal, enemy fireballs, cones and ground fire</td>
+<td>Fan, enemy fireballs, cones and ground fire</td>
 </tr>
 <tr>
 <td>Arcane</td>
-<td>Cross and Nova</td>
+<td>Cross, Frost and Nova</td>
 </tr>
 </tbody>
 </table></div>
@@ -386,6 +486,12 @@ an icon to read its effect. The ward starts on the next active pulse,
 lasts five seconds or until depleted and recharges every ten seconds.
 Its icon appears while it can absorb damage. The strongest equipped ward
 sets the capacity. Wards do not stack.</p>
+<p>Any equipped shield charges a single <strong>block</strong> in 16 half-second pulses
+of active play, about eight seconds. Hover over the shield icon for
+<strong>BLOCK READY 8S</strong>. A physical hit consumes the block before it can
+drain a ward or hurt the knight. Fire passes through. A hit during
+Cross or post-hit protection leaves the block ready. Removing the
+shield, accepting defeat or restarting clears the charge.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -449,7 +555,9 @@ sets the capacity. Wards do not stack.</p>
 </table></div>
 <p>Two Echo's Rings give both sets of stats and the stronger Siphon effect.</p>
 <h2 id="monster-drops">Monster drops</h2>
-<p>Each death rolls once. Gold takes 50% of outcomes, gear takes 27%,
+<p>Elites always roll equipment, at least uncommon and at least epic from
+floor 9 onward. A blocked 2x2 drop can still fail.</p>
+<p>Each ordinary death rolls once. Gold takes 50% of outcomes, gear takes 27%,
 and health potions take the percentage below. The rest leave no drop.
 The game tries the first cell under the monster and then nearby empty
 cells. It skips the drop if none are available. Existing loot and stairs
@@ -500,18 +608,31 @@ drop gear. Gold and potions need only one cell.</p>
 <p>Four coin pictures represent the 1-9, 10-99, 100-999 and 1,000+ bands.
 Current stacks pay 1, 10, 100 or 1,000 respectively. Hover for the amount
 or walk over the coins to collect them. A pickup message shows the amount
-for half a second.</p>
+for half a second. For an ordinary gold drop, take the roll from 0 to
+99, add two for each floor after the first and five for each size step
+above small. Scores of 89, 111 and 137 unlock the larger stacks.
+Only a large monster on floor 15 or 16 can reach 1,000.</p>
 <h2 id="regression-checks">Regression checks</h2>
 <p>Run <code>python tools/stress.py --tier dungeon --check-gear --model both</code>.
-This accelerated VICE check uses the playable PRG. It presses C and
-right Shift through the keyboard matrix and monitors every write to
+This accelerated VICE check uses the playable PRG. It exercises Space, C and
+both Shift keys through the keyboard matrix and monitors every write to
 an empty bag cell through six redraws. A transient dungeon tile or
-blank in that slot fails the check. It also exercises each
+blank in that slot fails the check. It checks the buy and sell quotes for
+all 70 templates at level 32 and a purchase across the 65,536 gold
+boundary. It also exercises each
 rarity, hover text and row restoration, live swaps, dropped quadrants,
 high-level gear, all ten classes from small monsters, blocked drops,
 gold values, potion roll boundaries, fully equipped characters, power
 icons, ward absorption and timing, and physical, fire and arcane hits.
-It verifies XP rollover, the stat cap, refund limits, cancellation and
+All 70 combinations of class and rarity are checked against the actual
+screen and color RAM. The suite checks generated gear, inventory drops
+and monster drops. It covers both sides with the knight and all three
+monster sizes, then walks a goblin across a shield to check restoration.
+The suite checks shield timing and consumption, mitigation limits, the
+minimum elite loot tier, a natural mythic roll and a triple XP award
+that crosses two thresholds.
+It verifies shifted shots on empty ground, icon pixels, stat help,
+XP rollover through the level cap, the stat cap, refund limits, cancellation and
 applying permanent stats through the level-up screen.
 Screenshots and results go to <code>build/gear-check/&lt;model&gt;/</code>.
 See <a href="cavern-combat.html">combat and timing</a> for the normal-speed suite.</p>
@@ -530,19 +651,19 @@ See <a href="cavern-combat.html">combat and timing</a> for the normal-speed suit
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">2,314</td>
-<td style="text-align:right">13,446</td>
-<td style="text-align:right">14,726</td>
-<td style="text-align:right">13.86%</td>
+<td style="text-align:right">3,429</td>
+<td style="text-align:right">13,536</td>
+<td style="text-align:right">14,816</td>
+<td style="text-align:right">13.33%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">2,214</td>
-<td style="text-align:right">13,580</td>
-<td style="text-align:right">14,860</td>
-<td style="text-align:right">24.40%</td>
+<td style="text-align:right">3,254</td>
+<td style="text-align:right">13,500</td>
+<td style="text-align:right">14,780</td>
+<td style="text-align:right">24.81%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

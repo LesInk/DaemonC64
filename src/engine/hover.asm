@@ -11,10 +11,6 @@ floor_hint:
     beq mp_hint
     cmp #26
     beq read_ground
-    cmp #16
-    beq read_ground
-    cmp #18
-    beq read_ground
 badge_hint:
     lda mouse_x+1
     bne no_hint
@@ -26,22 +22,18 @@ badge_hint:
     lda mouse_x
     sec
     sbc #56
-    cmp #88
+    cmp #96
     bcs no_hint
     lsr
     lsr
     lsr
     tax
-    beq shield_hint
-    lda power,x
+    jsr badge_value
     beq no_hint
 icon_hint:
     txa
     ora #144
     rts
-shield_hint:
-    lda ward
-    bne icon_hint
 no_hint:
     lda #0
     rts
@@ -161,4 +153,72 @@ tip_drink:
     rts
 supply_index: !byte 0,0,0,0,14,28
 supply_names: !scr "gold          ","health potion ","mana potion   "
+; Elite IDs are 32 apart. Probe only eight rectangles, and only for
+; the matching species on the current floor. The snapped aim point is
+; shared with both direct hits and cardinal aim assistance.
+elite_hint:
+    sec
+    sbc #11
+    cmp a_size,x
+    bne ordinary_hint
+    lda aim_x
+    lsr
+    lsr
+    lsr
+    clc
+    adc coarse_x
+    sta g_tmp
+    lda aim_y
+    lsr
+    lsr
+    lsr
+    clc
+    adc coarse_y
+    tay
+elite_probe:
+    lda g_tmp
+    sec
+    sbc a_x,x
+    cmp a_size,x
+    bcs probe_next
+    tya
+    sec
+    sbc a_y,x
+    cmp a_size,x
+    bcs probe_next
+    lda enemy_hp,x
+    bne named_elite
+probe_next:
+    txa
+    clc
+    adc #32
+    tax
+    bcc elite_probe
+ordinary_hint:
+    lda mouse_target
+    jmp hud_compare
+named_elite:
+    jsr elite_index
+    ora #32
+    cmp hud_target
+    beq elite_name_done
+    jsr hud_message
+    ; All elites on a floor use the same 8-byte species label.
+    lda mouse_target
+    sec
+    sbc #12
+    asl
+    asl
+    asl
+    tax
+    ldy #0
+-
+    lda species_text,x
+    sta $440a,y
+    inx
+    iny
+    cpy #8
+    bne -
+elite_name_done:
+    rts
 hover_end:

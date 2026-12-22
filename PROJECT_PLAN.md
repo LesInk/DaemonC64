@@ -21,6 +21,14 @@ Use GTK3 VICE 3.8 C64SC with a proportional 1351 mouse on port 1. See
 The working build adds [gear levels and prices](docs/equipment.md#item-levels-and-prices),
 stronger monsters, 2x2 gates and equipment drops, a character sheet in town,
 two defensive skill effects, lingering fire and three SID tracks.
+Shop stock follows dungeon depth. The [XP target](docs/equipment.md#leveling-up)
+grows by 15% per level. Hold Shift while clicking to shoot from your
+position, and press Space to close both sheets.
+
+The [balance review](docs/balance.md) records the fight trials and tuning
+targets. Normal play now has depth-based damage, limited mitigation, four elite traits,
+timed shield blocks, a death penalty and a three-phase final encounter. Use the development
+build for unrestricted travel and in-place resurrection.
 
 ## Priorities
 
@@ -48,6 +56,9 @@ to cover NTSC and PAL.
 | `python tools/stress.py --tier dungeon --play --build-only` | Assemble the playable PRG without starting VICE |
 | `python tools/stress.py --tier dungeon --check-play` | Stock-speed combat, controls, exploration and frame timing |
 | `python tools/stress.py --tier dungeon --check-depths` | Floor tour, tactics, portals, fire and victory |
+| `python tools/stress.py --tier dungeon --check-balance` | Full-health Cindermaw trials against staged characters |
+| `python tools/stress.py --tier dungeon --check-builds` | Five builds at six levels in the final arena |
+| `python tools/stress.py --tier dungeon --check-campaign` | [Progression](docs/balance.md#from-the-first-floor-to-the-final-fight) with staged kills on 15 live floors, XP and gear carryover, then a live arena fight |
 | `python tools/stress.py --tier dungeon --check-gear` | Equipment, drops, damage, XP and stat allocation |
 | `python tools/stress.py --tier dungeon` | [Scripted room tour](docs/full-dungeon.md) with 255 monsters and 32 projectiles |
 

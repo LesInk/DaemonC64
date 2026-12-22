@@ -16,9 +16,9 @@ skill_delay = $0630
 pose_ring = $0640
 gold: !byte 0,0,0
 potions: !byte 2,2
-skill_max: !byte 8,16,32,32,64,128
-skill_shift: !byte 0,0,1,1,2,3
-skill_damage: !byte 4,5,5,7,8,10
+skill_max: !byte HALF_SECOND*2/5,16,24,HALF_SECOND*6,64,128
+skill_shift: !byte 0,0,1,4,2,3
+skill_damage: !byte 4,6,10,7,8,10
 hud_cursor: !byte 0
 invincible: !byte 0
 shot_cursor: !byte 0
@@ -41,17 +41,35 @@ init_hud:
     bpl -
     ; The paused map assigns pixels to all 256 characters, including
     ; glyph zero. Keep the unused side columns black in every font.
-    ldx #3
+    ; Run once before the raster loop. Spend a few more cycles here
+    ; to avoid nineteen copies of the same pair of stores.
+    lda #<($d800+40)
+    sta dstptr
+    lda #>($d800+40)
+    sta dstptr+1
+    ldx #19
+clear_gutters:
     lda #0
+    ldy #3
 -
-!for row,1,19 {
-    sta $d800+40*row,x
-    sta $d800+40*row+36,x
-}
-    dex
-    bmi +
-    jmp -
+    sta (dstptr),y
+    dey
+    bpl -
+    ldy #39
+-
+    sta (dstptr),y
+    dey
+    cpy #36
+    bcs -
+    clc
+    lda dstptr
+    adc #40
+    sta dstptr
+    bcc +
+    inc dstptr+1
 +
+    dex
+    bne clear_gutters
     jsr sound_init
     jsr game_select
     jsr potion_digits
@@ -102,6 +120,7 @@ game_awake:
     lda health
     bne game_live
     jsr orb_step
+    jsr hud_hover
     lda #0
     sta grid_fx_enable
     lda action_keys
@@ -109,6 +128,9 @@ game_awake:
     bne +
     rts
 +
+!if DEVELOPMENT = 0 {
+    jmp defeat
+} else {
     lda max_hp
     sta health
     lda #90
@@ -120,6 +142,7 @@ game_awake:
     bne game_live
 game_quiet_return:
     rts
+}
 game_live:
     jsr powers_tick
     jsr orb_step
@@ -271,7 +294,7 @@ collect_next:
     rts
 collect_plane: !byte >A_SAVED
 
-; Five scanlines fit within one bitmap character at either end of the belt.
+; Row one, columns 5 and 32. Neither count shares a minimap border cell.
 potion_digits:
     ldx potions
     lda digit_index,x
@@ -279,7 +302,7 @@ potion_digits:
     ldy #0
 -
     lda numbers,x
-    sta HUD_BITMAP+688+2,y
+    sta HUD_BITMAP+320+5*8+2,y
     inx
     iny
     cpy #5
@@ -290,14 +313,14 @@ potion_digits:
     ldy #0
 -
     lda numbers,x
-    sta HUD_BITMAP+904+2,y
+    sta HUD_BITMAP+320+32*8+2,y
     inx
     iny
     cpy #5
     bne -
     lda #$10
-    sta HUD_SCREEN+80+6
-    sta HUD_SCREEN+80+33
+    sta HUD_SCREEN+40+5
+    sta HUD_SCREEN+40+32
     rts
 digit_index: !byte 0,5,10,15,20,25,30,35,40,45
 numbers:
@@ -309,15 +332,16 @@ game_select:
     lda walk_power
     ldx tip
     bne selected_icon
-    asl
-    asl
-    asl
+    ; The first eight columns of the hover record are the power name.
     tax
+    lda hud_text_lo+1,x
+    sta srcptr
+    lda hud_text_hi+1,x
+    sta srcptr+1
     ldy #0
 -
-    lda walk_names,x
+    lda (srcptr),y
     sta $441d,y
-    inx
     iny
     cpy #8
     bne -
@@ -339,11 +363,6 @@ skill_draw:
     lsr
     dey
     bne -
-+
-    ldy belt_slot
-    bne +
-    asl
-    ora #1
 +
     tay
     lda timer_left,y

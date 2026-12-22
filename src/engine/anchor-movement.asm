@@ -77,8 +77,22 @@ a_edge_probe_cell:
     cmp #25
     beq a_blocked
 !if WALK {
+    ; Keep the four entrance cells available for a return after death.
+    cmp #28
+    beq a_entry
     cmp #31
     beq a_blocked
+    cmp #32
+    bcc a_open
+    cmp #37
+    bcs +
+    and #1
+    bne a_open
+a_entry:
+    lda a_actor
+    bne a_blocked
+    beq a_open
++
     cmp #44
     bcc a_open
     cmp #65
@@ -254,7 +268,12 @@ a_dirty_rect:
     cmp #33
     bcc +
     cmp #253
+!if WALK {
+    bcs +
+    rts
+} else {
     bcc a_done
+}
 +
     lda a_top
     sec
@@ -308,7 +327,14 @@ a_dirty_cell:
     adc #0
     sta $0240,x
     lda (srcptr),y
-!if WALK { ora red_bit }
+!if WALK {
+    bpl ordinary_cell
+    jsr queue_gear
+    jmp store_cell
+ordinary_cell:
+    ora red_bit
+store_cell:
+}
     sta $0280,x
     inx
 +
@@ -348,6 +374,13 @@ a_flush:
 }
     sta dstptr+1
     ldy $0280,x
+!if WALK {
+    bpl ordinary_flush
+    sty g_tmp
+    lda $02c0,x
+    jmp flush_color
+ordinary_flush:
+}
     lda a_single,y
     sta g_tmp
     lda a_tint,y

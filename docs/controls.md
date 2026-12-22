@@ -8,9 +8,10 @@ Commodore 1351 on port 1. Click the window for keyboard focus. **Alt+M**
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 
 **Start in town** with 20 gold. Hover over an item to see its level and
-the price in yellow. **BUY 5 GOLD** means you pay 5 gold for the item.
-**SELL 3 GOLD** means the shop pays you 3 gold. Click a shop row to buy.
-Potions cost 2 and scrolls cost 3.
+the price in yellow. The starting sword costs **10 gold** and sells for
+**2 gold**. **VAL** in the dungeon shows the same amount as **SELL**
+in town. Click a shop row to buy.
+On floor 1 potions cost 2 and scrolls cost 3. Multiply the current floor by 2 for a potion or by 4 and subtract 1 for a scroll.
 [Prices rise with item level and rarity](equipment.md#item-levels-and-prices).
 
 - Press **C** to swap the counter for your equipment, then **C** to return.
@@ -22,7 +23,7 @@ Potions cost 2 and scrolls cost 3.
   Combat stays paused.
 
 Click **DESCEND** at the counter to enter floor 1. Allow about five seconds to
-build each floor. The header shows the floor and room style. **FL** beside the minimap keeps the two-digit floor visible while you inspect an item.
+build each floor. The middle stays black until CARVE finishes. The header shows the floor and room style. **FL** beside the minimap keeps the two-digit floor visible while you inspect an item.
 
 ![Shop counter and inventory with the Cross skill selected and its guard effect shown above](images/shop.png)
 
@@ -30,7 +31,8 @@ build each floor. The header shows the floor and room style. **FL** beside the m
 successful step resumes play. You can aim, inspect gear and select a
 skill safely before moving. Clicking a monster will not start a fight.
 
-Walk over dark-blue stairs to go down or light-blue stairs to go up.
+Step on any corner of the 2x2 stairs. Dark blue takes you down and
+light blue takes you up.
 Floor 1 leads up to the shop. Returning from the shop resumes the same
 floor. Between dungeon floors you keep your character and inventory.
 The layout repeats on a return visit, with fresh monsters, loot and discovery.
@@ -40,18 +42,27 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.
 | **W A S D** | Step north, west, south or east. Cancels automatic movement. |
 | **Left-click** a monster | Fire the selected power. Hold for repeated shots. If you lack the mana and the monster is adjacent, you swing for free. |
 | **Left-click** elsewhere in the playfield | Walk toward a cell when aim assistance finds no creature. The knight tries the other axis if blocked and stops if neither works. |
-| **Right-click** | Cancel walking or put a held item back. |
-| Move the mouse | Hover over a creature, item, stair, power icon or bulb for details. |
+| **Shift + left-click** in the playfield | Stop automatic walking and fire at the cursor even on empty ground. Hold for repeated shots. |
+| **Right-click** | Strike an adjacent monster without spending mana. Hold to repeat. Click the ground to cancel movement, or right-click with a held item to return it. |
+| Move the mouse | Hover over a creature, item, stat, stair, power icon or bulb for details. |
 | **1** through **6** or click a power | Select a power without casting, including during a cooldown. |
 | **Q** / **E** | Drink a health / mana potion. Each normally restores half the maximum, capped at full. A descending tone signals an empty stack or a full bulb. |
 | **T** | Use a town scroll during play. Walk into the cyan portal to shop. |
 | **C** | Toggle the character sheet. In town, return to the counter with C. Click LEVEL UP to assign pending points. |
 | **I** | Toggle the 16-slot inventory and gold total on the right. |
+| **Space** | Close the character sheet and inventory together. In town, return to the counter with the bag open. |
 | **Esc** | Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Restart asks for confirmation. |
 | **M** or click the minimap | Pause and open the discovered map. Repeat to return. |
-| **+** | Test descent from anywhere in play, or leave town. Stops at floor 16. |
-| **-** | Test ascent from anywhere in play. From floor 1 this opens town. |
-| **Return** after defeat | Stand back up in place at full health with a short grace period. |
+| **+** in town | Leave the shop, like clicking DESCEND. |
+| **Return** after defeat | Return to town at full health and mana. You lose 10% of carried gold, rounded down. |
+
+On your next descent you return to the current entrance. All surviving
+monsters, including those out of view, recover full HP. Ordinary kills
+stay dead. The final fight resets completely. You keep your equipment,
+inventory, experience and permanent stats.
+
+For testing, add `--dev` to the play command. **+** and **-** then
+travel down or up from anywhere and **Return** revives you in place.
 
 ### Town scrolls
 
@@ -72,7 +83,7 @@ bottom of the character sheet.
 
 Use the on-screen **+** and **-** beside STR, INT, DEX and CON.
 Spend five points and click **OK**.
-Cancel, Esc or closing with **C** discards this draft and saves the
+Cancel, Esc or closing with **C** or **Space** discards this draft and saves the
 points for later. See [leveling up](equipment.md#leveling-up).
 
 Defeat [Cindermaw on floor 16](depths.md#floor-16) to win. On the
@@ -88,23 +99,31 @@ selection with right-click. Both sheets pause combat.
 
 Dots mark empty equipment and bag slots. Hover over an equipment slot for
 its name. STR, INT, DEX, CON and derived stats sit below the figure. Potion
-counts remain beside the bulbs. Hover over loot to read its name, stats
-and any power. Hover above the skills to inspect active effects.
+counts remain beside the bulbs. Hover over loot to read its name, stats,
+powers and resale value. Hover above the skills to inspect active effects.
 See [equipment and treasure](equipment.md) for rarities, bonuses and drops.
 
 ### Powers
 
 | Key | Power | Pattern | Mana | Damage per hit | Cooldown in ticks |
 | ---: | --- | --- | ---: | ---: | ---: |
-| 1 | Bolt | One aimed shot | 5 | 4 | 8 |
-| 2 | Twin | Aimed shot plus its reverse | 8 | 5 | 16 |
-| 3 | Fan | Aimed center with two flanking shots | 12 | 5 | 32 |
-| 4 | Cross | Four cardinal directions and half a second of protection | 16 | 7 | 32 |
-| 5 | Diagonal | Four diagonals and one second of slower enemy turns | 18 | 8 | 64 |
-| 6 | Nova | All eight directions | 24 | 10 | 128 |
+| 1 | Bolt | One aimed shot | 5 | 4 | 12 NTSC / 10 PAL |
+| 2 | Twin | Two aimed shots, six ticks apart | 8 | 6 | 16 |
+| 3 | Fan | Aimed center with two flanking shots | 10 | 10 | 24 |
+| 4 | Cross | Four cardinal shots and half a second of protection | 16 | 7 | 180 NTSC / 150 PAL |
+| 5 | Frost | Four diagonals. Slows turns and suppresses ground fire for one second. Struck monsters skip a turn. | 18 | 8 | 64 |
+| 6 | Nova | Eight directions. Struck monsters skip two turns. | 24 | 10 | 128 |
 
 Damage in the table is before gear bonuses. Bolt and Twin are physical,
-Fan and Diagonal are fire, and Cross and Nova are arcane.
+Fan is fire, and Cross, Frost and Nova are arcane. Cindermaw's attack
+clock is independent of regular monster turns. His scales let through
+a quarter of physical shot damage and half of spell damage. Right-click
+melee bypasses the scales. Break the two seals before attacking him.
+
+[Elites](depths.md#elite-monsters) have colored bodies and show their
+trait when targeted. Move off a Burning trail and back away when
+**BLAST! MOVE AWAY** appears. A ready [shield](equipment.md#powers)
+blocks one physical hit automatically.
 
 If you point at open ground within one character of a monster, the
 label and aim move to that monster. Direct hits take priority. Ties go

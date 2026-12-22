@@ -1,6 +1,6 @@
 """Campaign finale and suspension checks on the shipping 6510 game."""
 def showdown(monitor, symbols, out, advance, read, write, expect, plane,
-             click, live, point, button, half, key, until):
+             click, live, point, button, half, key, until, defeat, arrive):
     def world():
         return monitor.memory(0x8000, 16384, 1)
 
@@ -15,7 +15,8 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
         expect('mouse_target',14)
 
     ground = world()
-    if ground.count(0)<320 or 29 in ground or ground.count(28)!=1:
+    if (ground.count(0)<320 or any(t in ground for t in (29,33,35,37))
+            or tuple(ground[258+i] for i in (0,1,128,129))!=(28,32,34,36)):
         raise AssertionError('Expected an open arena with only an up stair')
     if sum(bool(hp) for hp in plane('enemy_hp',256)[1:255])!=12:
         raise AssertionError('Missing arena guards')
@@ -57,7 +58,25 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     advance(3)
     picture('portal')
     write('walk_tap',1)
-    advance(20)
+    for elapsed in range(1,10):
+        advance()
+        if read('stair_cmd')==2:
+            break
+    expect('stair_cmd',2)
+    saved_seed=read('seed',2)
+    until('stock_roll')
+    # Predict the eleven offers from the actual shop seed. The final
+    # floor caps routine stock at legendary.
+    seed=read('seed',2)
+    offers=bytearray(plane('slot_type',11))
+    for i in reversed(range(11)):
+        seed=(seed>>1)^(0xb400 if seed&1 else 0)
+        roll=((seed^(seed>>8))&255)>>1
+        offers[i]+=16*sum(roll>=cut for cut in (10,36,77,111))
+    advance(20-elapsed)
+    if plane('stock',11)!=offers:
+        raise AssertionError('Deep shop did not apply the final floor rarity weights')
+    expect('seed',saved_seed,2)
     expect('panel',6)
     expect('portal_trip',1)
     expect('a_x',6)
@@ -68,11 +87,11 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
             ('a_play',2),('a_x',256),('a_y',256),('enemy_hp',256),
             ('shot_life',128),('map_known',128),('fire_clock',1),('blast_clock',1)))
     suspended=state()
-    write('gold',30)
+    write('gold',bytes((250,0,0)))
     for _ in range(4):
         button(5,13)
     expect('scrolls',4)
-    expect('gold',30-3*(5-old_scrolls),3)
+    expect('gold',250-63*(5-old_scrolls),3)
     picture('town')
     key(1)
     advance(28)
@@ -116,7 +135,7 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     write('walk_tap',1)
     advance()
     expect('a_x',13)
-    expect('health',16)
+    expect('health',14)
     if monitor.memory(0xf700,1,1)!=bytes([60]):
         raise AssertionError('Missing fire in the lower right underlay')
     advance()
@@ -131,22 +150,77 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     write('shot_vy',0)
     write('shot_life',4)
     advance(2)
-    expect('health',4)
-    # Fire through the mouse path. A finishing blow must stop the
-    # remaining guards even if there are missiles still in flight.
-    write('invincible',200)
-    write('shot_life',bytes(16))
-    write('walk_power',0)
-    write('skill_delay',0)
-    hp=boss_hp()
-    at_boss()
-    click()
-    advance(16)
-    if boss_hp()!=hp-4:
-        raise AssertionError(f'Bolt did not hurt the boss: {hp} -> {boss_hp()}')
-    write(symbols['enemy_hp']+255,4)
-    at_boss()
-    click()
+    expect('health',0)
+    # A death resets the entire fight, even a broken final phase.
+    write('boss_phase',3)
+    write(symbols['enemy_hp']+49,0)
+    write(symbols['enemy_hp']+255,2)
+    defeat()
+    if plane('stock',11)!=offers:
+        raise AssertionError('A second town visit rerolled stock')
+    key(1)
+    arrive(16)
+    expect('boss_phase',1)
+    expect('game_started',0)
+    if boss_hp()!=160 or sum(bool(hp) for hp in plane('enemy_hp',256)[1:255])!=12:
+        raise AssertionError('The full encounter did not reset')
+    # Isolate the combat state machine from pathfinding. Stage actual
+    # projectile impacts at the target. All damage is dealt by the PRG.
+    write('walk_tap',2)
+    advance()
+    write('invincible',245)
+    def strike(actor, size=1):
+        x=plane('a_x',256)[actor]
+        y=plane('a_y',256)[actor]
+        write('shot_life',bytes(16))
+        write('shot_type',0)
+        write('shot_vx',0)
+        write('shot_vy',0)
+        write('shot_x',x+size//2)
+        write('shot_y',y+size//2)
+        write('shot_life',5)
+        advance(2)
+    write('shot_bonus',76)
+    for actor in (49,153):
+        strike(255,4)
+        if boss_hp()!=160:
+            raise AssertionError('A living giant failed to protect Cindermaw')
+        strike(actor,3)
+        if plane('enemy_hp',256)[actor]:
+            raise AssertionError('A direct hit missed the giant')
+    advance(10)
+    for stage in (1,2,3):
+        expect('boss_phase',stage)
+        if boss_hp()!=160:
+            raise AssertionError('Phase did not start at 160 HP')
+        write('invincible',240)
+        if stage>1:
+            strike(255,4)
+            if boss_hp()!=160:
+                raise AssertionError('The phase transition was vulnerable')
+            advance(2*half)
+            write('blast_clock',half+2)
+            advance(4)
+            if not read('eruption'):
+                raise AssertionError('Missing ground warning')
+            picture(f'phase-{stage}')
+            advance(half)
+            expect('eruption',0)
+            if stage==2 and 8 not in live():
+                raise AssertionError('Missing second-phase cone')
+            if stage==3:
+                write('attack_number',3)
+                write('blast_clock',1)
+                write('shot_life',bytes(16))
+                advance(8)
+                if live().count(7)<8:
+                    raise AssertionError(f'Missing radial burst: {live()}')
+        for _ in range(4):
+            strike(255,4)
+        if boss_hp()!=80:
+            raise AssertionError('Phase took incorrect damage')
+        for _ in range(4):
+            strike(255,4)
     advance(28)
     expect('victory',1)
     expect('panel',8)

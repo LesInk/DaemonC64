@@ -19,6 +19,13 @@ random:
     eor seed+1
     rts
 begin_floor:
+    ; Hold the middle split in its existing black interval until all
+    ; 18 new rows and their colors have been published. The IRQ still
+    ; switches back to the bitmap HUD. No extra work on the raster.
+    lda #0
+    sta s_phase_back
+    lda walk_blank
+    sta walk_y
     lda step_count
     eor $dc04
     sta seed
@@ -52,6 +59,11 @@ wait_title: !scr "carve  ","                                 "
 progress_clock: !byte 0
 progress_column: !byte 0
 generate_tick:
+    lda generating
+    cmp #6
+    bne +
+    jmp heal_slice
++
     ; About 270 frames, so each of the first 33 marks represents eight ticks.
     inc progress_clock
     lda progress_clock
@@ -411,7 +423,7 @@ plan_continue:
 ; Populate disjoint patches of the open 8x8 core. Actor IDs and sizes
 ; remain stable across a run. The first room is a known landing zone.
 spawn_hp: !byte 20,4,10,24
-loot_cycle: !byte 17,18,26,22,17,18,26,27
+loot_cycle: !byte 17,18,17,22,17,18,17,27
 populate:
     lda depth
     cmp #DEPTH_COUNT
@@ -492,10 +504,6 @@ pop_done:
     sta $8186
     lda #27
     sta $8207
-    lda #28
-    sta $8183
-    lda #29
-    sta $bd7a
     ; Arrive beside the corresponding stair, never on it.
     lda #5
     ldy #5
@@ -509,6 +517,7 @@ pop_done:
     ldx #0
     jsr spawn_actor
 mark_stairs:
+    jsr stamp_stairs
     dec $01
     ldx #7
 -

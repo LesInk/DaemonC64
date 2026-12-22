@@ -213,21 +213,17 @@ shot_found:
     tay
     jsr missile_sprite
     lda spread
-    beq spawn_precise
-    cmp #4
     bne spawn_fixed
+    ; The second projectile occupies its slot immediately but waits
+    ; three missile updates before leaving the same launch point.
     lda cast_type
     cmp #1
-    bne spawn_fixed
-    lda #0
-    sec
-    sbc aim_vx
-    sta shot_vx,x
-    lda #0
-    sec
-    sbc aim_vy
-    sta shot_vy,x
-    rts
+    bne spawn_precise
+    lda rays_left
+    cmp #1
+    bne spawn_precise
+    lda #$82
+    sta shot_life,x
 spawn_precise:
     lda cast_type
     cmp #3

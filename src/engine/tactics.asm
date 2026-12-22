@@ -2,6 +2,11 @@
 ; ID on entry to every action. Movement goes through the normal collision
 ; and relink routines. The phase byte is private to each monster.
 choose_action:
+    lda turn_trait
+    cmp #ENCHANTED_ELITE
+    bne +
+    jmp enchanted_turn
++
     ldy a_size,x
     lda tactic-1,y
     tay

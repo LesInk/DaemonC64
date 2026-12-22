@@ -12,7 +12,7 @@ mouse_target: !byte 0
 mouse_cell_x: !byte 0
 health: !byte 20
 mana: !byte 100
-mana_cost: !byte 5,8,12,16,18,24
+mana_cost: !byte 5,8,10,16,18,24
 !if PAL { HALF_SECOND = 25 } else { HALF_SECOND = 30 }
 mana_clock: !byte HALF_SECOND
 mouse_init:
@@ -161,6 +161,23 @@ mouse_ui:
     sta walk_pick
     jsr mouse_hit
     sta mouse_target
+    lda mouse_right
+    beq +
+    lda in_field
+    beq +
+    lda map_mode
+    ora a_mode
+    bne +
+    sta mouse_fire
+    lda mouse_target
+    sec
+    sbc #12
+    cmp #3
+    bcs +
+    lda #7
+    sta walk_cast
+    jmp mouse_finish
++
     lda action_keys
     and #16
     bne toggle_map
@@ -181,14 +198,18 @@ mouse_ui:
     bne check_map
     lda in_field
     beq check_slot
+    jsr shift_active
+    bne click_shoot
     cpx #12
     bcc click_walk
     cpx #15
     bcs click_walk
+click_shoot:
     lda #1
     sta mouse_fire
     lda #0
     sta walk_auto
+    sta walk_retry
     jmp click_field
 click_walk:
     lda mouse_cell_x
@@ -519,4 +540,5 @@ mouse_kind:
 mouse_tiles:
     !byte 0,0,11,11,13,13,12,13,13
     !byte 14,14,14,14,14,14,14,14
-    !byte 15,16,16,16,16,17,18,18,14,18,20,21,22,0,0
+    !byte 15,0,0,0,0,17,0,0,14,0,20,21,22,0,0
+    !byte 21,22,21,22,21,22,0,0,0

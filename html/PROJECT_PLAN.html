@@ -54,7 +54,14 @@ Use GTK3 VICE 3.8 C64SC with a proportional 1351 mouse on port 1. See
 </table></div>
 <p>The working build adds <a href="docs/equipment.html#item-levels-and-prices">gear levels and prices</a>,
 stronger monsters, 2x2 gates and equipment drops, a character sheet in town,
-two defensive skill effects, lingering fire and three SID tracks.</p>
+two defensive skill effects, lingering fire and three SID tracks.
+Shop stock follows dungeon depth. The <a href="docs/equipment.html#leveling-up">XP target</a>
+grows by 15% per level. Hold Shift while clicking to shoot from your
+position, and press Space to close both sheets.</p>
+<p>The <a href="docs/balance.html">balance review</a> records the fight trials and tuning
+targets. Normal play now has depth-based damage, limited mitigation, four elite traits,
+timed shield blocks, a death penalty and a three-phase final encounter. Use the development
+build for unrestricted travel and in-place resurrection.</p>
 <h2 id="priorities">Priorities</h2>
 <ul>
 <li>Use the <a href="docs/capacity.html#resident-game">resident memory budget</a> to
@@ -93,6 +100,18 @@ to cover NTSC and PAL.</p>
 <tr>
 <td><code>python tools/stress.py --tier dungeon --check-depths</code></td>
 <td>Floor tour, tactics, portals, fire and victory</td>
+</tr>
+<tr>
+<td><code>python tools/stress.py --tier dungeon --check-balance</code></td>
+<td>Full-health Cindermaw trials against staged characters</td>
+</tr>
+<tr>
+<td><code>python tools/stress.py --tier dungeon --check-builds</code></td>
+<td>Five builds at six levels in the final arena</td>
+</tr>
+<tr>
+<td><code>python tools/stress.py --tier dungeon --check-campaign</code></td>
+<td><a href="docs/balance.html#from-the-first-floor-to-the-final-fight">Progression</a> with staged kills on 15 live floors, XP and gear carryover, then a live arena fight</td>
 </tr>
 <tr>
 <td><code>python tools/stress.py --tier dungeon --check-gear</code></td>

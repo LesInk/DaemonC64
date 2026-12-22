@@ -68,7 +68,14 @@ gate_location:
     sta gy
     rts
 field_tick:
+    jsr elite_glow
+    jsr check_blasts
     jsr portal_input
+    lda depth
+    cmp #DEPTH_COUNT
+    bne +
+    jsr boss_cues
++
     jmp furnace_tick
 portal_input:
     lda scroll_edge
@@ -179,12 +186,12 @@ buy_scroll:
     lda scrolls
     cmp #4
     bcs portal_error_shop
-    lda #3
+    lda scroll_price
     jsr can_pay
     bcc portal_error_shop
     inc scrolls
     jsr scroll_digit
-    lda #3
+    lda scroll_price
     jmp pay
 portal_error_shop:
     jmp deny

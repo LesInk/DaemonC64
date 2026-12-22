@@ -126,7 +126,7 @@ hud_colors:
     bcc +
     lda #$60
 +
-    cpx #34
+!if WALK { cpx #33 } else { cpx #34 }
     bcc +
     lda #$50
 +

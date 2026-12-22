@@ -1,24 +1,29 @@
-; Tier thresholds count outcomes out of 32. Each row covers two floors.
+; Tier thresholds count outcomes out of 128. Each row covers two floors.
 ; A roll below the first threshold is common, then uncommon, epic,
 ; rare, legendary, mythic and finally unique. Deep enemies can drop all
 ; ten equipment types. Placement checks run after the body's removal.
 rarity_ink: !byte 12,1,6,7,8,4,9
 rarity_cut:
-    !byte 23,30,32,32,32,32
-    !byte 20,28,31,32,32,32
-    !byte 16,25,30,32,32,32
-    !byte 12,22,28,31,32,32
-    !byte  9,18,25,30,32,32
-    !byte  6,14,22,28,31,32
-    !byte  4,11,19,26,30,31
-    !byte  2, 8,16,24,28,30
+    !byte 92,120,128,128,128,128
+    !byte 80,112,124,128,128,128
+    !byte 64,100,120,128,128,128
+    !byte 48, 88,112,124,128,128
+    !byte 36, 72,100,120,128,128
+    !byte 30, 62, 96,118,126,128
+    !byte 18, 48, 89,119,125,127
+    !byte 10, 36, 77,111,124,127
 tier_row: !byte 0,6,12,18,24,30,36,42
 ; Sample a 200-way table, rejecting the upper tail rather than using
 ; biased modulo arithmetic. Gold, potion, equipment and no drop are exclusive.
 roll_loot:
+    ldx a_actor
+    jsr elite_test
+    bne normal_roll
+    jmp elite_drop
+normal_roll:
     jsr random
     cmp #200
-    bcs roll_loot
+    bcs normal_roll
     cmp #100
     bcc roll_gold
     ldx a_actor
@@ -40,8 +45,8 @@ roll_loot:
     ; Consecutive LFSR outputs share bits. Using one for class and
     ; the next for rarity would stop half the classes rolling unique.
     ; The accepted XOR and the high state byte are independent parts
-    ; of one draw. Keep five bits for tier. Spread the 54 gear rolls
-    ; across ten classes with the remaining three bits as an offset.
+    ; of one draw. Spread the 54 gear rolls across ten classes
+    ; with a rotating offset. Every class can roll every unlocked tier.
     sbc #146
     sta g_tmp
     lda seed+1
@@ -69,41 +74,44 @@ potion_base: !byte 0,5,10
 ; Remaining HP bottles 0..4, global cap 20/200.
 potion_limit: !byte 104,103,103,102,102,120,117,115,112,110,120,120,120,120,120
 roll_gold:
+    ; A 0..99 roll plus two per floor and five per size step.
+    ldx a_actor
+    ldy a_size,x
+    clc
+    adc size_gold-1,y
+    adc depth
+    adc depth
     ldx #0
-    cmp #64
+    cmp #91
     bcc +
     inx
-    cmp #90
+    cmp #113
     bcc +
     inx
-    cmp #99
+    cmp #139
     bcc +
     inx
 +
     lda coin_tiles,x
     rts
+size_gold: !byte 0,5,10
 coin_tiles: !byte 17,41,42,43
 floor_loot:
     lda loot_cycle,x
     cmp #18
-    beq roll_shield
-    cmp #26
     bne plain_done_floor
-    lda #1
-    bne roll_quality
-roll_shield:
-    lda #6
-roll_quality:
-    ; Derive tier from the high bits of this site's loot roll. Avoid
-    ; perturbing spawn directions or the layout sequence.
-    pha
+    ; Low XOR bits select the pickup, so take the class from the
+    ; high nibble. Keep the map's random sequence unchanged.
     lda seed
-    eor seed+1
+    lsr
+    lsr
+    lsr
+    lsr
+    tax
+    lda floor_kind,x
+    pha
+    lda seed+1
 split_tier:
-    ; The other three bits selected the floor pickup. Use the remaining
-    ; five for rarity without advancing the procedural layout sequence.
-    lsr
-    lsr
     lsr
     sta tier_sample
     lda depth
@@ -138,6 +146,7 @@ tier_done:
     pla
     ora tier_bits
     rts
+floor_kind: !byte 1,2,3,4,5,6,7,8,9,10,1,2,4,5,6,7
 tier_sample: !byte 0
 tier_bits: !byte 0
 plain_done_floor:
@@ -191,5 +200,5 @@ coin_message:
     rts
 coin_size: !byte 0
 coin_low: !byte 1,10,100,250
-gold_word: !scr " gold"
+gold_word = quote_text+8
 loot_data_end:

@@ -54,6 +54,7 @@ def check_counter(monitor, symbols, write, expect):
         for _ in range(14):
             until()
 
+    stock=monitor.memory(symbols["stock"],11,1)
     click_cell(4,2)
     expect('bag',1)
     toggle()
@@ -64,16 +65,55 @@ def check_counter(monitor, symbols, write, expect):
     click_cell(1,4)
     click_cell(17,3)
     expect('bag',1)
-    toggle()
+    press('space')
+    press('space')
+    for _ in range(14):
+        until()
     expect('panel',6)
+    if stock!=monitor.memory(symbols['stock'],11,1):
+        raise AssertionError('Fitting screen rerolled counter')
     click_cell(17,3,shift=True)
-    expect('gold',18,3)
+    expect('gold',12,3)
     expect('bag',0)
     expect('game_started',0)
     monitor.command(0x13,watch[:4])
     if writes!=6:
         raise AssertionError(f'Expected one write per redraw, observed {writes}')
-    write('gold',20)
+    # Check prices for every template at the cap. Ensure even a
+    # four-digit quote keeps the whole power area clear of its digits.
+    def quote():
+        return ''.join(chr(c+64 if 0<c<27 else c)
+                       for c in monitor.memory(0x4453+19,13,1)).strip()
+    write('char_level',32)
+    write('bag_levels',31)
+    for rank,bonus in enumerate((0,5,14,30,60,110,180)):
+        for i,base in enumerate((2,3,1,3,4,2,3,2,1,2),1):
+            slot=i-1+(i>=4)
+            item=16*rank+i
+            value=base+62+bonus
+            write(symbols['stock']+slot,item)
+            write('bag',item)
+            for x,y,label,price in ((4,2+slot,'BUY',value*min(5+rank,10)),
+                                    (17,3,'SELL',value)):
+                write('mouse_x',struct.pack('<HB',35+8*x,20+8*y))
+                until()
+                if quote()!=f'{label} {price} GOLD':
+                    raise AssertionError(f'Wrong {label} for {item:02x}: {quote()}')
+    # Borrow from the third wallet byte when buying the most
+    # expensive armor, then sell it and check both item fields.
+    write('bag',0)
+    write('gold',(65536).to_bytes(3,'little'))
+    click_cell(4,7)
+    expect('bag',0x65)
+    expect('bag_levels',31)
+    expect('gold',65536-2460,3)
+    click_cell(17,3,shift=True)
+    expect('bag',0)
+    expect('bag_levels',0)
+    expect('gold',65536-2460+246,3)
+    write('gold',bytes((20,0,0)))
+    write('stock',stock)
+    write('char_level',1)
 
 
 def check_items(monitor, symbols, out, advance, read, write, expect, plane,
@@ -95,13 +135,48 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     def picture(name):
         monitor.screenshot(out/(name+'.png'))
 
+    # Verify the four real VIC character codes and all four color
+    # cells for every item and tier, including level bit four.
+    def ground_record(k,rank,level):
+        right=208+2*rank+(level>>4)
+        return bytes((128+4*k+(level&3),right,168+4*k+((level>>2)&3),right+16))
+
+    def check_art(x,y,k,rank):
+        addr=0x4400+40*(symbols['FIELD_ROW']+y)+3+x
+        def cells(a,bank=1):
+            return monitor.memory(a,2,bank)+monitor.memory(a+40,2,bank)
+        screen=cells(addr)
+        colors=bytes(v&15 for v in cells(addr+0x9400,0))
+        if screen!=bytes(range(196+4*k,200+4*k)) or colors!=bytes([(12,1,6,7,8,4,9)[rank]])*4:
+            raise AssertionError(f'Floor item {k+1} rank {rank}: {screen.hex()} colors {colors.hex()}')
+
+    # Inspect a real generated item before switching to the flat room.
+    # Move the camera only. Decode the tooltip and compare it with the
+    # screen codes and actual color RAM rather than the palette table.
+    board=world(0,0,16384)
+    pos=next(i for i,tile in enumerate(board) if 128<=tile<168
+             and 6<=i%128<=98 and 6<=i//128<=112)
+    row,col=divmod(pos,128)
+    write('coarse_x',col-6)
+    write('coarse_y',row-6)
+    sheet(0)
+    cell(7,7)
+    desc=read('tip')
+    if not 1<=desc&15<=10 or desc>>4>6:
+        raise AssertionError('Missing generated gear tooltip')
+    check_art(6,6,(desc&15)-1,desc>>4)
+    point(250,8)
+    write('coarse_x',0)
+    write('coarse_y',0)
+    sheet(0)
+
     # Start just below the threshold, then let an actual lethal bolt
     # and its flash retire. Keep overflow and bank exactly five points.
     write('pack',bytes(27))
     write('levels',bytes(27))
     arena(1,10)
     write('game_started',1)
-    write('xp',17)
+    write('xp',53)
     write('a_cursor',25)
     write(symbols['enemy_hp']+1,4)
     write('shot_life',6)
@@ -110,8 +185,9 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     advance(12)
     expect('xp',1)
     expect('char_level',2)
+    expect('xp_target',62,2)
     expect('unspent',1)
-    if plane('HUD_SCREEN',185)[167:]!=bytes([0xe0]+[0xb0]*17):
+    if plane('HUD_SCREEN',185)[167:]!=bytes([0xb0]*18):
         raise AssertionError('XP bar did not roll over')
     sheet(3)
     picture('level-ready')
@@ -174,13 +250,74 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     advance(14)
     arena()
     write('game_started',0)
+    for shift in (1,2,3,4,5,6,0):
+        drops=[]
+        for k in range(10):
+            x,y=9+4*(k%5),5+4*(k//5)
+            for q,tile in enumerate(ground_record(k,(k+shift)%7,3*k)):
+                drops.append((x+q%2,y+q//2,tile))
+        arena(items=drops)
+        sheet(0)
+        for k in range(10):
+            x,y=9+4*(k%5),5+4*(k//5)
+            check_art(x,y,k,(k+shift)%7)
+            if not shift:
+                cell(x+(k&1),y+((k>>1)&1))
+                expect('tip',16*(k%7)+k+1)
+                expect('tip_level',3*k)
+    cell(9,5)
+    picture('floor-items')
+
+    # One half of a row can be under an actor while the other half
+    # remains visible. Exercise both sides, shared legs and all three
+    # widths, including the dragon's packed underlay planes.
+    point(250,8)
+    for actor,width in ((0,2),(2,1),(1,2),(9,3)):
+        for side in (0,1):
+            ax=12 if actor else 5
+            ay=5
+            x=ax-1 if side==0 else ax+width-1
+            y=ay+max(0,width-2)
+            record=ground_record(5,3,25)
+            arena(actor,ax,ay,[(x+q%2,y+q//2,t) for q,t in enumerate(record)])
+            for dy in range(min(width,2)):
+                index=(y+dy-ay)*width+(0 if side==0 else width-1)
+                addr=(0xf400+256*index+actor if index<4 else
+                      0xf800+32*(index-4)+actor//8)
+                write(addr,record[dy*2+1-side])
+            sheet(0)
+            for dy in range(2):
+                addr=0x4400+40*(symbols['FIELD_ROW']+y+dy)+3+x+side
+                if (monitor.memory(addr,1,1)[0]!=216+2*dy+side or
+                        monitor.memory(addr+0x9400,1,0)[0]&15!=7):
+                    raise AssertionError(f'Hidden half broke item under actor {actor}, side {side}')
+    # Leave a rare shield on the ground while a real goblin walks
+    # across it. The dirty-cell queue must restore all four quarters.
+    record=ground_record(5,3,25)
+    arena(2,12,5,[(10+q%2,5+q//2,t) for q,t in enumerate(record)])
+    sheet(0)
+    write('game_started',1)
+    for x in (11,10,9):
+        write('a_cursor',2)
+        advance()
+        if plane('a_x',3)[2]!=x:
+            raise AssertionError('Goblin did not walk across the item')
+    write('game_started',0)
+    check_art(10,5,5,3)
+
+    arena()
     ranks = [0x01,0x12,0x23,0x34,0x45,0x52,0x61,0x66,0x47,0x58,0x69,0x6a]
     write('bag',bytes(ranks))
     sheet(3)
     cell(1,4)
-    if not header().startswith('SLOT: WEAPON'):
+    if not header().startswith('SLOT: SWORD'):
         raise AssertionError('Missing empty weapon prompt: '+header())
     picture('slots')
+    for i,stat in enumerate(('STR','INT','DEX','CON','MEL','DEF','BOW','SPL','FIR','REG')):
+        cell(1+8*(i%2),12+i//2)
+        if not header().startswith(stat+'  '):
+            raise AssertionError('Missing stat explanation: '+header())
+    picture('stat-help')
     for i,item in enumerate(ranks):
         cell(17+4*(i%4),2+3*(i//4))
         expect('tip',item)
@@ -188,8 +325,10 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
         stats=text(0x442b)
         if stats.count('+') != (1,2,3,4,4,5,4)[rank]:
             raise AssertionError(f'{header()} has wrong modifiers: {stats}')
-        expect('tip_rows',1+(rank>=4))
-        if rank>=4 and not text(0x4453):
+        expect('tip_rows',2)
+        if 'VAL ' not in text(0x4453):
+            raise AssertionError('Missing resale value')
+        if rank>=4 and not text(0x4453,19):
             raise AssertionError('Missing gear power')
         if i in (3,5,6):
             picture('tier-'+str(rank))
@@ -199,7 +338,7 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     button(21,5)     # Mythic crossbow
     button(13,4)
     expect('pack',0x5200,2)
-    expect('power',5)
+    expect('power',16)
     if read('max_mp')<=100 or read('max_hp')<=20 or read('shot_bonus')<=2:
         raise AssertionError('Equipped bonuses did not change derived stats')
     button(25,5)     # Unique sword
@@ -212,8 +351,9 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     expect('power',0)
     expect('max_mp',104)  # Sword grants STR, INT and DEX
     sheet(0)
-    if world(17,7)!=bytes([0xd0]):
+    if world(17,7,2)+world(17,8,2)!=ground_record(1,5,0):
         raise AssertionError(f'Ground crossbow lost rarity: {world(17,7)}')
+    check_art(17,7,1,5)
     cell(17,7)
     expect('tip',0x52)
     picture('ground')
@@ -224,15 +364,16 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     button(1,4)
     button(17,9)
     sheet(0)
-    if world(17,9,2)+world(17,10,2)!=bytes((224,228,232,236)):
+    if world(17,9,2)+world(17,10,2)!=ground_record(0,6,0):
         raise AssertionError('Bad unique sword quadrants')
+    check_art(17,9,0,6)
     cell(18,10)
     expect('tip',0x61)
     cell(21,7)
     write('bag',bytes(16))
     # Approach with the right edge of the knight. Picking up one corner
     # must remove the entire object and preserve the tier in the bag.
-    arena(items=[(7,5,224),(8,5,228),(7,6,232),(8,6,236)])
+    arena(items=[(7,5,128),(8,5,220),(7,6,168),(8,6,236)])
     write('walk_tap',1)
     advance(2)
     expect('bag',0x61)
@@ -244,14 +385,14 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     sheet(3)
     button(17,3)
     button(1,4)
-    expect('power',4)
+    expect('power',12)
     sheet(0)
     arena(2,7)
     write('pulse',0)
     write('ward_phase',0)
     write('game_started',1)
     advance()
-    expect('ward',31)
+    expect('ward',11)
     expect('health',20)
     point(59,162)
     expect('tip',144)
@@ -263,13 +404,13 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     write('ward_phase',0)
     write('pulse',0)
     advance()
-    expect('ward',32)
+    expect('ward',12)
     advance(10*half-1)
-    expect('ward',32)
+    expect('ward',12)
     advance()
     expect('ward',0)
     advance(10*half)
-    expect('ward',32)
+    expect('ward',12)
     sheet(3)
     button(1,4)
     button(17,3)
@@ -300,12 +441,12 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
                 write('a_cursor',25)
                 advance()
                 tile=world(12,5)[0]
-                valid = (tile==43 if roll<100 else tile==22 if roll<threshold
+                valid = (tile==41 if roll<100 else tile==22 if roll<threshold
                          else tile==0 if roll<146 else tile>=128)
                 if not valid:
                     raise AssertionError(f'Roll {roll} actor {actor} belt {bottles} gave {tile}')
     # All ten classes must be able to roll unique. Use seeds whose
-    # next accepted state has high byte $f0 and drop roll 146..155.
+    # next accepted state has high byte $fe and drop roll 146..155.
     # The same rolls on floor 1 should produce epic items at level 2.
     write('char_level',32)
     for depth,rank,level in ((1,2,1),(15,6,29)):
@@ -313,15 +454,13 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
         for k in range(10):
             arena(2,12)
             write('game_started',1)
-            write('seed',struct.pack('<H',((0x4400 | (0xf0 ^ (146+k)))<<1)|1))
+            write('seed',struct.pack('<H',((0x4a00 | (0xfe ^ (146+(k-4)%10)))<<1)|1))
             write(symbols['enemy_hp']+2,0)
             write(symbols['flash_ring']+1,2)
             write('a_cursor',25)
             advance()
-            base=128+(rank<<4)
-            expected=bytes((240+rank if k>=8 else base+k//2,
-                            base+4+2*(k%2)+(level>>4),
-                            base+8+((level>>2)&3),base+12+(level&3)))
+            expected=ground_record(k,rank,level)
+            check_art(12,5,k,rank)
             if world(12,5,2)+world(12,6,2)!=expected:
                 raise AssertionError(f'Bad drop from small monster, floor {depth} class {k+1}')
             write('game_started',0)
@@ -352,12 +491,12 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     button(1,4)
     expect('levels',31)
     expect('power',0x0400,2)
-    if 'LEECH +4' not in text(0x4453) or 'L32' not in text(0x442b):
+    if 'LEECH +4' not in text(0x4453) or 'LEVEL 32' not in text(0x442b) or 'VAL 244 GOLD' not in text(0x4453):
         raise AssertionError('Level 32 power label does not match equipment')
     button(21,3)
     button(13,4)
-    expect('power',8)
-    if '64 HP' not in text(0x4453):
+    expect('power',32)
+    if '32 HP' not in text(0x4453):
         raise AssertionError('Incorrect level 32 ward')
     picture('leveled')
     sheet(1)
@@ -380,7 +519,7 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
         cell(1,4)
         expect('tip',rank*16+1)
         if rank==5:
-            expect('power',5)
+            expect('power',16)
             expect('max_hp',32)
             expect('max_mp',124)
             if min(plane('strength',4))<48:
@@ -389,6 +528,10 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
             if plane('power',11)!=bytes((0,1,3,1,1,1,2,1,6,1,1)):
                 raise AssertionError('Missing unique powers')
             for index in range(1,11):
+                pixels=monitor.memory(symbols['HUD_BITMAP']+56+8*index,6,1)
+                icon=monitor.memory(symbols['badges']+8*index,5,1)
+                if pixels!=bytes(1)+icon:
+                    raise AssertionError(f'Clipped or misaligned power icon {index}')
                 point(59+index*8,162)
                 expect('tip',144+index)
         picture('full-'+str(rank))
@@ -431,5 +574,153 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
         write('shot_y',5)
         advance(2)
         expect('incoming_type',school)
-        expect('health',20 if school else 19)
+        expect('health',18 if kind==7 else 19)
     expect('a_fault',0)
+
+    # A physical block takes sixteen active half-second pulses to
+    # charge. A spell or an already protected hit cannot consume it.
+    arena()
+    write('pulse',0)
+    write('shield_clock',0)
+    advance(15*half)
+    expect('shield_clock',15)
+    advance()
+    expect('shield_clock',16)
+    point(147,162)
+    expect('tip',155)
+    if not text(0x4400).startswith('BLOCK READY'):
+        raise AssertionError('Missing physical block hover')
+    if monitor.memory(symbols['HUD_BITMAP']+145,5,1)!=plane('badges',93)[88:]:
+        raise AssertionError('Missing charged shield icon')
+    picture('shield-ready')
+    for kind,grace,remain,loss in ((7,0,16,2),(6,6,16,0),(6,0,0,0),(6,0,0,1)):
+        arena()
+        write('pulse',half-1)
+        write('invincible',grace)
+        write('shot_type',kind)
+        write('shot_life',4)
+        write('shot_x',5)
+        write('shot_y',5)
+        advance(2)
+        expect('shield_clock',remain)
+        expect('health',20-loss)
+    if any(monitor.memory(symbols['HUD_BITMAP']+145,5,1)):
+        raise AssertionError('Spent block remained visible')
+    # Ground a single matrix switch between reads. For left Shift,
+    # keep the mouse button down too. Right Shift shares PB4 with fire
+    # and is latched during the frame just before a click.
+    def key(name,mask,mouse=0):
+        for suffix in ('_sample','_release'):
+            target=symbols[name+suffix]
+            cp=monitor.checkpoint(target)
+            monitor.command(0xaa)
+            if monitor.wait_stop()!=target:
+                raise AssertionError(f'Missed {name+suffix}')
+            monitor.command(0x13,cp[:4])
+            pins=mouse | (mask if suffix=='_sample' else 0)
+            write(0xdc01,255-pins)
+            write(0xdc03,pins)
+        advance()
+    for layout in (1,2,3):
+        sheet(layout)
+        key('space',16)
+        key('space',16)
+        advance(14)
+        expect('panel',0)
+        expect('held',0)
+
+    for left in (True,False):
+        arena()
+        write('skill_delay',bytes(6))
+        cell(19,6)
+        expect('mouse_target',0)
+        if not left:
+            key('shift',16)
+        write(0xdc01,239)
+        write(0xdc03,16)
+        if left:
+            key('left_shift',128,16)
+        else:
+            advance()
+        write(0xdc03,0)
+        expect('mouse_fire',1)
+        expect('walk_auto',0)
+        if not any(plane('shot_life')):
+            raise AssertionError('Shift+click did not fire on empty ground')
+        advance(10)
+        expect('a_x',5)
+        expect('a_y',5)
+
+    # A late elite is the one case that can cross two early thresholds
+    # at once. Use the same 3x3 fixture with its ID marked for this case.
+    write('depth',15)
+    write('harm_band',3)
+    write('elite_slot',9)
+    write('char_level',1)
+    write('xp',bytes(2))
+    write('unspent',0)
+    arena(9,12)
+    write('game_started',1)
+    write('seed',bytes((2,0)))  # a common roll before the elite upgrade
+    write(symbols['enemy_hp']+9,0)
+    write(symbols['flash_ring']+1,9)
+    write('a_cursor',25)
+    advance()
+    expect('char_level',3)
+    expect('xp',4,2)
+    expect('unspent',2)
+    if world(13,6)[0]!=228:
+        raise AssertionError('An elite failed to drop at least epic gear')
+    # A natural mythic already clears the minimum. CMP leaves N clear,
+    # which once sent this gear byte through the single-coin path.
+    arena(9,12)
+    write('game_started',1)
+    write('seed',bytes((1,0x90)))  # LFSR $fc00 -> tier sample 126
+    write(symbols['enemy_hp']+9,0)
+    write(symbols['flash_ring']+1,9)
+    write('a_cursor',25)
+    advance()
+    if world(13,6)[0]!=234:
+        raise AssertionError('Natural mythic elite roll did not leave a complete item')
+    write('elite_slot',25)
+
+    # The mitigation limits apply even when both unique powers and
+    # ratings exceed the incoming hit. Check physical and fire rounding.
+    for kind,loss in ((6,3),(7,4),(8,3),(9,6)):
+        arena()
+        write('game_started',1)
+        write('armor_rating',30)
+        write('fire_res',30)
+        write('ward',0)
+        write('shot_type',kind)
+        write('shot_life',4)
+        write('shot_x',5)
+        write('shot_y',5)
+        advance(2)
+        expect('health',20-loss)
+
+    # Force an actual death on the last ordinary floor. Check a 16-bit
+    # target, a nearly full bar, carry into the cap and the max lock.
+    targets=struct.unpack('<32H',plane('xp_targets',64))
+    if targets!=tuple(round(54*1.15**i) for i in range(31))+(0,):
+        raise AssertionError('Incorrect XP curve')
+    write('depth',15)
+    write('char_level',31)
+    write('unspent',0)
+    write('xp',struct.pack('<H',3534))
+    for level,xp,segments in ((31,3574,17),(32,39,18),(32,39,18)):
+        arena(9,12)
+        write('game_started',1)
+        write(symbols['enemy_hp']+9,0)
+        write(symbols['flash_ring']+1,9)
+        write('a_cursor',25)
+        advance()
+        expect('char_level',level)
+        expect('xp',xp,2)
+        expect('xp_segments',segments)
+        if level==31:
+            sheet(1)
+            if '3574/3575' not in text(0x4400+40*(symbols['FIELD_ROW']+17)+3,16):
+                raise AssertionError('Four digit XP failed to fit on the sheet')
+            sheet(0)
+    expect('unspent',1)

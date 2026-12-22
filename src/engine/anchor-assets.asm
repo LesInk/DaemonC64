@@ -88,9 +88,10 @@ held_sprite: !fill 64,0
 !binary "build/stress/assets/composite-high-fonts.bin",2048,8192
 }
 !if WALK {
+    ; The former pan palette holds row pointers and two rows of colors.
     * = $7f00
-a_palette: !binary "build/stress/assets/cavern-colors.bin"
-    !if * > $7fff { !error "Palette overlaps idle byte" }
+    !source "src/engine/pan-rows.asm"
+    !if * > $7fff { !error "Pan pointers overlap idle byte" }
 } else {
     * = $7700
 a_palette: !binary "build/stress/assets/anchor-colors.bin"
@@ -115,7 +116,8 @@ boot_words:
     !scr "grace +6 immune ticks "
     !scr "brew full heal potion "
     !scr "stride 2x walk speed  "
-    !if * != boot_words+242 { !error "Power label length" }
+    !scr "block ready 8s"
+    !if * != boot_words+256 { !error "Power label length" }
     !fill $c000-*,1
 world_end:
     !if * != $c000 { !error "Unexpected world size" }
@@ -157,9 +159,7 @@ map_known: !fill 128,0
 !source "src/engine/anchor-movement.asm"
 !source "src/engine/anchor-camera.asm"
 !if WALK {
-    ; Keep each 64-byte source row in one page, and make indexed
-    ; palette lookups take four cycles regardless of the character.
-    !if (<PAN_BASE) | (<a_palette) { !error "Pan tables need page alignment" }
+    !if <PAN_BASE { !error "Pan tables need page alignment" }
 }
 !if WALK = 0 { !source "src/engine/grid-effects.asm" }
 !if DUNGEON {

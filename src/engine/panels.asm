@@ -1,6 +1,11 @@
 ; The left and right sheets are independent bits. Options, confirmation
 ; and the town counter are modal. All these states freeze the simulation.
 panel_input:
+    lda walk_y
+    cmp #$1b
+    beq +
+    rts
++
     lda repaint
     bpl +
     rts
@@ -25,6 +30,12 @@ panel_block:
     rts
 deferred_menu: !byte 0
 panel_check_menu:
+    lda panel_keys
+    and #16
+    beq +
+    jsr close_sheets
+    bcs panel_block
++
     lda panel
     cmp #7
     bcc +
@@ -108,7 +119,7 @@ no_hover:
     lda panel
     cmp #4
     bcs no_icon
-    jsr badge_hint
+    jsr sheet_hint
     jmp show_hover
 no_icon:
     lda #0
@@ -294,6 +305,8 @@ normal_paint:
     cmp #19
     bcc draw_rows
 panel_done:
+    lda #$1b
+    sta walk_y
     lda #0
     sta repaint
     lda must_generate
@@ -428,7 +441,7 @@ equipment_row:
     dex
     dex
     stx ui_index
-    txa
+    lda slot_type,x
     asl
     asl
     asl
@@ -752,9 +765,8 @@ panel_header:
 +
     rts
 panel_titles:
-    !word title,char_title,bag_title,swap_title,settings_title,confirm_title,shop_title,edit_title,win_title,fitting_title
-char_title: !scr "select gear   drop on the exposed floor "
-bag_title: !scr "select loot   drop on the exposed floor "
+    !word title,char_title,char_title,swap_title,settings_title,confirm_title,shop_title,edit_title,win_title,fitting_title
+char_title: !scr "click to select   space closes sheets   "
 swap_title: !scr "click to swap   right click to cancel   "
 settings_title: !scr "options                   esc to return "
 confirm_title: !scr "restart will erase this adventure       "

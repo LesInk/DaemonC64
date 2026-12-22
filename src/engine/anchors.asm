@@ -212,6 +212,7 @@ a_restore_row:
 +
 }
     ldy #32
+!if WALK { jsr draw_ground } else {
 -
     lda (srcptr),y
     tax
@@ -221,6 +222,7 @@ a_restore_row:
     sta (map_a),y
     dey
     bpl -
+}
     ldx row_index
 !if WALK { rts } else {
     inx
@@ -241,6 +243,11 @@ a_step:
     jmp input_done
 +
     jsr walk_scan
+    lda health
+    bne +
+    jsr game_awake
+    jmp input_done
++
     lda travel_edge
     ora stair_cmd
     beq +
@@ -475,14 +482,17 @@ a_room_number:
     ; New resident gameplay modules can grow here up to the HUD matrix.
     !source "src/engine/explore.asm"
     !source "src/engine/loot.asm"
+    !source "src/engine/floor-art.asm"
     !source "src/engine/progression.asm"
     !source "src/engine/portal.asm"
     !source "src/engine/finale.asm"
     !source "src/engine/counter.asm"
     !source "src/engine/economy.asm"
     !source "src/engine/outfit.asm"
+    !source "src/engine/sheet-help.asm"
     !source "src/engine/score.asm"
     !source "src/engine/breath.asm"
+    !source "src/engine/elites.asm"
 resident_end:
     !if * > HUD_SCREEN { !error "Game code overlaps HUD matrix" }
 } else {

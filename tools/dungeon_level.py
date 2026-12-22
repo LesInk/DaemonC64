@@ -255,13 +255,13 @@ def walk_camera():
     axis = [min(range(len(AXIS)), key=lambda i: abs(AXIS[i]-p-1)) for p in range(128)]
     by_site = [ORDER.index((x,y)) for y in range(12) for x in range(12)]
     # pan-copy.asm patches only the low byte when sliding horizontally.
-    # The 33rd column must fit in the same 64-byte row. Vertical sweeps
-    # include both views in the 32 rows of the 2 KiB frozen strip.
+    # Both glyph and ink planes cover the full sweep. Horizontal rows
+    # span at most 45 cells. Vertical sweeps have 30 rows of 33 cells.
     for a,b in zip(axis,axis[1:]):
         if a != b:
             dx = abs(CAMERA_X[b] - CAMERA_X[a])
             dy = abs(CENTERS[by_site[b*12]][1] - CENTERS[by_site[a*12]][1])
-            if dx+33 > 64 or dy+18 > 32:
+            if dx+33 > 45 or dy+18 > 30:
                 raise ValueError(f'Camera step {a} to {b} overflows the frozen strip')
     for p in range(2,125):
         for neighbor in (p-1,p,p+1):
@@ -345,12 +345,8 @@ def generate(out, playable=False):
     if not playable: table('a_count',list(map(len,GROUPS)))
     if playable:
         single,tints=attack_tables(single,TINT[:27]+[14,14,6,11,12])
-        palette=bytearray(255)
-        for t in (*range(65),*range(128,247)):
-            palette[single[t]]=tints[t]
         (out/'ground-inks.bin').write_bytes(bytes(tints))
         assert all(i%8==1 for i,n in enumerate(SIZES) if n==3)
-        (out/'cavern-colors.bin').write_bytes(palette)
     table('a_single',single)
     if playable: lines.append('a_tint = $0300')
     else: table('a_tint',TINT)

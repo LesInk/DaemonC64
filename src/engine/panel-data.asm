@@ -24,13 +24,12 @@ ui_art:
 ui_art_end:
 !if * != $4aa0 { !error "Icon allocation changed" }
 * = $cf00
-item_names:
-    !scr "weapon  ","bow     ","ring 1  ","ring 2  ","amulet  "
-    !scr "armor   ","shield  ","helmet  ","leggings","belt    ","shoes   "
+; Share the ten type names with the hover descriptions.
+item_names = name_words+6*8
 ui_labels:
     !scr "  character   ","  inventory   ","    shop      "
     !scr " atk 0  def 0 "," gold         ","  sell held   "
-    !scr "  descend >>  "," scroll   3g  "," hp 2   mp 2  "
+    !scr "  descend >>  "," scroll  00g  "," hp 00  mp 00 "
     !scr " drop on map  ","              "
 panel_data_end:
 !if * > $d000 { !error "Panel data overflow" }

@@ -10,7 +10,14 @@ ai_alt: !byte 0
 ai_actor: !byte 0
 
 enemy_turn:
+    lda enemy_phase,x
+    cmp #$fe
+    bcc +
+    inc enemy_phase,x
+    rts
++
     stx ai_actor
+    jsr elite_haste
     lda a_x,x
     sec
     sbc a_x
@@ -77,16 +84,12 @@ melee_hit:
     lda melee_wait-1,y
     sta enemy_phase,x
     lda melee_harm-1,y
-    jsr hurt_player
-    lda #96
-    jmp show_attack
+    jmp elite_claw
 melee_second:
     lda #4
     sta enemy_phase,x
     lda #5
-    jsr hurt_player
-    lda #96
-    jmp show_attack
+    jmp elite_claw
 melee_wait: !byte 1,3,128
 melee_harm: !byte 1,2,5
 
@@ -192,6 +195,8 @@ enemy_fire:
     bne +
     ldy #3
 +
+enemy_reserve:
+    sty volley_size
     sty ai_slots
     ldy #15
 -
@@ -249,12 +254,8 @@ ai_ready:
     lda #0
     sta spread
     jsr shot_spawn
-    lda cast_type
-    cmp #9
-    bne +
-    rts
-+
-    cmp #8
+    lda volley_size
+    cmp #3
     bne show_shot
     jsr whoosh
     lda #7
@@ -264,6 +265,11 @@ ai_ready:
     sta spread
     jsr shot_spawn
 show_shot:
+    ldx shooter
+    cpx #BOSS_ID
+    bne +
+    rts
++
     lda #64
 
 ; Only queued screen cells carry pose bits. Keep ground, actor ownership,
@@ -301,40 +307,8 @@ pose_done:
 
 ; A short grace interval prevents overlapping hits in a single frame.
 ; Priority 3 preempts shooting or monster-hit sounds on the next SID tick.
-hurt_fire:
-    ; Normal fire protection leaves at least one point. Frost can
-    ; absorb the remainder. Physical armor only applies to weapons.
-    sec
-    sbc fire_res
-    beq +
-    bcs ++
-+
-    lda #1
-++
-    ldy power+6
-    beq protect
-    sec
-    sbc power+6
-    beq no_harm
-    bcs protect
 no_harm:
     rts
-hurt_player:
-    ldy #PHYSICAL
-    sty incoming_type
-    ldy power+5
-    beq +
-    sec
-    sbc power+5
-    bcc no_harm
-    beq no_harm
-+
-    sec
-    sbc armor_rating
-    beq +
-    bcs protect
-+
-    lda #1
 protect:
     ldy invincible
     bne no_harm
@@ -366,6 +340,8 @@ unprotected:
     lda #0
 +
     sta health
+    lda #0
+    sta recovery_phase
     lda #12
     sta player_flash
     clc

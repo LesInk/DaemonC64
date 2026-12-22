@@ -1,7 +1,8 @@
 ; The first HUD character row shares the bottom two scanlines with
-; cooldown bars. Icons occupy only its top five scanlines.
+; cooldown bars. Leave scanline zero clear for the bitmap split.
 paint_powers:
-    ldx #10
+    jsr check_shield
+    ldx #11
 -
     jsr paint_power
     dex
@@ -13,23 +14,19 @@ paint_power:
     asl
     asl
     tay
-    lda power,x
-    cpx #0
-    bne +
-    lda ward
-+
+    jsr badge_value
     cmp #0
     beq clear_power
     lda badges,y
-    sta HUD_BITMAP+56,y
-    lda badges+1,y
     sta HUD_BITMAP+57,y
-    lda badges+2,y
+    lda badges+1,y
     sta HUD_BITMAP+58,y
-    lda badges+3,y
+    lda badges+2,y
     sta HUD_BITMAP+59,y
-    lda badges+4,y
+    lda badges+3,y
     sta HUD_BITMAP+60,y
+    lda badges+4,y
+    sta HUD_BITMAP+61,y
     lda #$90
     cpx #0
     bne +
@@ -38,11 +35,11 @@ paint_power:
     sta HUD_SCREEN+7,x
     rts
 clear_power:
-    sta HUD_BITMAP+56,y
     sta HUD_BITMAP+57,y
     sta HUD_BITMAP+58,y
     sta HUD_BITMAP+59,y
     sta HUD_BITMAP+60,y
+    sta HUD_BITMAP+61,y
     rts
 badges:
     !byte 124,84,124,56,16,0,0,0
@@ -56,42 +53,52 @@ badges:
     !byte 124,40,16,40,124,0,0,0
     !byte 56,16,124,124,56,0,0,0
     !byte 72,36,18,36,72,0,0,0
-; Right margin next to the 32-pixel map. Draw FL over the two digits.
+    !byte 126,66,66,36,24
+; The minimap outline ends in column 38. Fit FL and two 3x5 digits
+; entirely in column 39, with one pixel between each pair.
 floor_badge:
-    ldx #7
--
-    lda $4800+6*8,x
-    sta HUD_BITMAP+320+304,x
-    lda $4800+12*8,x
-    sta HUD_BITMAP+320+312,x
-    dex
-    bpl -
-    ldx #1
--
     lda #$10
-    sta HUD_SCREEN+78,x
-    sta HUD_SCREEN+118,x
-    lda title+21,x
+    sta HUD_SCREEN+79
+    sta HUD_SCREEN+119
+    lda title+21
     sec
     sbc #48
-    tay
-    lda digit_index,y
-    tay
-    txa
-    pha
-    asl
-    asl
-    asl
     tax
-!for i,0,4 {
-    lda numbers+i,y
-    sta HUD_BITMAP+640+304+2+i,x
-}
-    pla
+    ldy digit_index,x
+    lda title+22
+    sec
+    sbc #48
     tax
-    dex
-    bpl -
+    lda digit_index,x
+    tax
+    lda #0
+    sta badge_pos
+-
+    lda numbers,y
+    asl
+    asl
+    sta g_tmp
+    lda numbers,x
+    lsr
+    lsr
+    ora g_tmp
+    stx badge_digit
+    ldx badge_pos
+    sta HUD_BITMAP+640+312+2,x
+    lda floor_letters,x
+    sta HUD_BITMAP+320+312+2,x
+    inc badge_pos
+    ldx badge_digit
+    inx
+    iny
+    lda badge_pos
+    cmp #5
+    bcc -
+
     rts
+badge_pos: !byte 0
+badge_digit: !byte 0
+floor_letters: !byte $e8,$88,$c8,$88,$8e
 ; Three aligned VIC sprites. Enemy bullets, ordinary flames and the
 ; final boss's larger hollow fireball read differently at a glance.
 !if * > $7340 { !error "Stats overlap projectile sprites" }

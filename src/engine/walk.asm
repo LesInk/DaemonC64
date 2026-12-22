@@ -74,7 +74,9 @@ walk_scan:
     jsr scan_panels
     lda #$fd
     sta $dc00
+left_shift_sample:
     lda $dc01
+left_shift_release:
     eor #$ff
     sta walk_keys                  ; 3 W A 4 ... S
     lda #$fb
@@ -290,10 +292,8 @@ walk_count: !byte 1,2,3,4,4,8
 walk_offset: !byte 0,1,3,6,10,14
 walk_angles:
     !byte 0                          ; bolt
-    !byte 0,4                        ; forward and backward
+    !byte 0,0                        ; aimed pair, delayed second bolt
     !byte 7,0,1                      ; fan
     !byte 0,2,4,6                    ; cross
     !byte 1,3,5,7                    ; diagonal
     !byte 0,1,2,3,4,5,6,7            ; nova
-walk_names:
-    !scr "bolt    ","twin    ","fan     ","cross   ","diagonal","nova    "

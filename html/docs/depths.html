@@ -18,16 +18,12 @@
 </div></nav>
 <main>
 <h1 id="dungeon-floors">Dungeon floors</h1>
-<p>Use the C64 <strong>+</strong> and <strong>-</strong> keys to change floors from anywhere in play.
-With the US symbolic VICE layout these are <strong>Shift + =</strong> and <strong>-</strong> on
-the main keyboard. Release the key between floors. Wait for the CARVE
-bar to finish. The two digits by the selected skill give the floor number.</p>
+<p>Walk onto the dark-blue 2x2 stairs to descend. Light-blue stairs go up
+one floor and open the shop from floor 1. In town click <strong>DESCEND</strong> or
+press <strong>+</strong>. Use <code>--dev</code> for free travel with the <strong>+</strong> and <strong>-</strong> keys.</p>
 <ul>
-<li><strong>+</strong> in town enters floor 1 or resumes the suspended floor. In the
-dungeon it takes you one floor deeper, like the dark-blue stair.
-Floor 16 is the limit.</li>
-<li><strong>-</strong> goes up one floor, like the light-blue stair. From floor 1 it
-opens the shop. Trading pauses and preserves the live floor.</li>
+<li>The CARVE bar advances while the playfield stays black. The split
+interrupt restores the middle after all 18 screen rows are ready.</li>
 <li>Descending lands the knight near the entrance. Ascending lands the
 knight beside the previous floor's exit. Each arrival waits for a
 successful movement step, including when you return from town.</li>
@@ -44,8 +40,10 @@ Pick up anything you want to keep. Restart in settings starts a new campaign.</p
 creatures get scheduled turns, including those outside the camera.
 A small monster starts with 4 HP and gains 1 per floor after the first.
 Medium monsters start with 10 and gain 2. Large ones start with 24 and
-gain 3. On floor 15 these totals are 18, 38 and 66 HP. Melee damage
-still follows <a href="cavern-combat.html">size</a>. Deeper floors also increase
+gain 3. On floor 15 these totals are 18, 38 and 66 HP. From floor 4
+through 15, eight <a href="#elite-monsters">elites</a> per floor have special
+abilities and guaranteed gear rolls.
+See the <a href="balance.html#enemy-strength">damage table</a> for all four depth bands. Deeper floors also increase
 the <a href="equipment.html#rarity-by-floor">odds of higher gear tiers</a>.</p>
 <div class="wrap"><table>
 <thead>
@@ -120,6 +118,46 @@ the <a href="equipment.html#rarity-by-floor">odds of higher gear tiers</a>.</p>
 open with a bolt. Dodge sideways and the warden waits to shoot again
 while the beholder moves around you. Inside four squares, the beholder
 tries to open the gap. A spider waits until you are within six squares.</p>
+<h2 id="elite-monsters">Elite monsters</h2>
+<p>Hover over an elite to see its trait and species together. Two elites
+of each kind appear on every floor from 4 to 15. Their size cycles
+from small on floor 4 to medium on 5 and large on 6, then repeats.
+Each has double the normal HP, shorter recovery and physical armor
+that absorbs a quarter of the hit, rounded down. All grant triple XP.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Trait</th>
+<th>Color</th>
+<th>What to watch for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Burning</td>
+<td>Orange</td>
+<td>Leaves fire on bare ground behind it. Step around the trail or cast Frost.</td>
+</tr>
+<tr>
+<td>Vampiric</td>
+<td>Light red</td>
+<td>Melee restores as much HP as the knight actually loses, up to the monster's full health. A blocked hit heals nothing.</td>
+</tr>
+<tr>
+<td>Explosive</td>
+<td>Yellow</td>
+<td>On death, warns nearby players for half a second, then sends eight short fire rays out in sequence. Back away before the burst.</td>
+</tr>
+<tr>
+<td>Enchanted</td>
+<td>Cyan</td>
+<td>Fires three diverging fireballs at range and closes the gap between volleys.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Burning trails share the <a href="cavern-combat.html">dragon fire</a> limit of one new
+flame per active tick. They leave other ground objects intact. The two
+Explosive timers are independent. A voluntary town visit freezes them.</p>
 <h2 id="how-the-rosters-fit">How the rosters fit</h2>
 <p>The eight styles repeat. Each new group of eight floors advances the
 medium column by one row and the large column by three, wrapping at the
@@ -136,39 +174,50 @@ pads clear. <a href="../../src/engine/tactics.asm">Tactics</a> use the existing 
 budget, movement checks and shared 16-slot projectile pool.</p>
 <h2 id="floor-16">Floor 16</h2>
 <p><img src="../../docs/images/final-arena.png" alt="Cindermaw in the arena with fire on the ground and a cyan portal beside the knight" /></p>
-<p>The Lair is a single open room. <strong>Defeat Cindermaw to win</strong>, even with
-guards still standing. The red 4x4 demon has 160 HP and holds the
-center of the arena. Hover over any part of the demon to see its HP.
-Twelve leeches, skeletons and golems guard the room. There is an up
-stair and no down stair.</p>
-<ul>
-<li>Sidestep the large fireball. The first shot comes after one active
-second, then every 1.5 seconds if there is a free missile slot.
-A hit deals 12 fire damage before defenses.</li>
-<li>Stay clear of the orange flames. Each patch lasts three active seconds.
-Stepping or standing on one deals 4 fire damage before defenses.
-The normal hit protection interval applies.</li>
-<li>The entrance stair takes you back to floor 15. A town scroll lets you
-resupply without resetting the fight. Even the flames and projectiles
-wait until your first step back in the arena.</li>
-</ul>
-<p><a href="../../src/engine/finale.asm">The arena code</a> reserves actor 255 on this
-floor. Its sixteen solid tiles all route damage to a single HP counter.
-The boss stays out of the mobile actor lists. The other floors use that
-slot for an ordinary monster.</p>
+<p>The Lair has twelve guards and a stationary 4x4 demon. <strong>Kill the two
+3x3 giants first.</strong> While either lives, the blue core protects Cindermaw.
+A flashing yellow and white core warns of a strike. Hover over the demon
+to see the objective, then his HP and phase.</p>
+<ol>
+<li><strong>Guardian</strong> aims fireballs at your position. Dodge across their path.
+Heavy shots deal 20 fire damage and regular ones deal 12.</li>
+<li><strong>Inferno</strong> alternates a 10-damage cone and three fireballs. When
+<strong>MOVE! GROUND FIRE</strong> appears, leave the marked location within half
+a second. The eruption deals 12 damage or leaves a temporary flame.</li>
+<li><strong>Enraged</strong> attacks faster and adds an eight-way burst. Use the longer
+pause after a burst to attack or drink.</li>
+</ol>
+<p><img src="../../docs/images/inferno.png" alt="Cindermaw in the second phase with a ground fire warning above the arena" /></p>
+<p>Each phase has 160 HP. Cindermaw takes a quarter of physical shot
+damage and half of fire or arcane damage, rounding up per hit.
+Right-click melee deals the full amount. The core turns blue for one second between
+phases. Adjacent attacks deal 16 physical damage. The fire rings burn
+for three seconds and deal 6 fire damage every half second at most.
+These numbers are before defenses. Winning the third phase ends the game.</p>
+<p>A voluntary portal trip freezes the fight. Defeat resets all three phases
+and all twelve guards on return. On floors 1 through 15 the dungeon
+persists after defeat. All living enemies recover full HP when you descend
+from the shop. Slain enemies stay dead.</p>
+<p><a href="../../src/engine/finale.asm">The arena</a> reserves actor 255. Its sixteen solid
+tiles route damage to the <a href="../../src/engine/cindermaw.asm">phase logic</a>.
+Other floors use that slot for an ordinary monster.</p>
 <h2 id="repeat-the-tour">Repeat the tour</h2>
 <p>Run both commands from the repository root with ACME and VICE 3.8.</p>
 <pre><code class="language-powershell">python tools/stress.py --tier dungeon --check-depths --model both
 python tools/stress.py --tier dungeon --check-play --model both
 </code></pre>
 <p>The first requests 1000% emulator speed to shorten the tour. It exercises
-the CIA input pins, checks right-click isolation and town resume, stages
-both stair tiles beside the knight and checks the return layout. It verifies
+the CIA input pins, checks right-click isolation and town resume, checks
+both 2x2 staircases, stages a corner of each beside the knight and
+checks the return layout. It verifies
 2x2 access to all 144 room centers and the exit, all 255 actor footprints,
 health, art and tactics on floors 1 through 15. It runs 40 active frames per floor and tests
-opening moves, recovery and closer attacks for every regular species. The
-finale check exercises arrival, fire, the heavy shot, T, shopping, return,
-expiry under the knight, victory by mouse attack and a new game. Captures and
+opening moves, recovery and closer attacks for every regular species.
+It tests each elite ability on all three body sizes, including protected
+hits, loot under a trail, spread directions and the explosion warning.
+The finale check exercises arrival, fire, the heavy shot, T, shop rarity rolls, return,
+expiry under the knight, defeat, seal protection, all three phases,
+a radial burst, victory and a new game. Captures and
 results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <div class="wrap"><table>
 <thead>
@@ -185,19 +234,19 @@ results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">6,648</td>
-<td style="text-align:right">13,646</td>
-<td style="text-align:right">14,926</td>
-<td style="text-align:right">12.69%</td>
+<td style="text-align:right">7,311</td>
+<td style="text-align:right">13,748</td>
+<td style="text-align:right">15,028</td>
+<td style="text-align:right">12.09%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">6,638</td>
-<td style="text-align:right">13,633</td>
-<td style="text-align:right">14,913</td>
-<td style="text-align:right">24.13%</td>
+<td style="text-align:right">7,256</td>
+<td style="text-align:right">13,697</td>
+<td style="text-align:right">14,977</td>
+<td style="text-align:right">23.80%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

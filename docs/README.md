@@ -1,5 +1,6 @@
 # Project documentation
 
+- [Balance review and tuning](balance.md) compares five builds and three progression runs against the final boss.
 - [Controls](controls.md) covers the game and VICE setup.
 - [Equipment and treasure](equipment.md) covers leveling up, equipment, item powers and drop chances.
 - [Dungeon floors](depths.md) covers travel, monster tactics and the final showdown.

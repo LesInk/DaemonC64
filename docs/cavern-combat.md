@@ -7,20 +7,18 @@ The PRG starts at the town counter. Combat waits for your first successful step 
 
 ## Level and encounters
 
-![The knight fires Nova beside a cyan town portal in the first cave. A green dragon and two skeletons guard the passage.](images/cave-gameplay.png)
-
-This v0.04 view shows the knight's Nova and the old cyan ring. The
-current [town portal](controls.md#town-scrolls) covers four cells, as
-shown in the [final arena](depths.md#floor-16). The blue segments
-below the six skills track [experience](equipment.md#leveling-up).
+![The knight fires Nova near the entrance stairs and a green dragon.](images/cave-gameplay.png)
+The blue segments below the six skills track [experience](equipment.md#leveling-up).
 
 One PRG holds [15 generated floors and a final arena](depths.md).
 Each generated floor has 255 monsters and a distinct combination of three
 tactics. Floor 16 has twelve guards and a stationary 4x4 red demon.
 Defeating the demon ends the game immediately.
 The table below describes the first floor. Each floor after the first adds
-1, 2 or 3 HP by size, including the guards on floor 16. Cindermaw stays
-at 160 HP.
+1, 2 or 3 HP by size, including the guards on floor 16. Cindermaw has [three 160 HP phases](depths.md#floor-16).
+From floors 4 through 15, eight [elites](depths.md#elite-monsters) have twice their
+normal health and one of four special abilities.
+See the [balance review](balance.md) for the damage progression.
 
 The game builds the 64 by 64 tile level (128 by 128 character cells)
 on the 6510. `generate.asm` seeds a 16-bit shift register from input timing
@@ -30,10 +28,17 @@ Random extra passages add loops. Doorways from two to eight cells wide
 produce both narrow passages and joined rooms.
 This is a different layout from the fixed [scripted tour](full-dungeon.md).
 
+![The CARVE progress line above a black playfield, with the HUD still visible](images/carve.png)
+
+During CARVE the raster interrupt keeps the middle split in the black
+mode normally used between bands. The game restores character mode
+only after drawing all 18 rows with the new font and colors. The top
+line, mouse, HUD and music keep running.
+
 Generation runs in phases. Clear old world and actor state, carve two
 sites per frame, convert the wall mask one row at a time, then populate
 the rooms. This keeps the raster and SID active while building. The entry
-and exit remain at (3,3) and (122,122). The starting area is predictable,
+and exit occupy 2x2 patches from (2,2) to (3,3) and (121,121) to (122,122). The starting area is predictable,
 while passage choices, loot and initial movement directions vary.
 The 147 initial drops include one roll in each of the other 143 sites,
 two coins near the knight and both potions. The assembly game ignores
@@ -72,7 +77,7 @@ get stuck at obstacles. Click-to-walk uses local steering too.
 
 The player has 12 ticks of protection after a hit. A monster flashes red
 for eight active ticks before resuming or dying. Death restores all covered
-ground before placing loot. The roll gives gold 50% of the time,
+ground before placing loot. An ordinary monster rolls gold 50% of the time,
 equipment 27%, and a health potion up to 10%, depending on monster size
 and the player's belt. An occupied drop area can prevent placement.
 Gold shows a half-second notice with the actual amount. See
@@ -85,7 +90,7 @@ in RAM, including enemies, loot, discovery and missiles. It sells the ten
 equipment types, two potions and town scrolls. The two ring positions accept the same
 class of item. The 24-bit unsigned wallet saturates at 16,777,215 gold.
 The counter quotes [buy and sale prices](equipment.md#item-levels-and-prices)
-from rarity and item level. Shift-click sells immediately. Press C to
+from item type, rarity and level. Stock changes when the floor changes. Shift-click sells immediately. Press C to
 replace the counter with the character sheet while keeping the bag open.
 Both views allow skill inspection and selection.
 
@@ -104,9 +109,12 @@ See [content budget](capacity.md) for resident expansion and disk options.
 The game keeps the selected item in its original slot until both ends of
 a trade or swap are valid. Drops test the whole footprint. A large item
 temporarily covered by a monster stays put until all quarters can be
-recovered. All gear uses 2x2 chests colored by rarity on the ground
-and individual icons in the sheets.
-The mana potion count sits immediately to the right of its bulb.
+recovered. All four cells of a 2x2 drop use the item's rarity color.
+A partially hidden item keeps its correct outline and color on the
+exposed side.
+Hover over the drop to see its resale value. Both potion counts sit one
+row up beside their bulbs. The floor label occupies the last character
+column. Neither the counts nor the label share minimap border colors.
 
 Esc opens a clickable menu. Master volume ranges from 0 to 11. Music
 can be muted separately from combat effects. With smooth scrolling off,
@@ -121,21 +129,25 @@ to town. The next descent creates a fresh dungeon.
   combat and preserve shots. The tight copy loop samples the mouse and
   buffers Q/E. Hold movement or fire through the pan to resume.
   The keyboard scanner checks that the shared PB4 line is released
-  outside the M column and requires two successive M samples. A press
+  outside the selected column and requires two successive samples for
+  M, C and Space. A press
   that starts on the belt cannot turn into a shot by dragging.
 - `game.asm`, `combat.asm` and `enemies.asm` keep a list of actor IDs for
   each top row. The impact tile gives its vertical offset in a shape.
   This identifies the owner without another 16 KB occupancy plane.
   The game services one monster impact per tick and retries simultaneous
   contacts. The scheduler attempts up to eight monster turns, yielding
-  early based on the CIA timer and pending screen updates. Diagonal
+  early based on the CIA timer and pending screen updates. Frost
   lowers the limit to four for a second. Cross protects the knight for
   half a second. Both still fire their normal volleys.
 - The shared 16-shot pool alternates two groups of eight. Seven effect
   sprites rotate through visible shots. Sprite zero is the crosshair.
   Players fire directional arrows. Enemies use round bullets, small
   flames and a larger fireball for Cindermaw's attack.
-  Each missile updates every other tick at 1/256-cell precision. Bolt,
+  Each missile normally updates every other tick at 1/256-cell precision.
+  The CIA timer can defer a cast or the rest of a missile group when a
+  busy frame needs the remaining time to publish the playfield. The
+  starting slot rotates. Movement and expired hit flashes run first. Bolt,
   Twin and Nova have 36 updates and the other player shots have 32.
   A straight Bolt travels up to 15.75 cells. Formations wait for enough
   slots. Holding fire retries without spending mana on rejected casts.
@@ -183,14 +195,17 @@ into three pairs followed by four triples. Each loop copies columns
 10, 21 and 32, then 9, 20 and 31, continuing down to 0, 11 and 22.
 The short first bands let the VIC fetch each old row before the CPU
 writes the next view. The extra column covers horizontal half steps.
-The loop uses the 6510 LAX instruction to read a character into A and
-X together, so X can index the color table.
+Preparation resolves each world row into separate character and color
+rows. This lets a sword of any rarity use the same four glyphs. A full
+copy reads both planes directly. The two loads take the same number of
+cycles as the previous character load and indexed palette lookup.
 
-The code runs in RAM. Preparation and light vertical frames write the
-high bytes of the source addresses into the LAX instructions. A jump
-sets the destination pages directly. Each full copy patches the low
-bytes for the current offset. Only the main loop touches these operands.
-The scripted anchor and dungeon tours retain their original copy code.
+The code runs in RAM. Preparation and light vertical frames select
+the source pages. Each full copy updates the low address bytes in
+seven groups of rows that share offsets. The
+[row tables](../src/engine/pan-rows.asm) keep each indexed read inside
+one page. Only the main loop patches the operands. The scripted
+anchor and dungeon tours retain their original copy code.
 
 During a vertical pan, every second frame needs a full 18-row copy. On the other
 frames the camera can prepare the extra bottom row. When moving up,
@@ -217,20 +232,25 @@ free melee, click movement and camera jumps,
 then stages small encounters in RAM to isolate behavior. It drives the
 1351 counters and CIA buttons, checks cursor pixels across raster splits,
 all six powers, cardinal aim assistance, overlapping shots, walls, trim,
+the black CARVE playfield, right-click melee and expiry on the strike tick,
 range, capacity, regeneration, attack poses, fire trails, a complete score, track changes,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
-map discovery and restoration. A separate fixture mixes the first
-65 low tile IDs with the 119 equipment codes. It checks every visible playfield pixel in 142 frames
-per model, including both directions on each axis, the longest 12-cell
+map discovery and restoration. A separate fixture mixes 55 terrain, actor
+and supply IDs with 2x2 equipment at different levels and rarities.
+It checks every visible playfield pixel in 142 frames per model,
+including items clipped at either edge, both directions on each axis, the longest 12-cell
 sweeps and direct jumps. It checks that the header and HUD stay fixed
 and verifies both the free space below enemy RAM and the large free block
 before the HUD matrix. The automated run mutes host audio.
-Check sound balance and physical pointer feel in the interactive build.
+The [balance trials](balance.md#full-health-trials-after-tuning) cover
+the final fight and progression through the campaign at accelerated
+emulator speed. Check sound balance and physical pointer feel in the
+interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 10,860 | 13,756 | 15,036 | 12.04% | 0 | 0 |
-| PAL | 9,720 | 13,737 | 15,017 | 23.60% | 0 | 0 |
+| NTSC | 10,889 | 14,018 | 15,298 | 10.51% | 0 | 0 |
+| PAL | 9,745 | 13,992 | 15,272 | 22.30% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

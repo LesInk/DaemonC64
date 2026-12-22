@@ -104,7 +104,7 @@ shift_right: !byte 0
 back_to_shop:
     lda #0
     sta fitting
-    jmp visit_town
+    jmp open_counter
 shop_controls:
     lda panel_keys
     and #1
@@ -114,6 +114,11 @@ shop_controls:
     sta fitting
     lda #3
     jmp panel_open
+shift_active:
+    lda walk_keys
+    and #128
+    ora shift_right
+    rts
 item_click:
     lda panel
     cmp #6
@@ -127,9 +132,7 @@ fitting_sale:
 check_shift:
     lda held
     bne item_normal
-    lda walk_keys
-    and #128
-    ora shift_right
+    jsr shift_active
     beq item_normal
     lda pack,x
     beq item_normal
@@ -215,4 +218,4 @@ shop_detail: !scr " dmg 00x0           "
 skill_offset: !byte 0,10,20,30,40,50
 skill_detail:
     !scr "aimed bolt","twin shot ","wide fan  "
-    !scr "guard .5s ","slow 1s   ","all sides "
+    !scr "guard .5s ","ice 1s    ","stun ring "

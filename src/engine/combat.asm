@@ -8,6 +8,12 @@ combat_step:
     jsr burn_contact
     jsr expire_pose
     jsr expire_flash
+    ; A step over loot can coincide with an XP payout, item inspection
+    ; and a fresh volley. Keep the queued cast for the next frame if
+    ; we have spent 28 timer pages already. Never skip the expiry rings.
+    jsr sample_budget
+    cmp #28
+    bcs turns_done
     jsr try_cast
     lda victory
     bne turns_done
@@ -39,7 +45,7 @@ next_turn:
     lda a_size,x
     cmp #4
     beq skip_turn
-    jsr enemy_turn
+    jsr monster_action
 skip_turn:
     inc a_cursor
     bne +
@@ -58,6 +64,10 @@ try_cast:
     beq cast_done
     lda #0
     sta walk_cast
+    cpx #7
+    bne +
+    jmp try_melee
++
     dex
     lda mana
     sec
@@ -145,6 +155,13 @@ bolt_loop:
     stx bolt_index
     lda shot_life,x
     beq bolt_skip
+    ; Leave time for a collision, its dirty cells and the lower border.
+    ; The starting slot rotates, so deferred missiles get another turn.
+    jsr sample_budget
+    cmp #36
+    bcc +
+    rts
++
     jsr advance_bolt
     lda victory
     beq bolt_skip
@@ -177,6 +194,10 @@ bolt_skip:
 .done:
 }
 advance_bolt:
+    lda shot_life,x
+    bpl +
+    jmp delay_twin
++
     +integrate shot_fx,shot_x,shot_vx
     +integrate shot_fy,shot_y,shot_vy
     ldy shot_y,x
@@ -347,13 +368,13 @@ bolt_show:
     sta shot_color,y
     rts
 bolt_colors: !byte 3,14,5,7,10,1,15,7,8,10
-spell_harm: !byte 2,4,3,12
+spell_harm: !byte 2,4,3,20
 ; Physical weapons, fire magic and arcane magic. Classify each
 ; projectile at impact so arrows still use DEX after a skill switch.
 PHYSICAL = 0
 FIRE = 1
 ARCANE = 2
-damage_school: !byte PHYSICAL,PHYSICAL,FIRE,ARCANE,FIRE,ARCANE,PHYSICAL,FIRE,FIRE,FIRE
+damage_school: !byte PHYSICAL,PHYSICAL,FIRE,ARCANE,ARCANE,ARCANE,PHYSICAL,FIRE,FIRE,FIRE
 incoming_type: !byte 0
 outgoing_type: !byte 0
 shown: !byte 0
@@ -363,7 +384,6 @@ bolt_index: !byte 0
 ; The list indexed by top row turns an impact into a stable monster ID.
 ; Every enemy tile, even the transparent tile between a dragon's legs,
 ; has a known vertical offset within its parent shape.
-tile_offset: !byte 0,0,0,0,1,1,0,0,0,0,0,0,1,1,1,2,2,0,0,0,0,0,0,0,0,2
 actor_relink:
     lda a_oldy
     cmp a_newy
@@ -454,11 +474,13 @@ spell_attack:
     adc spell_bonus
 hit_value:
     sta damage
+    jsr apply_control
     lda power+3
     beq take_hit
     ldy #1
     jsr restore_stat
 take_hit:
+    jsr elite_armor
     lda a_size,x
     cmp #4
     bne +
@@ -504,6 +526,7 @@ expire_flash:
     lda enemy_hp,x
     bne repaint_actor
     stx a_actor
+    jsr arm_explosion
     jsr unlink
     jsr gain_xp
     jsr drop_coin

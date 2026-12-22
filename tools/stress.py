@@ -380,6 +380,8 @@ def build(args, model, out):
             command.insert(1,"-DDUNGEON=1")
     if args.play:
         command.insert(1, '-DWALK=1')
+        if args.dev:
+            command.insert(1, '-DDEVELOPMENT=1')
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     (out / 'build.log').write_text(result.stdout + result.stderr)
     if result.returncode:
@@ -493,7 +495,8 @@ def run_model(args, model, out):
             raise RuntimeError('Unexpected VICE speed/initial-warp/autostart-warp settings')
         if args.check_play:
             from walk_reference import verify
-            result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance, args.check_depths, args.check_gear)
+            result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance, args.check_depths,
+                            args.check_gear, args.check_balance, args.check_builds, args.check_campaign)
             report['scenarios'].append(result)
             report['frames'] = result['frames']
             report['pass'] = True
@@ -746,6 +749,11 @@ def main():
     parser.add_argument('--scenario', type=int, choices=range(8), help='single-scenario diagnostic; not acceptance')
     parser.add_argument('--warmup', type=int)
     parser.add_argument('--visible', action='store_true')
+    parser.add_argument('--dev', action='store_true', help='play with +/- travel and in-place resurrection for testing')
+    parser.add_argument('--check-builds', action='store_true', help='compare five builds across six levels in accelerated VICE')
+    parser.add_argument('--check-campaign', nargs='?', const=48, type=int, metavar='KILLS',
+                        help='verify XP and gear across 15 floors with 1-128 staged kills per floor (default 48)')
+    parser.add_argument('--check-balance', action='store_true', help='stage full-health boss fights in accelerated VICE')
     parser.add_argument('--check-gear', action='store_true', help='exercise gear, drops and powers in accelerated VICE')
     parser.add_argument('--check-depths', action='store_true', help='tour all floors and test monster tactics in accelerated VICE')
     parser.add_argument('--check-play', action='store_true', help='run automated combat, 1351, exploration and timing checks on the playable PRG')
@@ -759,21 +767,26 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
-    if args.check_gear:
-        if args.check_depths:
-            parser.error('Run --check-gear separately from --check-depths')
-        args.output = args.output or ROOT / 'build' / 'gear-check'
+    if args.check_campaign is not None and not 1 <= args.check_campaign <= 128:
+        parser.error('--check-campaign takes 1 to 128 distinct kills per floor')
+    accelerated = [name for name in ('balance', 'builds', 'campaign', 'gear', 'depths')
+                   if getattr(args, 'check_' + name)]
+    if len(accelerated) > 1:
+        parser.error('Run each accelerated gameplay check separately')
+    if accelerated:
         args.check_depths = True
-    if args.check_depths:
+        name = 'depth' if accelerated[0] == 'depths' else accelerated[0]
+        args.output = args.output or ROOT / 'build' / (name + '-check')
         if args.check_play:
             parser.error('Run --check-play separately at stock speed')
         args.check_play = True
-        args.output = args.output or ROOT / 'build' / 'depth-check'
     if args.check_play:
         if args.play or args.build_only:
             parser.error('--check-play runs the playable build automatically. Omit --play and --build-only.')
         args.play = True
         args.output = args.output or ROOT / 'build' / 'walk-check'
+    if args.dev and (not args.play or args.check_play):
+        parser.error('--dev requires interactive play')
     if args.play:
         if (args.tier != 'dungeon' or args.effects is not None or args.frames is not None
                 or args.warmup is not None or args.full or args.baseline or args.overload

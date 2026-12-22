@@ -18,7 +18,7 @@
 </div></nav>
 <main>
 <h1 id="diabloc64">DiabloC64</h1>
-<p><a href="docs/cavern-combat.html#level-and-encounters"><img src="../docs/images/cave-gameplay.png" alt="DiabloC64 v0.04 on floor 1. The knight fires Nova near a green dragon and an open town portal. The blue XP bar sits below the skills." /></a></p>
+<p><a href="docs/cavern-combat.html#level-and-encounters"><img src="../docs/images/cave-gameplay.png" alt="DiabloC64 on floor 1. The knight fires Nova near a green dragon and the entrance stairs. The blue XP bar sits below the skills." /></a></p>
 <p><a href="docs/equipment.html"><img src="../docs/images/item-inspection.png" alt="DiabloC64 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels." /></a></p>
 <p><a href="#play-in-vice">Play the current build in VICE</a> · <a href="https://github.com/LesInk/DiabloC64/releases/tag/v0.04">Download v0.04 for NTSC or PAL</a></p>
 <p>A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
@@ -27,10 +27,15 @@ The campaign has 15 generated floors and a final arena.
 Take the dark-blue stairs down, then defeat Cindermaw on floor 16 to win.
 Light-blue stairs go back up. Each arrival pauses combat until your first step.</p>
 <p>Collect <a href="docs/equipment.html">equipment and treasure</a> in seven rarities.
-Deeper floors bring tougher enemies and better odds of rare loot. Hover
-to see the item level, bonuses, powers and shop price. In town, press <strong>C</strong>
+Deeper floors bring tougher enemies and better odds of rare loot.
+The whole item on the ground matches its rarity color. Hover
+to see the item level, bonuses, powers and resale value. In town, press <strong>C</strong>
 to equip gear, <strong>Shift-click</strong> to sell, and <strong>C</strong> again to trade. You can
 also inspect and select skills before entering the dungeon.</p>
+<p>From floor 4, watch for <a href="docs/depths.html#elite-monsters">elite monsters</a>.
+Hover to identify their abilities. Back away from a fallen Explosive
+elite before it bursts. A shield icon above the skills means your next
+physical hit will be blocked.</p>
 <h2 id="play-in-vice">Play in VICE</h2>
 <p>The playable build uses Python 3, ACME 0.97 and GTK3 VICE 3.8.
 Run this from the repository root, replacing the paths with your executables.</p>
@@ -59,6 +64,14 @@ Add <code>--model pal</code> for PAL. In VICE, <strong>Alt+M</strong> releases o
 <td>Attack with the selected power, or use melee when adjacent and short on mana</td>
 </tr>
 <tr>
+<td>Right-click an adjacent monster</td>
+<td>Strike without spending mana</td>
+</tr>
+<tr>
+<td>Shift + left-click in the dungeon</td>
+<td>Fire from your position, even at empty ground</td>
+</tr>
+<tr>
 <td>Q / E</td>
 <td>Drink a health or mana potion</td>
 </tr>
@@ -69,6 +82,10 @@ Add <code>--model pal</code> for PAL. In VICE, <strong>Alt+M</strong> releases o
 <tr>
 <td>C / I</td>
 <td>Toggle character or inventory. Open both to equip items</td>
+</tr>
+<tr>
+<td>Space</td>
+<td>Close both sheets or return to the counter in town</td>
 </tr>
 <tr>
 <td>Shift-click in town</td>
@@ -83,12 +100,13 @@ Add <code>--model pal</code> for PAL. In VICE, <strong>Alt+M</strong> releases o
 <td>Open the map or settings</td>
 </tr>
 <tr>
-<td>+ / -</td>
-<td>Test travel down or up one floor from anywhere. Go up from floor 1 to trade in town</td>
+<td>Return after defeat</td>
+<td>Recover in town for 10% of your gold. Survivors heal on descent. The final encounter resets.</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="development">Development</h2>
+<p>See the <a href="docs/balance.html">balance review and trials</a>. Use <code>--dev</code> with <code>--play</code> for +/- travel shortcuts and in-place resurrection.</p>
 <p>The shop preserves the current floor during trade. Travel between dungeon floors
 regenerates the destination from its seed. Your character carries over,
 but monsters, ground loot and exploration reset. See the
@@ -96,7 +114,9 @@ but monsters, ground loot and exploration reset. See the
 <p>The playable assembly entry point is
 <a href="../src/DiabloC64.asm"><code>src/DiabloC64.asm</code></a>. To check gameplay and frame timing in
 VICE on both video standards, use the same executable paths with
-<code>python tools/stress.py --tier dungeon --check-play --model both</code>.</p>
+<code>python tools/stress.py --tier dungeon --check-play --model both</code>.
+The <a href="PROJECT_PLAN.html#verification">verification commands</a> also cover
+equipment, progression, elite abilities and final boss fights.</p>
 <p><a href="docs/controls.html">Controls</a> · <a href="docs/cavern-combat.html">Game mechanics and timing results</a> · <a href="docs/capacity.html">Memory and disk budget</a> · <a href="docs/index.html">All documentation</a></p>
 <h2 id="offline-documentation">Offline documentation</h2>
 <p>Open <a href="index.html">html/index.html</a> in a browser after downloading or

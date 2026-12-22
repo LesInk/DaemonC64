@@ -35,24 +35,28 @@ bolt_floor:
     lda depth
     cmp #DEPTH_COUNT
     beq trail_done
+    lda shot_y,x
+    sta a_top
+    jsr ignite_floor
+    ldx bolt_index
+trail_done:
+    jmp bolt_show
+
+; (srcptr),Y addresses bare ground. Both sources share the same
+; expiry ring so two new fires never compete for the same slot.
+ignite_floor:
     ldx breath_slot
     lda burn_x,x
-    bne trail_reload
+    bne no_embers
     lda #FIRE_TILE
     sta (srcptr),y
     tya
     sta burn_x,x
     inc ember_count
     sta a_left
-    ldy bolt_index
-    lda shot_y,y
+    lda a_top
     sta burn_y,x
-    sta a_top
-    jsr ground_dirty
-trail_reload:
-    ldx bolt_index
-trail_done:
-    jmp bolt_show
+    jmp ground_dirty
 
 ; Voice 3 is shared with impacts. Give the breath sweep the priority
 ; of a normal launch so the sound of taking damage always cuts in.
@@ -64,7 +68,7 @@ whoosh:
     sta fx_pending
     rts
 ; Secondary effects cost no extra slots. Cross guards for half a
-; second and Diagonal slows turn scheduling for a second. Missiles
+; second and Frost slows turn scheduling for a second. Missiles
 ; continue moving. Never shorten an existing resurrection grace.
 cast_utility:
     ldx walk_power

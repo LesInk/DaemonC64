@@ -1,10 +1,8 @@
-; A floor item is its own record. Four bytes encode a tier (0..6),
-; a type (1..10) and a zero-based item level (0..31). Every quadrant
-; maps directly to a colored glyph, including during a camera pan.
-;   TL $80 + tier*16 + type-pair (pair 4 uses $f0+tier instead)
-;   TR base+4 + type parity*2 + level bit 4
-;   BL base+8 + level bits 3..2, BR base+12 + level bits 1..0.
-; Monsters restore the same four bytes through their normal underlays.
+; Both rows of a 2x2 item carry its type on the left and rarity on
+; the right. The low bits store a zero-based level, 0..31.
+; TL 128+4*type+level[1:0]   TR 208+2*rank+level[4]
+; BL 168+4*type+level[3:2]   BR 224+2*rank+level[4]
+; Type is zero-based here. The duplicated bit keeps both rows symmetric.
 box_cells: !fill 4,0
 box_base: !byte 0
 box_pair: !byte 0
@@ -18,6 +16,12 @@ loot_check:
     beq loot_return
     bcc +
     jmp use_portal
++
+    cmp #32
+    bcc +
+    ; The other three quadrants are interleaved up/down pairs.
+    and #1
+    ora #28
 +
     cmp #28
     beq use_stair
@@ -63,57 +67,52 @@ pick_gear:
 ; Share the decoder between hover and collection. If a monster
 ; covers any part, defer collection until all four cells can be read.
 read_box:
-    cmp #240
-    bcs box_top
-    pha
-    and #4
-    beq +
+    cmp #208
+    bcc box_left
     dec gx
-+
-    pla
-    and #8
-    beq box_top
+    cmp #224
+    bcc box_top
+    bcs box_lower
+box_left:
+    cmp #168
+    bcc box_top
+box_lower:
     dec gy
 box_top:
     lda #0
     sta box_pass
     jsr scan_box
     bcc box_fail
-    lda box_cells+1
-    and #$70
-    sta box_base
     lda box_cells
-    cmp #240
-    bcc +
-    lda #4
-+
-    and #7
-    asl
-    sta box_pair
-    lda box_cells+1
-    and #2
-    lsr
-    ora box_pair
-    clc
-    adc #1
-    ora box_base
-    pha
-    lda box_cells+1
-    and #1
-    asl
-    asl
+    and #3
     sta box_pair
     lda box_cells+2
     and #3
-    ora box_pair
     asl
     asl
-    sta box_pair
-    lda box_cells+3
-    and #3
     ora box_pair
     sta gear_level
-    pla
+    lda box_cells+1
+    and #1
+    beq +
+    lda gear_level
+    ora #16
+    sta gear_level
++
+    lda box_cells
+    sec
+    sbc #128
+    lsr
+    lsr
+    clc
+    adc #1
+    sta box_pair
+    lda box_cells+3
+    and #14
+    asl
+    asl
+    asl
+    ora box_pair
     rts
 box_fail:
     lda #0
@@ -201,57 +200,45 @@ place_item:
     sta (dstptr),y
     rts
 encode_gear:
-    and #$f0
-    sta box_base
-    lda placed_tile
     and #15
-    sec
-    sbc #1
-    lsr
-    sta box_pair
-    lda #0
-    rol
+    tax
+    dex
+    txa
     asl
-    ora #4
+    asl
+    ora #128
+    sta box_base
+    lda gear_level
+    and #3
     ora box_base
+    sta (dstptr),y
+    iny
+    lda placed_tile
+    and #$70
+    lsr
+    lsr
+    lsr
+    ; Use bit zero for the high level bit, preserving the rank bits.
     ldx gear_level
     cpx #16
-    bcc +
-    ora #1
-+
-    iny
+    adc #208
     sta (dstptr),y
-    dey
-    lda box_pair
-    cmp #4
-    bcc +
-    lda box_base
-    lsr
-    lsr
-    lsr
-    lsr
-    and #7
-    ora #$f0
-    bne ++
-+
-    ora box_base
-++
-    sta (dstptr),y
+    pha
     tya
     ora #128
     tay
-    txa
-    lsr
-    lsr
-    and #3
-    ora #8
-    ora box_base
+    pla
+    clc
+    adc #16
     sta (dstptr),y
-    iny
-    txa
+    dey
+    lda gear_level
+    lsr
+    lsr
     and #3
-    ora #12
     ora box_base
+    clc
+    adc #40
     sta (dstptr),y
     rts
 box_pointer:

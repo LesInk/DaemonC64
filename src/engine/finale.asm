@@ -12,7 +12,15 @@ fire_wave: !byte 0
 reset_floor_events:
     lda #1
     sta a_size+BOSS_ID
+    sta boss_phase
     lda #0
+    sta phase_rest
+    sta attack_number
+    sta eruption
+    sta ember_life
+    sta fire_delay
+    jsr clear_blasts
+    sta extra_rays
     sta portal_live
     sta portal_trip
     sta victory
@@ -74,17 +82,49 @@ arena_finish:
     sta a_size+BOSS_ID
     lda #BOSS_HP
     sta enemy_hp+BOSS_ID
-!for cell,0,15 {
-    lda #44+cell
-    sta $8000+(BOSS_Y+(cell >> 2))*128+BOSS_X+(cell & 3)
+    ; Each column uses four consecutive rows of the 4x4 footprint.
+    ; The tile IDs are 44..59, so no addition can carry into the next.
+    ldx #3
+-
+    txa
+    clc
+    adc #44
+!for row,0,3 {
+    !if row > 0 { adc #4 }
+    sta $8000+(BOSS_Y+row)*128+BOSS_X,x
 }
-    lda #28
-    sta $8183
+    dex
+    bpl -
     lda #22
     sta $8605
     lda #27
     sta $8389
     jmp mark_stairs
+
+; Keep the old arrival corners (3,3) and (122,122) inside the
+; footprint. IDs alternate up/down so all four quarters agree.
+stamp_stairs:
+    lda #28
+    sta $8102
+    lda #32
+    sta $8103
+    lda #34
+    sta $8182
+    lda #36
+    sta $8183
+    lda depth
+    cmp #DEPTH_COUNT
+    beq +
+    lda #29
+    sta $bcf9
+    lda #33
+    sta $bcfa
+    lda #35
+    sta $bd79
+    lda #37
+    sta $bd7a
++
+    rts
 
 ; Y retains the angle for spread velocity. The renderer ORs bit 6
 ; into the sprite pointer, already set on the three enemy sprites.
@@ -104,72 +144,7 @@ store_missile:
     rts
 hostile_art: !byte $cd,$ce,$ce,$cf
 
-damage_boss:
-    inc hit_used
-    lda #2
-    jsr request_sound
-    lda enemy_hp+BOSS_ID
-    sec
-    sbc damage
-    beq boss_dead
-    bcc boss_dead
-    sta enemy_hp+BOSS_ID
-    rts
-boss_dead:
-    lda #0
-    sta enemy_hp+BOSS_ID
-    inc victory
-    rts
-boss_hint:
-    lda enemy_hp+BOSS_ID
-    ldx #48
-    cmp #100
-    bcc +
-    sbc #100
-    inx
-+
-    stx hud_messages+213
-    jsr two_digits
-    stx hud_messages+214
-    sta hud_messages+215
-    lda #10
-    jmp hud_message
-
-; Schedule the heavy shot after player impacts. On a busy tick defer
-; the attack instead of evicting any of the 16 in-flight projectiles.
-furnace_attack:
-    lda depth
-    cmp #DEPTH_COUNT
-    bne furnace_done
-    dec blast_clock
-    bne furnace_done
-    inc blast_clock
-    jsr sample_budget
-    cmp #30
-    bcs furnace_done
-    ldx #15
--
-    lda shot_life,x
-    beq +
-    dex
-    bpl -
-    rts
-+
-    lda #HALF_SECOND*3
-    sta blast_clock
-    lda #BOSS_X
-    sec
-    sbc a_x
-    sta ai_x
-    lda #BOSS_Y
-    sec
-    sbc a_y
-    sta ai_y
-    ldx #BOSS_ID
-    lda #9
-    jmp enemy_fire
-furnace_done:
-    rts
+!source "src/engine/cindermaw.asm"
 
 ; Ignite one bare cell per tick. Two staggered rings leave lanes to
 ; dodge the heavy bolt. Extinguish in order after three active seconds.
@@ -283,17 +258,36 @@ flame_position:
 ; Test all four cells after movement. A single fire hit uses the same
 ; resistance, ward, grace and priority sound path as enemy fireballs.
 burn_contact:
+    lda fire_delay
+    beq +
+    dec fire_delay
+    bne burn_safe
++
+    lda chill
+    beq +
+    rts
++
 !for n,0,3 {
     lda A_SAVED+n*256
     cmp #FIRE_TILE
     beq burning
 }
+burn_safe:
     rts
 burning:
+    lda #HALF_SECOND
+    sta fire_delay
     lda #FIRE
     sta incoming_type
-    lda #4
-    jmp hurt_fire
+    lda depth
+    cmp #DEPTH_COUNT
+    bne +
+    lda #6
+    jmp reduce_fire
++
+    ldy harm_band
+    lda fire_floor,y
+    jmp reduce_fire
 
 ; The terminal panel blocks movement, travel, menus and combat. A
 ; fresh adventure is an explicit action, never a held fire button.

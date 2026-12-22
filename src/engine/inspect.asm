@@ -12,7 +12,7 @@ tip_name = $4400
 tip_line = $442b
 tip_power = $4453
 
-; $01..$6a = equipment, $80..8a = empty slot, $90..9a = status.
+; $01..$6a = equipment, $80..8a = empty slot, $90..9b = status.
 inspect:
     cmp #128
     bcs +
@@ -59,6 +59,10 @@ cancel_tip:
     jmp panel_header
 new_tip:
     lda tip_new
+    cmp #$c0
+    bcc +
+    jmp stat_tip
++
     cmp #160
     bcc +
     jmp supply_tip
@@ -103,21 +107,6 @@ write_mod:
     jmp write_mod
 mods_done:
     jsr gear_name
-    lda item_rank
-    cmp #4
-    bcs with_power
-    lda tip_side
-    bne with_power
-    lda tip_rows
-    cmp #2
-    bcc +
-    ldx #1
-    jsr paint_row
-+
-    lda #1
-    sta tip_rows
-    jmp tip_numbers
-with_power:
     lda #2
     sta tip_rows
     ldy #31
@@ -151,11 +140,8 @@ with_power:
     cmp #6
     bne ward_tip
     jsr unique_tip
-    lda tip_side
-    beq +
+    ; End the power on a word boundary before the price.
     ldx item_type
-    ; End the description on a word boundary before the sale price.
-    ; Keep the original full text outside town and on HUD badges.
     ldy shop_power_len-1,x
     lda #32
 -
@@ -166,15 +152,10 @@ with_power:
 +
     jmp tip_numbers
 ward_tip:
-    clc
-    adc item_step
-    asl
-    asl
-    asl
+    jsr ward_index
+    tax
+    lda ward_values,x
     jsr two_digits
-    ldy tip_side
-    beq +
-    ; Leave thirteen columns for SELL 130 GOLD on powered items.
     stx tip_power+12
     sta tip_power+13
     ldx #10
@@ -190,14 +171,6 @@ ward_tip:
     sta tip_power+15
     lda #16
     sta tip_power+16
-    jmp tip_numbers
-+
-    stx tip_power+20
-    sta tip_power+21
-    lda #8
-    sta tip_power+23
-    lda #16
-    sta tip_power+24
     jmp tip_numbers
 shop_power_len: !byte 11,13,12,11,17,13,18,15,14,14
 shop_ward: !scr "ward 5s/10s"
@@ -217,7 +190,7 @@ simple_tip:
     lda tip
     cmp #144
     bcs status_text
-    txa
+    lda slot_type,x
     asl
     asl
     asl
@@ -244,6 +217,7 @@ status_text:
     lda power_words,x
     sta tip_name,y
     inx
+    beq +                  ; Block fills the last 14 bytes of $0700.
     iny
     cpy #22
     bcc -
@@ -266,7 +240,7 @@ power_offset:
     lda power_index,x
     tax
     rts
-power_index: !for i,0,10 { !byte i*22 }
+power_index: !for i,0,11 { !byte i*22 }
 
 ; Each stat uses six cells, including the space before the next one.
 stat_word:

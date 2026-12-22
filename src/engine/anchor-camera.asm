@@ -358,15 +358,12 @@ a_pan_done:
 a_bottom:
     txa
     pha
-    lda a_strip_lo,x
-    sta a_strip
-    lda a_strip_hi,x
-    sta a_strip+1
+    jsr strip_pointers
     ldy #32
 -
-    lax (a_strip),y
+    lda (dstptr),y
     sta $4400+19*40+3,y
-    lda a_palette,x
+    lda (map_a),y
     sta $d800+19*40+3,y
     dey
     bpl -
@@ -393,17 +390,28 @@ a_pack_row:
     lda cache_lo,x
     clc
     adc a_min_x
+!if WALK = 0 {
     sta a_first
     lda cache_hi,x
     sta a_first+1
-!if WALK = 0 {
     lda cache_lo+1,x
     clc
     adc a_min_x
     sta a_second
     lda cache_hi+1,x
     sta a_second+1
+} else {
+    sta srcptr
+    lda cache_hi,x
+    sta srcptr+1
+    ldx a_prep_row
+    jsr strip_pointers
+    ldy a_pan_width
+    jsr draw_ground
+    inc a_prep_row
+    rts
 }
+!if WALK = 0 {
     ldx a_prep_row
     lda a_strip_lo,x
     sta a_strip
@@ -413,11 +421,6 @@ a_pack_row:
 a_pack_cell:
     lda (a_first),y
     tax
-!if WALK {
-    ; Same glyph as a stationary redraw, regardless of its neighbors.
-    lda a_single,x
-    sta (a_strip),y
-} else {
     lda a_group_lo,x
     sta a_pair
     lda a_group_hi,x
@@ -434,18 +437,16 @@ a_pack_cell:
     bne +
     inc a_fault
 +
-}
     dey
     bpl a_pack_cell
     inc a_prep_row
     rts
+}
 
 !if WALK = 0 {
 a_fringe: !binary "build/stress/assets/anchor-colors.bin",16,4
-}
 a_strip_lo: !for i,0,31 { !byte <(PAN_BASE+64*i) }
 a_strip_hi: !for i,0,31 { !byte >(PAN_BASE+64*i) }
-!if WALK = 0 {
 a_draw_strip:
     ; No indexed page crossings: the maximum offset is 20+32 in a
     ; 64-byte aligned row. Only the camera uses these zero-page pointers.

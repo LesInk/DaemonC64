@@ -25,15 +25,14 @@ shop_click:
     jsr shop_item
     sta shop_kind
     jsr buy_price
-    jsr can_pay
+    jsr can_pay_word
     bcc trade_error
     lda shop_kind
     jsr bag_add
     bcs trade_error
-    jsr buy_price
-    bne pay
+    jmp pay_quote
 buy_potion:
-    lda #2
+    lda potion_price
     jsr can_pay
     bcc trade_error
     ldx #0
@@ -47,35 +46,37 @@ buy_potion:
     bcs trade_error
     inc potions,x
     jsr potion_digits
-    lda #2
+    lda potion_price
 pay:
-    sta shop_kind
+    sta shop_price
+    ldy #0
+    sty shop_price+1
+pay_quote:
     lda gold
     sec
-    sbc shop_kind
+    sbc shop_price
     sta gold
-    bcs shop_redraw
     lda gold+1
-    bne +
+    sbc shop_price+1
+    sta gold+1
+    bcs shop_redraw
     dec gold+2
-+
-    dec gold+1
 shop_redraw:
     jmp redraw
 shop_kind: !byte 0
 can_pay:
-    ldx gold+2
-    bne +
-    ldx gold+1
-    bne +
+    ldy #0
+can_pay_word:
     sta shop_price
+    sty shop_price+1
     lda gold
     cmp shop_price
+    lda gold+1
+    sbc shop_price+1
+    lda gold+2
+    sbc #0
     rts
-+
-    sec
-    rts
-shop_price: !byte 0
+shop_price: !word 0
 trade_error:
     jmp deny
 sell_item:
@@ -92,6 +93,10 @@ sell_item:
     sta levels,x
     jmp commit_item
 leave_town:
+    lda fallen
+    beq +
+    jmp return_from_death
++
     jsr town_return
     lda town_ready
     bne +
@@ -138,4 +143,6 @@ drop_held:
     jmp commit_item
 drop_bad:
     jmp deny
+!source "src/engine/elite-attacks.asm"
+!source "src/engine/shield.asm"
 trade_end:

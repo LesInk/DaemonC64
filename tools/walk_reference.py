@@ -2,7 +2,8 @@
 import struct
 
 
-def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=False):
+def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=False,
+           balance=False, builds=False, campaign=False):
     half = 25 if model == 'pal' else 30
     stop = symbols['finish_work']
 
@@ -106,7 +107,17 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         advance(14)
         expect('generating',1)
         write('seed',struct.pack('<H',seed))
-        advance(295)
+        point(250,8)
+        advance(60)
+        monitor.screenshot(out/'carve.png')
+        width, _, _, _, pixels = monitor.last_display
+        if header()[:5] != bytes((3,1,18,22,5)):
+            raise AssertionError('Missing CARVE header')
+        for y in range(16,160):
+            start=(oy+y)*width+ox
+            if any(pixels[start:start+320]):
+                raise AssertionError(f'Non-black pixel in CARVE row {y}')
+        advance(234)
         expect('town_ready',1)
         expect('generating',0)
         expect('a_fault',0)
@@ -131,6 +142,9 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     def verify_floor():
         # Ignore mobile occupants and loot when checking the bare layout.
         world=monitor.memory(0x8000,16384,1)
+        for pos,steps in ((2,(28,32,34,36)),(121,(29,33,35,37))):
+            if tuple(world[129*pos+i] for i in (0,1,128,129))!=steps:
+                raise AssertionError(f'Broken 2x2 stairs at {pos}')
         valid={(x,y) for x in range(127) for y in range(127)
                if all(world[128*y+x+k] not in (1,31) for k in (0,1,128,129))}
         seen={(5,5)}
@@ -230,6 +244,15 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                     budgeted_cycles=budget,reserve_percent=reserve,misses=0,late_splits=0,
                     peak_step=read('c_peak_step',2),passed=True)
 
+    if campaign:
+        from campaign_reference import campaign_tour
+        run = campaign_tour(monitor, symbols, frame_break, advance, read, write, plane, expect,
+                            half, kills_per_floor=campaign)
+        return {**report('campaign'), **run}
+    if balance or builds:
+        from balance_reference import trials
+        runs = trials(advance, read, write, plane, expect, half, matrix=builds)
+        return {**report('builds' if builds else 'balance'), 'trials': runs}
     if gear:
         from gear_reference import check_items, check_counter
         check_counter(monitor, symbols, write, expect)
@@ -281,11 +304,11 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             raise AssertionError(f'Bad price or level: {stats!r}, {quote!r}')
         expect('tip_rows',2)
     point(67,36)
-    check_quote('BUY 5 GOLD',1)
+    check_quote('BUY 10 GOLD',1)
     advance(2)
     monitor.screenshot(out/'shop-buy.png')
     # Three-digit sales must not overwrite a fifth stat or any power.
-    for item,price in ((0x51,114),(0x61,130),(0x6a,130)):
+    for item,price in ((0x51,174),(0x61,244),(0x6a,244)):
         write('bag',item)
         write('bag_levels',31)
         point(171,44)
@@ -294,11 +317,19 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         monitor.screenshot(out/f'shop-price-{item:02x}.png')
     write('bag',0)
     write('bag_levels',0)
-    write('gold',200)
+    write('stock',0x61)
+    write('gold',struct.pack('<H',2439))
     write('char_level',32)
     point(67,36)
+    check_quote('BUY 2440 GOLD',32)
+    button(4,2)
+    expect('bag',0)
+    expect('gold',2439,3)
+    write('stock',0x31)
+    write('gold',struct.pack('<H',837))
+    point(67,36)
     expect('tip',0x31)
-    check_quote('BUY 115 GOLD',32)
+    check_quote('BUY 752 GOLD',32)
     button(4,2)
     expect('bag',0x31)
     expect('bag_levels',31)
@@ -320,7 +351,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     expect('panel',6)
     expect('fitting',0)
     point(171,44)
-    check_quote('SELL 82 GOLD',32)
+    check_quote('SELL 94 GOLD',32)
     # Ground PB4 for the mouse. Supply left Shift after scanning so
     # the simulated pin does not also assert RUN/STOP in another row.
     write(0xdc01,239)
@@ -329,20 +360,21 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     write(0xdc03,0)
     advance()
     expect('bag',0)
-    expect('gold',167,3)
+    expect('gold',179,3)
+    write('stock',1)
     expect('held',0)
     expect('a_play',0,2)
     write('char_level',1)
     write('gold',20)
     button(4,2)
     expect('bag',1)
-    expect('gold',15,3)
+    expect('gold',10,3)
     point(171,44)
-    check_quote('SELL 3 GOLD',1)
+    check_quote('SELL 2 GOLD',1)
     button(17,3)
     expect('held',1)
     button(6,15)
-    expect('gold',18,3)
+    expect('gold',12,3)
     expect('bag',0)
     button(4,2)
     escape()
@@ -388,7 +420,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         raise AssertionError('Two different seeds generated the same dungeon')
     expect('a_fault',0)
     expect('panel',0)
-    expect('gold',13,3)
+    expect('gold',2,3)
     point(24,182)
     expect('mouse_target',7)
     advance(half+4)
@@ -397,7 +429,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     point(79,64)
     expect('mouse_target',11)
     point(32,18)
-    if header()!=monitor.memory(symbols['hud_messages']+29*20,20):
+    if header()!=monitor.memory(symbols['arrival_text'],20):
         raise AssertionError('Wall did not restore the arrival prompt')
     point(59,52)
     expect('mouse_target',12)
@@ -428,7 +460,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     advance(17)
     expect('a_x',4)
     expect('a_y',4)
-    expect('gold',15,3)
+    expect('gold',4,3)
     expect('hud_target',23)
     monitor.screenshot(out/'pickup.png')
 
@@ -532,7 +564,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     button(7,5)
     expect('held',0)
     expect('bag',0)
-    if monitor.memory(0x8000+128*5+7,2,1)!=bytes((128,132)):
+    if monitor.memory(0x8000+128*5+7,2,1)!=bytes((128,208)):
         raise AssertionError('Missing upper sword quadrants after drop')
     sheet(0)
     write('walk_tap',1)
@@ -548,9 +580,9 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     button(17,8)
     expect('armor_rating',0)
     sheet(0)
-    if monitor.memory(0x8000+128*8+17,2,1)!=bytes((130,134)):
+    if monitor.memory(0x8000+128*8+17,2,1)!=bytes((148,208)):
         raise AssertionError('Shield did not drop from the character sheet')
-    arena(items=[(7,5,128),(8,5,134),(7,6,136),(8,6,140)])
+    arena(items=[(7,5,128),(8,5,208),(7,6,168),(8,6,224)])
     write('bag',bytes([1])*16)
     for direction in (1,3):
         write('walk_tap',direction)
@@ -597,6 +629,26 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     click()
     if plane('enemy_hp')[2]!=0:
         raise AssertionError('Free melee never recovered')
+    arena(2,7)
+    write('swing_delay',0)
+    write('a_cursor',30)
+    point(91,60)
+    click(right=True)
+    expect('mana',100)
+    if plane('enemy_hp')[2]!=2 or live():
+        raise AssertionError('Right-click failed to strike with full mana')
+    # The last flash expires after aiming but before a low-mana cast.
+    # A strike on that tick must not search the row list for bare floor.
+    arena(2,7)
+    write('mana',0)
+    write('walk_cast',1)
+    write('swing_delay',0)
+    write('seed',bytes((4,1)))  # no-drop roll 130
+    write(symbols['enemy_hp']+2,0)
+    write(symbols['flash_ring']+1,2)
+    advance()
+    expect('a_fault',0)
+    expect('swing_delay',0)
     # Disabling animation still changes the camera and discovery mask.
     arena()
     write('smooth',0)
@@ -679,7 +731,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     arena(2,22,6)
     write('a_cursor',32)
     point(207,64)
-    click(hold=18)
+    click(hold=2*(half*2//5)+1)
     if live()!=[0,0,0]:
         raise AssertionError(f'Expected three independent bolts, got {live()}')
     expect('mana',85)
@@ -689,7 +741,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     if live():
         raise AssertionError('Missiles did not expire at maximum range')
     # Exercise every belt button and reject an underfunded cast.
-    for i,(cost,count,cooldown) in enumerate(zip((5,8,12,16,18,24),(1,2,3,4,4,8),(8,16,32,32,64,128))):
+    for i,(cost,count,cooldown) in enumerate(zip((5,8,10,16,18,24),(1,2,3,4,4,8),(half*2//5,16,24,half*6,64,128))):
         arena(2,22,6)
         write('a_cursor',32)
         point(67+24*i,186)
@@ -933,12 +985,27 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     # Use visible, stationary animation frames during this pixel test.
     write(0x4800+168*8,monitor.memory(0x4800+172*8,32,1))
     write(0x4800+238*8,plane('flame_art',8))
-    tiles=(*range(65),*range(128,247))
-    world=bytes(tiles[(7*y*y+x*(1+y%3))%len(tiles)] for y in range(58) for x in range(128))
-    write(0x8000,world)
-    sheet(0)
+    tiles=(*range(18),22,25,*range(27,38),*range(41,65))
+    world=bytearray(tiles[(7*y*y+x*(1+y%3))%len(tiles)] for y in range(58) for x in range(128))
     codes=plane('a_single',256)
     inks=plane('a_tint',256)
+    expected_codes=bytearray(codes[t] for t in world)
+    expected_inks=bytearray(inks[t] for t in world)
+    # Interleave real item records with arbitrary terrain. Each pan
+    # crosses both clipped edges. Check every pixel against the same
+    # equipment glyphs as the inventory and a single rarity ink.
+    for y in range(1,57,3):
+        for x in range(1+(y%5),126,7):
+            kind,rank,level=(x+y)%10,(x//7+y)%7,(x+2*y)%32
+            right=208+2*rank+(level>>4)
+            item=(128+4*kind+(level&3),right,168+4*kind+((level>>2)&3),right+16)
+            for q,tile in enumerate(item):
+                pos=128*(y+q//2)+x+q%2
+                world[pos]=tile
+                expected_codes[pos]=196+4*kind+q
+                expected_inks[pos]=(12,1,6,7,8,4,9)[rank]
+    write(0x8000,bytes(world))
+    sheet(0)
     font=monitor.memory(0x4800,2048,1)
     addr=symbols['irq_top']
 
@@ -992,9 +1059,9 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                 row,line=divmod(py+y,8)
                 first=row*128+px//8
                 buf=bytearray()
-                for tile in world[first:first+33]:
-                    v=font[codes[tile]*8+line]
-                    buf.extend(inks[tile] if v&(128>>bit) else 0 for bit in range(8))
+                for pos in range(first,first+33):
+                    v=font[expected_codes[pos]*8+line]
+                    buf.extend(expected_inks[pos] if v&(128>>bit) else 0 for bit in range(8))
                 off=(oy+16+y)*w+ox+31
                 if pix[off:off+256]!=buf[px%8:px%8+256]:
                     x=next(j for j in range(256) if pix[off+j]!=buf[px%8+j])

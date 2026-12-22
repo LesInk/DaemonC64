@@ -45,6 +45,8 @@ CINDERMAW = picture(tuple(row+row[::-1] for row in (
 )))
 BOSS_CODES = [*range(84,97),195,236,237]
 
+STAIRS=(114,115,116,117,119,120,122,136)
+
 def attack_tables(single,tints):
     # Bits 5 and 6 distinguish ground gear, ranged and melee variants.
     codes=single*4
@@ -57,26 +59,27 @@ def attack_tables(single,tints):
     colors[96+25]=1
     colors[64+13]=8
     colors[64+25]=7
-    codes[32:41]=list(range(128,137))
-    colors[32:41]=[9,7,14,12,15,11,8,9,12]
-    # High world IDs encode a rarity and one of sixteen ground tiles.
-    # Use a separate glyph per color so the LAX pan kernel stays unchanged.
+    # Steps are four neighboring cells. Keep 124/125 for atlas markers.
+    for q in range(4):
+        tile=28 if not q else 30+2*q
+        codes[tile:tile+2]=STAIRS[q*2:q*2+2]
+        colors[tile:tile+2]=[14,6]
     codes.extend([0]*128)
     colors.extend([0]*128)
     codes[41:44]=[137,138,139]
     colors[41:44]=[7]*3
     codes[44:65]=BOSS_CODES+[238,168,169,170,171]
     colors[44:65]=[2]*16+[8]+[3]*4
-    for tile in (18,19,20,21,23,24,26,*range(32,41)):
-        colors[tile]=12
-    # A 2x2 chest uses four palette-specific characters. The low
-    # bits within each quadrant store the level and gear class.
-    for rank,ink in enumerate((12,1,6,7,8,4,9)):
-        start=128+rank*16
-        codes[start:start+16]=[140+rank*4+i//4 for i in range(16)]
-        colors[start:start+16]=[ink]*16
-        codes[240+rank]=140+rank*4
-        colors[240+rank]=ink
+    # Each pair on the ground shares its type (left) and rarity (right).
+    # The renderer takes the complete 16x16 art from the inventory font.
+    for kind in range(10):
+        for base, quadrant in ((128, 0), (168, 2)):
+            start = base + kind * 4
+            codes[start:start+4] = [196 + 4*kind + quadrant] * 4
+    for rank, ink in enumerate((12, 1, 6, 7, 8, 4, 9)):
+        for base in (208, 224):
+            start = base + rank * 2
+            colors[start:start+2] = [ink, ink]
     return codes,colors
 
 
@@ -88,9 +91,7 @@ def prepare(out):
     # 25 and 26 are blank cells inside the dragon and sword footprints.
     tiles=[bytes(g) for g in glyphs]+[bytes(8)]*2+EXTRA
     assert len(tiles)==32
-    # One code per gear color so a LAX can address both the matrix and
-    # its palette during a pan. No dependency on any neighboring tile.
-    tiles.extend([tiles[17]]*8+[tiles[26]])
+    tiles.extend([bytes(8)]*9)
     font=bytearray(2048)
     font[96*8:137*8]=b''.join(tiles)
     # Four amounts of gold, from one short pile to a full hoard.
@@ -106,12 +107,18 @@ def prepare(out):
         left=bytes.fromhex(shape)
         right=bytes(int(f'{b:08b}'[::-1],2) for b in left)
         font[(128+2*i)*8:(130+2*i)*8]=left+right
-    chest=picture((
-        '................','...##########...','..##..#..#..##..','.##...#..#...##.',
-        '.#....#..#....#.','.##############.','.######..######.','.##..######..##.',
-        '.##..##..##..##.','.##...####...##.','.##..........##.','.##..........##.',
-        '.##############.','..##........##..','................','................'))
-    font[140*8:168*8]=b''.join(map(bytes,chest))*7
+    # Stone stair thresholds with bright arrowheads. The map retains
+    # the compact 8x8 symbols rather than consuming a second map cell.
+    arrow=('...##...','..####..','.######.','##.##.##','...##...','...##...')
+    steps=('..############..','..#..........#..',
+           '.##############.','.#............#.','################',
+           '#..............#','################','................')
+    for down in (0,1):
+        head=tuple('....'+row+'....' for row in (arrow[::-1] if down else arrow))
+        for code,tile in zip(STAIRS[down::2],picture(('.'*16,*head,'.'*16,*steps))):
+            font[code*8:code*8+8]=bytes(tile)
+    # Glyphs 140..167 are unused. The last two rows of a long vertical
+    # camera sweep can use this space without altering any visible tile.
     # Three ring frames occupy spare glyphs. The VIC reads the live
     # frame from 168..171, shared by all four quarters of the gate.
     for i,radius in enumerate((7,6,3)):

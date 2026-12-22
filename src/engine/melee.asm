@@ -30,22 +30,24 @@ try_melee:
     sta srcptr
     lda cache_hi,x
     sta srcptr+1
+    ; Expiry runs between targeting and casting. If a dying monster
+    ; vanished in this very tick the saved cursor label is stale.
+    ; Never look up its replacement floor or loot in the actor list.
     lda (srcptr),y
-    cmp #44
-    bcs +
-    cmp #17
-    bcc +
-    cmp #25
-    bne no_strike
-+
+    cmp ground_hover
+    bne strike_done
     inc melee_flag
     jsr find_impact
     dec melee_flag
 strike_done:
     rts
 no_strike:
+    lda mouse_right
+    bne strike_done
     jmp hud_empty
 melee_hit_target:
+    lda enemy_hp,x
+    beq strike_done
     lda a_x,x
     sec
     sbc a_x

@@ -141,14 +141,23 @@ gear_done:
     sta max_mp
     lsr
     sta mana_size
+    ; An INT step saves about 40 ms on both video standards. NTSC
+    ; alternates two and three ticks, PAL always saves two ticks.
+!if PAL = 0 {
+    lda spell_bonus
+    lsr
+    clc
+    adc regen_ticks
+    sta regen_ticks
+}
     lda #HALF_SECOND
     sec
     sbc regen_ticks
     bcc +
-    cmp #4
+    cmp #HALF_SECOND/6
     bcs ++
 +
-    lda #4
+    lda #HALF_SECOND/6
 ++
     jsr haste_interval
     sta regen_ticks
@@ -239,13 +248,11 @@ powers_tick:
 pulse_now:
     lda #HALF_SECOND-1
     sta pulse
+    jsr charge_block
     lda power
     beq recover_life
     ldx ward_phase
     bne tick_ward
-    asl
-    asl
-    asl
     sta ward
     sta ward_max
     ldx #0

@@ -2,22 +2,30 @@
 ; Keep the four proposed values isolated from both the committed values
 ; and the derived combat ratings until the player confirms all five.
 char_level: !byte 1
-xp: !byte 0
+xp: !word 0
 unspent: !byte 0
 permanent: !fill 4,4
 draft: !fill 4,0
 draft_left: !byte 0
 stat_limit: !byte 0
 old_sheet: !byte 0
-xp_by_size: !byte 0,1,2,4
+; Rows indexed by floor 1..16. Keep roughly the same total campaign
+; XP while moving the reward toward the larger, riskier targets.
+xp_by_size:
+!for base,0,2 {
+    !set start = [1,2,4][base]
+    !set rise = [9,19,36][base]
+    !for n,0,15 { !byte start+(rise*n+7)/14 }
+}
+xp_row: !byte 0,0,16,32
 MAX_LEVEL = 32
-XP_STEP = 18
 reset_progress:
     jsr reset_floor_events
     lda #1
     sta char_level
     lda #0
     sta xp
+    sta xp+1
     sta unspent
     lda #4
     ldx #3
@@ -30,33 +38,91 @@ reset_progress:
     jsr scroll_digit
     jmp xp_meter
 
-; Called once on retiring a lethal flash. Retain overflow and bank
-; separate five-point batches even when the player defers allocation.
+; XP targets grow by 15% per level, rounded once from 54 * 1.15^n.
+; An elite can cross more than one threshold, even on a single kill.
+xp_targets:
+    !word 54,62,71,82,94,109,125,144,165,190,218,251,289,332,382,439,505,581,668,769,884,1016,1169,1344,1546,1778,2044,2351,2704,3109,3575
+    !word 0
+xp_target: !word 0
+xp_scaled: !word 0
+xp_segments: !byte 0
 gain_xp:
     lda char_level
     cmp #MAX_LEVEL
-    bcs xp_done
+    bcc +
+    rts
++
     ldx a_actor
     ldy a_size,x
-    lda xp
+    lda xp_row,y
     clc
-    adc xp_by_size,y
-    cmp #XP_STEP
+    adc depth
+    tay
+    jsr elite_xp
+    clc
+    adc xp
+    sta xp
     bcc +
-    sbc #XP_STEP
+    inc xp+1
++
+test_target:
+    jsr load_target
+    lda xp
+    sec
+    sbc xp_target
+    tay
+    lda xp+1
+    sbc xp_target+1
+    bcc xp_meter
+    sty xp
+    sta xp+1
     inc unspent
     inc char_level
-    ldx char_level
-    cpx #MAX_LEVEL
-    bcc +
-    lda #XP_STEP
-+
-    sta xp
+    lda char_level
+    cmp #MAX_LEVEL
+    bcc test_target
 xp_meter:
-    ldx #XP_STEP-1
+    jsr load_target
+    ; 18 * 3576 fits in a word. Divide only when the award changes.
+    lda xp
+    sta xp_scaled
+    lda xp+1
+    sta xp_scaled+1
+    ldx #3
+-
+    asl xp_scaled
+    rol xp_scaled+1
+    dex
+    bne -
+    clc
+    lda xp_scaled
+    adc xp
+    sta xp_scaled
+    lda xp_scaled+1
+    adc xp+1
+    sta xp_scaled+1
+    asl xp_scaled
+    rol xp_scaled+1
+    ldx #0
+-
+    sec
+    lda xp_scaled
+    sbc xp_target
+    tay
+    lda xp_scaled+1
+    sbc xp_target+1
+    bcc +
+    sta xp_scaled+1
+    sty xp_scaled
+    inx
+    cpx #18
+    bcc -
++
+    stx xp_segments
+    ldx #17
 -
     lda #$b0
-    cpx xp
+    cpx xp_segments
     bcs +
     lda #$e0
 +
@@ -83,23 +149,56 @@ xp_meter:
 xp_done:
     rts
 
+load_target:
+    lda char_level
+    asl
+    tax
+    lda xp_targets-2,x
+    sta xp_target
+    lda xp_targets-1,x
+    sta xp_target+1
+    rts
 level_button:
+    jsr load_target
     lda char_level
     jsr two_digits
-    stx level_line+3
-    sta level_line+4
+    stx level_line+2
+    sta level_line+3
     lda xp
-    jsr two_digits
-    stx level_line+9
-    sta level_line+10
-    ldy #13
+    ldy xp+1
+    jsr decimal4
+    ldx #3
 -
+    lda digits4,x
+    sta level_line+7,x
+    dex
+    bpl -
+    lda xp_target
+    ldy xp_target+1
+    jsr decimal4
+    ldx #3
+-
+    lda digits4,x
+    sta level_line+12,x
+    dex
+    bpl -
+    ldy #15
+-
+    lda char_level
+    cmp #MAX_LEVEL
+    bne +
+    lda max_line,y
+    jmp write_level
++
     lda level_line,y
+write_level:
     sta (dstptr),y
     dey
     bpl -
     lda unspent
-    beq xp_done
+    bne +
+    rts
++
     ldy #15
 -
     lda level_action-6,y
@@ -110,11 +209,14 @@ level_button:
     cpy #6
     bcs -
     rts
-level_line: !scr "lv 00 xp 00/18"
+level_line: !scr "lv00 xp    /    "
+max_line: !scr "lv32  max level "
 level_action: !scr "+level up+"
 start_edit:
     lda unspent
-    beq xp_done
+    bne +
+    rts
++
     lda panel
     sta old_sheet
     lda char_level
@@ -307,14 +409,14 @@ edit_lines:
 cap_numbers:
     lda max_hp
     jsr two_digits
-    stx hud_messages+7*20+14
-    sta hud_messages+7*20+15
+    stx health_text+14
+    sta health_text+15
     lda max_mp
     sec
     sbc #100
     jsr two_digits
-    stx hud_messages+8*20+15
-    sta hud_messages+8*20+16
+    stx mana_text+15
+    sta mana_text+16
     rts
 two_digits:
     ldx #48

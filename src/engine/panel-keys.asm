@@ -42,8 +42,27 @@ character_release:
     sta panel_keys
     lda #$7f
     sta $dc00
+space_sample:
     lda $dc01
+space_release:
     eor #255
+    tax
+    ; SPACE is PA7/PB4. As with C and M, require two clean samples
+    ; while mouse fire (also PB4) is released on either side.
+    ldy #$ff
+    sty $dc00
+    and $dc01
+    and #16
+    ldy mouse_down
+    beq +
+    lda #0
++
+    tay
+    and space_held
+    sty space_held
+    ora panel_keys
+    sta panel_keys
+    txa
     and #$82
     beq +
     lda #4
@@ -58,3 +77,4 @@ character_release:
 panel_keys: !byte 0
 panel_last: !byte 0
 c_sample: !byte 0
+space_held: !byte 0

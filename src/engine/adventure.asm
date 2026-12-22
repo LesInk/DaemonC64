@@ -5,6 +5,10 @@ new_adventure:
     jsr select_song
     lda #0
     sta fitting
+    sta fallen
+    sta shield_clock
+    sta stock_depth
+    sta harm_band
     sta tip
     sta tip_rows
     sta recovery_phase
@@ -107,6 +111,8 @@ clear_discovery:
     bpl -
     rts
 visit_town:
+    jsr prepare_shop
+open_counter:
     lda #6
     jmp panel_open
 
@@ -227,4 +233,7 @@ gear_color:
     tax
     lda rarity_ink,x
     rts
+!source "src/engine/return.asm"
+!source "src/engine/blast.asm"
+!source "src/engine/balance.asm"
 adventure_end:

@@ -4,7 +4,10 @@ hud_time: !byte 0
 hud_value: !byte 255
 hud_empty:
     lda hud_time
-    bne hud_done
+    ora blast_alert
+    beq +
+    rts
++
     lda #19
 hud_notice:
     pha
@@ -26,10 +29,23 @@ hud_hover:
     lda #24
     bne hud_compare
 +
+    lda blast_alert
+    beq +
+    lda #0
+    sta hud_time
+    jsr inspect
+    lda #36
+    bne hud_compare
++
     lda hud_time
     beq +
     dec hud_time
     bne hud_done
++
+    lda eruption
+    beq +
+    lda #31
+    bne hud_compare
 +
     jsr floor_hint
     beq +
@@ -42,6 +58,14 @@ hud_hover:
     bne hud_compare
     lda #29
     bne hud_compare
++
+    cmp #12
+    bcc hud_compare
+    cmp #15
+    bcs hud_compare
+    ldx elite_slot
+    bmi +
+    jmp elite_hint
 +
     cmp #14
     bne hud_compare
@@ -69,7 +93,19 @@ hud_message:
     sta srcptr
     lda hud_text_hi,x
     sta srcptr+1
-    ldy #19
+    ldy hud_width,x
+    cpy #20
+    bcs +
+    lda #32
+-
+    sta $4400,y
+    iny
+    cpy #20
+    bcc -
+    ldy hud_width,x
++
+    dey
+    bmi hud_done
 -
     lda (srcptr),y
     sta $4400,y
@@ -94,6 +130,10 @@ hud_number:
     jmp hud_digits
 hud_cost:
     tax
+!for i,0,3 {
+    lda mana_text+i
+    sta $440c+i
+}
     lda mana_cost-1,x
 hud_digits:
     ; Right-align decimal text, including zero. Values are capped at 100.
@@ -124,40 +164,61 @@ hud_digits:
     stx $4409
     rts
 
-; Labels are screen codes in a fixed-width table. Digits start at column 8.
-hud_text_lo: !for i,0,29 { !byte <(hud_messages+20*i) }
-hud_text_hi: !for i,0,29 { !byte >(hud_messages+20*i) }
-hud_messages:
-    !scr "wasd move   1-6 pick"
-    !scr "bolt        mana    "
-    !scr "twin        mana    "
-    !scr "fan         mana    "
-    !scr "cross       mana    "
-    !scr "diagonal    mana    "
-    !scr "nova        mana    "
-    !scr "health      / 20    "
-    !scr "mana        / 100   "
-    !scr "dungeon map         "
-    !scr "cindermaw hp 000    "
-    !scr "knight              "
-    !scr "goblin              "
-    !scr "skeleton            "
-    !scr "dragon              "
-    !scr "gold                "
-    !scr "shield              "
-    !scr "health potion       "
-    !scr "sword               "
-    !scr "not enough mana     "
-    !scr "mana potion         "
-    !scr "stairs up           "
-    !scr "stairs down         "
-    !scr "+1 gold             "
-    !scr "fallen  return: rise"
-    !scr "map   m to close    "
-    !scr "equipment           "
-    !scr "burning ground      ","portal to town      "
-    !scr "paused  move to play"
-!if * != hud_messages+600 { !error "Unexpected tooltip width" }
+; One shared set of screen-code strings. Blank entries are supplied by
+; inspect/supply_tip. The assembler derives widths from consecutive
+; addresses and reserves eight bytes for each changing species name.
+!set hud_list = []
+!macro hud_label {
+    !set hud_list = hud_list + [*]
+}
+    +hud_label : !scr "wasd move   1-6 pick"
+    +hud_label : !scr "bolt    "
+    +hud_label : !scr "twin    "
+    +hud_label : !scr "fan     "
+    +hud_label : !scr "cross   "
+    +hud_label : !scr "frost   "
+    +hud_label : !scr "nova    "
+health_text:
+    +hud_label : !scr "health      / 20"
+mana_text:
+    +hud_label : !scr "mana        / 100"
+    +hud_label : !scr "dungeon map"
+boss_text:
+    +hud_label : !scr "cindermaw hp 000 p1"
+    +hud_label : !scr "knight"
+species_text:
+    +hud_label : !scr "goblin  "
+    +hud_label : !scr "skeleton"
+    +hud_label : !scr "dragon  "
+    +hud_label
+    +hud_label
+    +hud_label
+    +hud_label
+    +hud_label : !scr "not enough mana"
+    +hud_label
+    +hud_label : !scr "stairs up"
+    +hud_label : !scr "stairs down"
+    +hud_label : !scr "+1 gold"
+    +hud_label
+!if DEVELOPMENT { !scr "fallen  return: rise" } else { !scr "dead  return to town" }
+    +hud_label : !scr "map   m to close"
+    +hud_label : !scr "equipment"
+    +hud_label : !scr "burning ground"
+    +hud_label : !scr "portal to town"
+arrival_text:
+    +hud_label : !scr "paused  move to play"
+    +hud_label : !scr "slay both giants"
+    +hud_label : !scr "move! ground fire"
+    +hud_label : !scr "burning"
+    +hud_label : !scr "vampiric"
+    +hud_label : !scr "explosive"
+    +hud_label : !scr "enchanted"
+    +hud_label : !scr "blast! move away"
+    +hud_label
+!if len(hud_list) != 38 { !error "HUD message count" }
+hud_text_lo: !for i,0,36 { !byte <hud_list[i] }
+hud_text_hi: !for i,0,36 { !byte >hud_list[i] }
+hud_width:   !for i,0,36 { !byte hud_list[i+1]-hud_list[i] }
 
 ; Keep values and presentation independent. Each update paints at most
 ; one scanline of each bulb. The outline and other HUD pixels stay intact.

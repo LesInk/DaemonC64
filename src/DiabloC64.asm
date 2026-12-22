@@ -10,6 +10,7 @@
 !ifndef START_SCENARIO { START_SCENARIO = 0 }
 !ifndef END_SCENARIO { END_SCENARIO = 8 }
 !ifndef WALK { WALK = 0 }
+!ifndef DEVELOPMENT { DEVELOPMENT = 0 }
 !ifndef DUNGEON { DUNGEON = 0 }
 !ifndef COMPOSITE { COMPOSITE = 0 }
 !ifndef SIZED { SIZED = 0 }

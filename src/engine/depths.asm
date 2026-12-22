@@ -31,6 +31,14 @@ travel_release:
     eor travel_held
     stx travel_held
     and travel_held
+!if DEVELOPMENT = 0 {
+    ; Stair and portal commands are independent of the test keys.
+    ldx panel
+    cpx #6
+    beq +
+    lda #0
++
+}
     sta travel_edge
     rts
 
@@ -106,6 +114,12 @@ floor_setup:
     sec
     sbc #1
     tax
+    lsr
+    lsr
+    sta harm_band
+    lda elite_schedule,x
+    sta elite_slot
+    txa
     and #7
     sta family
     sta room_style
@@ -165,7 +179,6 @@ species:
     sta a_tint,y
     sta a_tint+64,y
     sta a_tint+96,y
-    sta a_palette+96,y
     dey
     tya
     cmp tile_before,x
@@ -174,7 +187,6 @@ species:
     bne +
     lda species_ink
     sta a_tint+25
-    sta a_palette+121
     lda #1
     sta a_tint+121
     lda #8
@@ -220,7 +232,6 @@ species:
     ldy #254
     lda (srcptr),y
     sta a_tint+1
-    sta a_palette+97
     ldy #247
 -
     lda (srcptr),y
@@ -239,8 +250,8 @@ art_last: !byte 7,23,87
 pose_before: !byte 87,95,159
 pose_last: !byte 95,159,215
 name_source: !byte 216,224,232
-name_offset: !for n,12,14 { !byte <(hud_messages+n*20) }
-name_page: !for n,12,14 { !byte >(hud_messages+n*20) }
+name_offset = hud_text_lo+12
+name_page = hud_text_hi+12
 
 ; Patch the shared title template. Closing a sheet or the map must
 ; restore the same depth and style even when a tooltip is active.
