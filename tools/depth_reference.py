@@ -207,7 +207,7 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
     rebuilt = arrive(1)
     expect('a_x', 123)
     expect('a_y', 122)
-    expect('a_anchor', 122)
+    expect('a_anchor', 143)
     expect('gold', 35, 3)
     if any((a in (1,31)) != (b in (1,31)) for a,b in zip(first, rebuilt)):
         raise AssertionError('Revisiting floor 1 changed its layout')

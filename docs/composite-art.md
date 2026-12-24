@@ -161,7 +161,7 @@ included in timing: if it already interrupted the measured work it is not
 added twice; otherwise a conservative instruction bound covers the pending
 color commit. The usual 1,280-cycle tail allowance and 10% reserve gate remain.
 
-When the camera is vertically aligned, a 1?1, 2?2 or 3?3 picture occupies
+When the camera is vertically aligned, a 1x1, 2x2 or 3x3 picture occupies
 exactly one, two or three color rows. During vertical movement the upper
 edge enters the previous row. The color program skips that extra row at
 phase zero. It erases with the last drawn phase and paints with the new

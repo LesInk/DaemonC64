@@ -281,7 +281,11 @@ collect_bottle:
     jsr potion_digits
     ldy #0
 collect_clear:
+    dec $01
+    jsr remember_one
+    inc $01
     lda #0
+    tay
     sta (srcptr),y
 collect_next:
     inc srcptr+1
@@ -445,7 +449,7 @@ player_flash: !byte 0
 player_tint:
     ldx player_flash
     beq tint_done
-    dec player_flash
+    jsr flash_harm
     lda #1
     cpx #6
     bcc +

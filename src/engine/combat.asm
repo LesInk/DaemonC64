@@ -5,6 +5,7 @@ combat_step:
     sta hit_used
     sta grid_fx_enable
     sta grid_fx_msb
+    jsr cast_support
     jsr burn_contact
     jsr expire_pose
     jsr expire_flash
@@ -357,7 +358,6 @@ bolt_show:
 +
     sty shown
     lda shot_art,x
-    ora #64
     sta grid_fx_pointer,y
     lda grid_fx_enable
     ora bit_masks,y
@@ -367,7 +367,7 @@ bolt_show:
     lda bolt_colors,x
     sta shot_color,y
     rts
-bolt_colors: !byte 3,14,5,7,10,1,15,7,8,10
+bolt_colors: !byte 3,14,8,7,14,1,15,7,8,10
 spell_harm: !byte 2,4,3,20
 ; Physical weapons, fire magic and arcane magic. Classify each
 ; projectile at impact so arrows still use DEX after a skill switch.
@@ -526,6 +526,8 @@ expire_flash:
     lda enemy_hp,x
     bne repaint_actor
     stx a_actor
+    jsr remember_death
+    ldx a_actor
     jsr arm_explosion
     jsr unlink
     jsr gain_xp

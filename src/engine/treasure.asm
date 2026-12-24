@@ -9,9 +9,9 @@ rarity_cut:
     !byte 64,100,120,128,128,128
     !byte 48, 88,112,124,128,128
     !byte 36, 72,100,120,128,128
-    !byte 30, 62, 96,118,126,128
-    !byte 18, 48, 89,119,125,127
-    !byte 10, 36, 77,111,124,127
+    !byte 30, 62, 96,122,126,128
+    !byte 18, 48, 89,121,125,127
+    !byte 10, 36, 77,116,124,127
 tier_row: !byte 0,6,12,18,24,30,36,42
 ; Sample a 200-way table, rejecting the upper tail rather than using
 ; biased modulo arithmetic. Gold, potion, equipment and no drop are exclusive.

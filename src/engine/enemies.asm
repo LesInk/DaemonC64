@@ -312,6 +312,7 @@ no_harm:
 protect:
     ldy invincible
     bne no_harm
+    jsr challenge_harm
     sta g_tmp
     lda ward
     beq unprotected
@@ -340,6 +341,7 @@ unprotected:
     lda #0
 +
     sta health
+    jsr queue_harm
     lda #0
     sta recovery_phase
     lda #12

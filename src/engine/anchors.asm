@@ -172,6 +172,7 @@ a_initial_row:
     jsr game_init
     jsr init_hud
     jsr new_adventure
+    jsr restore_boot
     jsr recalc
     jsr refresh_scales
     jmp orb_init
@@ -493,6 +494,21 @@ a_room_number:
     !source "src/engine/score.asm"
     !source "src/engine/breath.asm"
     !source "src/engine/elites.asm"
+    !source "src/engine/save-game.asm"
+; The keyboard scans with I/O visible and combat runs with it hidden.
+; Keep these shared latches outside $d000-$dfff.
+utility_last: !byte 0
+utility_edge: !byte 0
+; The first coin normally sits underneath actor 2. Returning after
+; killing that actor leaves no underlay to restore on the next step.
+entrance_coin:
+    ldy enemy_hp+2
+    beq +
+    sta A_SAVED+2
+    rts
++
+    sta $8203
+    rts
 resident_end:
     !if * > HUD_SCREEN { !error "Game code overlaps HUD matrix" }
 } else {

@@ -1525,7 +1525,7 @@ title: !scr "anchor test    100 monsters   tick      "
 subtitle: !scr "camera   0    64x64 dungeon             "
 }
 } else {
-title: !scr "diablo64 block out   64x64 tiles      00  "
+title: !scr "daemonc64 blockout   64x64 tiles      00  "
 subtitle: !scr "scenario 0    frame-sync test            "
 }
 cache_lo: !for row,0,127 { !byte (row & 1)*128 }

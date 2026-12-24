@@ -314,7 +314,7 @@ def verify_split_pixels(monitor, symbols):
 
 def report_game_space(symbols, out):
     """Measure usable RAM between linked modules, excluding transient data,
-    RAM behind I/O, artwork slots and the live world. PRG length includes
+    artwork slots and the live world. PRG length includes
     padding, so it cannot tell us how much room the next feature has.
     """
     boundaries = (
@@ -326,6 +326,7 @@ def report_game_space(symbols, out):
         ('music_end', 'HUD_BITMAP'),
         ('depth_end', 'enemy_phase'),
         ('panel_data_end', 'combat_step'),
+        ('combat_end', 'a_move_region'),
         ('trade_end', 'a_single'),
         ('panel_keys_end', 'hud_target'),
         ('options_end', 'A_SAVED'),
@@ -373,7 +374,7 @@ def build(args, model, out):
                f'-DGRID_PROFILE={int(args.profile_stages)}',
                f'-DPOINT_COLLISION={int(args.point_collision)}', f'-DFREEZE_SCROLL={int(args.freeze_scroll)}',
                '-l', str(out / 'stress.labels'), '-r', str(out / 'stress.report'),
-               '-o', str(out / ('walk.prg' if args.play else 'stress.prg')), 'src/DiabloC64.asm']
+               '-o', str(out / ('walk.prg' if args.play else 'stress.prg')), 'src/DaemonC64.asm']
     if args.tier in ("anchors","dungeon"):
         command.insert(1,"-DANCHORS=1")
         if args.tier=='dungeon':
@@ -439,7 +440,7 @@ def run_model(args, model, out):
     report['dirty'] = bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT))
     report['acme'] = subprocess.check_output([str(args.acme), '--version'], text=True).strip()
     vice_config = out / 'vice.ini'
-    vice_config.write_text('[C64SC]\n')
+    vice_config.write_text('[Version]\nConfigVersion=3.8\n\n[C64SC]\n')
     with socket.socket() as reservation:
         reservation.bind(('127.0.0.1', 0))
         port = reservation.getsockname()[1]
@@ -455,6 +456,10 @@ def run_model(args, model, out):
         # 143 room rolls, two starting coins and two starting bottles.
         config.update(items=147, logical_projectiles=16)
         report.update(profile='cavern-combat', frames=None, scope='town, inventory, procedural levels, 1351, combat, maps, SID and camera')
+    if args.check_save:
+        disk = out/'drive8'
+        disk.mkdir(exist_ok=True)
+        command += ['+drive8truedrive', '-virtualdev8', '-device8', '1', '-fs8', str(disk)]
     if args.visible:
         command += ['-windowxpos', '100', '-windowypos', '100']
     report['vice_command'] = command
@@ -496,7 +501,8 @@ def run_model(args, model, out):
         if args.check_play:
             from walk_reference import verify
             result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance, args.check_depths,
-                            args.check_gear, args.check_balance, args.check_builds, args.check_campaign)
+                            args.check_gear, args.check_balance, args.check_builds, args.check_campaign,
+                            args.campaign_seed, args.field_supplies, args.check_save, args.restock)
             report['scenarios'].append(result)
             report['frames'] = result['frames']
             report['pass'] = True
@@ -750,13 +756,22 @@ def main():
     parser.add_argument('--warmup', type=int)
     parser.add_argument('--visible', action='store_true')
     parser.add_argument('--dev', action='store_true', help='play with +/- travel and in-place resurrection for testing')
+    parser.add_argument('--check-save', choices=['write','read','reject'],
+                        help='test native drive 8 checkpoints in a private test folder')
     parser.add_argument('--check-builds', action='store_true', help='compare five builds across six levels in accelerated VICE')
+    parser.add_argument('--campaign-seed', type=lambda s:int(s,0), default=0x4213,
+                        help='nonzero 16-bit map and encounter seed for --check-campaign')
+    parser.add_argument('--restock', action='store_true',
+                        help='spend sampled gold on missing potions before floor 16')
+    parser.add_argument('--field-supplies', action='store_true',
+                        help='sample partial loot collection and deplete potions between floors')
     parser.add_argument('--check-campaign', nargs='?', const=48, type=int, metavar='KILLS',
                         help='verify XP and gear across 15 floors with 1-128 staged kills per floor (default 48)')
     parser.add_argument('--check-balance', action='store_true', help='stage full-health boss fights in accelerated VICE')
     parser.add_argument('--check-gear', action='store_true', help='exercise gear, drops and powers in accelerated VICE')
     parser.add_argument('--check-depths', action='store_true', help='tour all floors and test monster tactics in accelerated VICE')
     parser.add_argument('--check-play', action='store_true', help='run automated combat, 1351, exploration and timing checks on the playable PRG')
+    parser.add_argument('--save-dir', type=Path, help='drive 8 directory for interactive play (default .local/saves)')
     parser.add_argument('--play', action='store_true', help='interactive dungeon with WASD and 1-6, no timed finish')
     parser.add_argument('--overload', action='store_true', help='negative control: must return failure')
     parser.add_argument('--long-stall', action='store_true', help='negative control exceeding a 16-bit timer period')
@@ -767,9 +782,15 @@ def main():
     parser.add_argument('--no-baseline', action='store_true', help='skip automatic accepted-baseline comparison')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if not 0 < args.campaign_seed <= 65535:
+        parser.error('--campaign-seed must be between 1 and 65535')
+    if args.restock:
+        args.field_supplies = True
+    if args.field_supplies and not args.check_campaign:
+        parser.error('--field-supplies requires --check-campaign')
     if args.check_campaign is not None and not 1 <= args.check_campaign <= 128:
         parser.error('--check-campaign takes 1 to 128 distinct kills per floor')
-    accelerated = [name for name in ('balance', 'builds', 'campaign', 'gear', 'depths')
+    accelerated = [name for name in ('balance', 'builds', 'campaign', 'gear', 'depths', 'save')
                    if getattr(args, 'check_' + name)]
     if len(accelerated) > 1:
         parser.error('Run each accelerated gameplay check separately')
@@ -785,6 +806,8 @@ def main():
             parser.error('--check-play runs the playable build automatically. Omit --play and --build-only.')
         args.play = True
         args.output = args.output or ROOT / 'build' / 'walk-check'
+    if args.save_dir and (not args.play or args.check_play or args.build_only):
+        parser.error('--save-dir requires interactive play')
     if args.dev and (not args.play or args.check_play):
         parser.error('--dev requires interactive play')
     if args.play:
@@ -885,7 +908,11 @@ def main():
             if args.play and not args.build_only:
                 # Keep the user's VICE keyboard layout. No monitor, watchdog
                 # or private configuration file is needed to play.
-                subprocess.Popen([str(args.vice), '+saveres', '-model',
+                disk = (args.save_dir or ROOT/'.local'/'saves').resolve()
+                disk.mkdir(exist_ok=True, parents=True)
+                print(f'Drive 8 for CINDER05: {disk}')
+                subprocess.Popen([str(args.vice), '+saveres', '+drive8truedrive',
+                                  '-virtualdev8', '-device8', '1', '-fs8', str(disk), '-model',
                                   'ntsc' if model == 'ntsc' else 'c64',
                                   '-speed', '100', '+warp', '-autostartprgmode', '1',
                                   '-controlport1device', '3', '-mouse', '-sound',

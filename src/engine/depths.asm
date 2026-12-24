@@ -89,6 +89,7 @@ descend:
     inc depth
 travel_start:
     stx ascending
+    jsr clear_harm
     lda #0
     sta walk_auto
     sta walk_cast
@@ -119,6 +120,12 @@ floor_setup:
     sta harm_band
     lda elite_schedule,x
     sta elite_slot
+    cpx #15
+    beq +
+    dec $01
+    jsr set_record
+    inc $01
++
     txa
     and #7
     sta family
@@ -137,7 +144,10 @@ floor_setup:
     and #7
     sta family+2
     lda town_ready
+    ora restore_seed
     beq first_seed
+    lda #0
+    sta restore_seed
     lda campaign
     sta seed
     lda campaign+1

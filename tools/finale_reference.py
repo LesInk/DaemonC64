@@ -72,7 +72,7 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     for i in reversed(range(11)):
         seed=(seed>>1)^(0xb400 if seed&1 else 0)
         roll=((seed^(seed>>8))&255)>>1
-        offers[i]+=16*sum(roll>=cut for cut in (10,36,77,111))
+        offers[i]+=16*sum(roll>=cut for cut in (10,36,77,116))
     advance(20-elapsed)
     if plane('stock',11)!=offers:
         raise AssertionError('Deep shop did not apply the final floor rarity weights')

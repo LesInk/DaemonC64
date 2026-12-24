@@ -238,7 +238,7 @@ toggle_map:
     lda #2
     bne change_map
 open_map:
-    lda #3
+    lda #4
 change_map:
     sta map_mode
     jsr cancel_tip
@@ -248,6 +248,7 @@ change_map:
     sta hud_time
     sta mouse_fire
     sta map_line
+    sta atlas_line
     sta grid_fx_enable
     sta walk_auto
 check_map:

@@ -5,7 +5,17 @@
     !binary "build/stress/assets/cavern.bin",512
     !source "src/engine/panel-data.asm"
     * = $4aa0
-    !binary "build/stress/assets/cavern.bin",1376,672
+    !binary "build/stress/assets/cavern.bin",544,672
+    ; Font cells 152..167 alias sprites 51 and 52. Keep clear of
+    ; the two extra pan rows ending at $4cbc.
+    !if * != $4cc0 { !error "Spell sprite alignment" }
+    !set spell_pixels = [0,8,40,30,62,119,99,54,28,0,0,8,8,73,42,28,247,28,42,73,8,8]
+    !for s,0,1 {
+        !fill 15,0
+        !for j,0,10 { !byte 0,spell_pixels[11*s+j],0 }
+        !fill 16,0
+    }
+    !binary "build/stress/assets/cavern.bin",704,1344
 } else {
     !binary "build/stress/assets/composite-low-fonts.bin",2048
 }
@@ -18,7 +28,13 @@
     !if * > $f400 { !error "Dungeon navigation tables overflow" }
 !if WALK {
     !if * > $ef00 { !error "Walk tables overlap HUD routine" }
+    !source "src/engine/view.asm"
+    !source "src/engine/atlas.asm"
     !source "src/engine/panel-keys.asm"
+    !source "src/engine/save-menu.asm"
+    !source "src/engine/challenge.asm"
+    !source "src/engine/compare.asm"
+    !source "src/engine/trophy.asm"
 panel_keys_end:
     !if * > $ef00 { !error "Panel key overflow" }
     * = $ef00
@@ -118,6 +134,7 @@ boot_words:
     !scr "stride 2x walk speed  "
     !scr "block ready 8s"
     !if * != boot_words+256 { !error "Power label length" }
+    !source "src/engine/opening.asm"
     !fill $c000-*,1
 world_end:
     !if * != $c000 { !error "Unexpected world size" }
@@ -134,11 +151,12 @@ world_end:
     * = $d000
     !source "src/engine/combat.asm"
     !source "src/engine/melee.asm"
+    !source "src/engine/history.asm"
+    !source "src/engine/pack-game.asm"
+    !source "src/engine/utilities.asm"
+    !source "src/engine/ground-log.asm"
 combat_end:
-    !if * > $d800 { !error "Combat overlaps level plan" }
-    * = $d800
-map_plan: !fill 2048,0
-    !if * > $e000 { !error "Level plan overlaps movement" }
+    !if * > $e000 { !error "Combat overlaps movement" }
     * = $7400
     !source "src/engine/music.asm"
 music_end:

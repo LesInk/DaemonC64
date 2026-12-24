@@ -60,6 +60,10 @@ pick_gear:
     beq loot_return
     jsr bag_add
     bcs loot_return
+    dec $01
+    jsr forget_drop
+    jsr remember_pickup
+    inc $01
     inc box_pass
     jsr scan_box
     jmp box_dirty

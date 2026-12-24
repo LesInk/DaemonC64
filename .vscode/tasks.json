@@ -19,7 +19,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Play DiabloC64 in VICE",
+            "label": "Play DaemonC64 in VICE",
             "type": "process",
             "command": "python",
             "args": [

@@ -1,10 +1,14 @@
 # Project documentation
 
+- [v0.05 release](release-0.05.md) includes screenshots, changes, verification and playtest notes.
+- [Windows installer](../installer/README.md) covers setup, saves, uninstalling and signing a build.
+- [Complete campaign runs](campaign-runs.md) records full games in VICE with cycle counts, floor and character progression, deaths and timing traces.
 - [Balance review and tuning](balance.md) compares five builds and three progression runs against the final boss.
 - [Controls](controls.md) covers the game and VICE setup.
+- [Save file format](save-format.md) maps every byte of `CINDER05` and includes an annotated example.
 - [Equipment and treasure](equipment.md) covers leveling up, equipment, item powers and drop chances.
 - [Dungeon floors](depths.md) covers travel, monster tactics and the final showdown.
-- [Content budget](capacity.md) estimates RAM and D64 expansion options.
+- [Content budget](capacity.md) tracks free RAM and the space shared by the title, game and save record.
 - [Cavern combat](cavern-combat.md) explains the playable dungeon, combat rules, maps and timing tests.
 - [Display and performance design](display-and-performance.md): screen layout, HUD, frame-rate priorities, scrolling milestones, and open decisions.
 - [Repeatable stress test](stress-test.md): workloads, acceptance policy, and implementation progress.

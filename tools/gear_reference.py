@@ -371,12 +371,22 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     expect('tip',0x61)
     cell(21,7)
     write('bag',bytes(16))
+    # Picking up the logged sword should also remove its return record.
+    idx=(read('drop_cursor')-1)%28
+    if plane('log_floor',28)[idx]!=1 or plane('log_kind',28)[idx]!=0xe1:
+        raise AssertionError('Manual drop missing from floor history')
     # Approach with the right edge of the knight. Picking up one corner
     # must remove the entire object and preserve the tier in the bag.
     arena(items=[(7,5,128),(8,5,220),(7,6,168),(8,6,236)])
+    for name,pos in (('log_x',7),('log_y',5)):
+        coords=bytearray(plane(name,28))
+        coords[idx]=pos
+        write(name,coords)
     write('walk_tap',1)
     advance(2)
     expect('bag',0x61)
+    if plane('log_floor',28)[idx]:
+        raise AssertionError('Picked-up sword still in floor history')
     if world(8,5)+world(8,6)!=bytes(2):
         raise AssertionError('Stale right half after picking up gear')
 
@@ -651,6 +661,38 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
         expect('a_x',5)
         expect('a_y',5)
 
+    # Drive the real R/F keys, including cooldown, release and equipment.
+    for upgraded in (False,True):
+        arena()
+        write('game_started',1)
+        write('pack',bytes(4)+bytes([0x25,0,0x27] if upgraded else [0,0,0])+bytes(4))
+        write('skill_delay',bytes(6))
+        write('power',bytes(6))
+        write('health',8)
+        write('max_hp',20)
+        write('pulse',0)
+        key('scroll',2)
+        expect('health',13)
+        funds=82 if upgraded else 76
+        expect('mana',funds)
+        advance()
+        key('scroll',2)
+        expect('health',13)
+        expect('mana',funds)
+        key('scroll',32)
+        expect('mana',funds-18)
+        expect('invincible',(3 if upgraded else 2)*half)
+        timers=plane('skill_delay',6)
+        if not timers[3] or not timers[5]:
+            raise AssertionError('Support spells did not lock Cross and Nova')
+        advance()
+        write('invincible',0)
+        key('scroll',32)
+        expect('mana',funds-18)
+        expect('invincible',0)
+    write('pack',bytes(11))
+    write('game_started',0)
+
     # A late elite is the one case that can cross two early thresholds
     # at once. Use the same 3x3 fixture with its ID marked for this case.
     write('depth',15)
@@ -698,6 +740,20 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
         write('shot_y',5)
         advance(2)
         expect('health',20-loss)
+
+    # Scale a six-point hit after mitigation, rounding the adjustment down.
+    for mode,loss in ((0,5),(2,9),(1,6)):
+        arena()
+        write('difficulty',mode)
+        write('game_started',1)
+        write('ward',0)
+        write('shot_type',9)
+        write('shot_life',4)
+        write('shot_x',5)
+        write('shot_y',5)
+        advance(2)
+        expect('health',20-loss)
+        expect('last_harm',loss)
 
     # Force an actual death on the last ordinary floor. Check a 16-bit
     # target, a nearly full bar, carry into the cap and the max lock.

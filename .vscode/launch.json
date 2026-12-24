@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Play DiabloC64 in VICE",
+            "name": "Play DaemonC64 in VICE",
             "type": "debugpy",
             "request": "launch",
             "noDebug": true,

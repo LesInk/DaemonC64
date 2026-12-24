@@ -16,18 +16,30 @@ outside_button:
     cmp #6
     bcc outside_button
     cmp #9
-    bcc accept_reset
+    bcc accept_action
     cmp #12
     bcs outside_button
     lda #4
     jmp panel_open
+accept_action:
+    lda save_prompt
+    beq accept_reset
+    inc save_request
+    lda #4
+    jmp panel_open
 accept_reset:
+    lda #0
+    sta restore_seed
     ; Do not charge the first two overlay rows to the reset frame.
     jsr new_adventure
-    lda #255
+    lda #254
     sta repaint
     rts
 menu_main:
+    cpy #1
+    bne +
+    jmp ask_save
++
     lda button_rows,y
     cmp #15
     beq menu_resume
@@ -73,12 +85,12 @@ menu_music:
     sta music_clock
     jmp update_level
 menu_restart:
-    lda #5
-    jmp panel_open
+    jmp ask_restart
 menu_resume:
     lda panel_back
     jmp panel_open
 menu_done:
     rts
 button_rows: !byte 0,0,3,3,3,6,6,6,9,9,9,12,12,12,15,15,15,0
+difficulty: !byte 1
 options_end:

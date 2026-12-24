@@ -1,7 +1,7 @@
 ; Discovery uses a 32x32 mask and an immutable wall bitmap at $7e00.
 ; Reveal one row per frozen preparation frame. The live map is the AND
 ; of terrain with discovery. Never expose the rest of the destination.
-map_mode: !byte 0                  ; 0 play, 3 opening, 1 open, 2 closing
+map_mode: !byte 0                  ; 0 play, 4 building, 3 opening, 1 open, 2 closing
 map_line: !byte 0
 map_mx: !byte 0
 map_my: !byte 0
@@ -12,6 +12,8 @@ map_limit: !byte 0
 map_row: !byte 0
 map_index: !byte 0
 map_init:
+    lda a_target
+    jsr set_view
     ldx #0
 -
     txa
@@ -33,7 +35,7 @@ map_reveal_slice:
     rts
 +
     sta map_row
-    ldx a_target
+    ldx #0
     lda a_anchor_y,x
     lsr
     lsr
@@ -157,6 +159,10 @@ map_sprites:
 ; overwrites the inactive pan strip. A future pan repacks it from scratch.
 map_frame:
     lda map_mode
+    cmp #4
+    bne +
+    jmp atlas_tick
++
     cmp #1
     bne +
     rts
@@ -213,7 +219,6 @@ map_draw:
     cpy #25
     bcc -
     jsr map_pointers
-    dec $01
     ldy #0
 map_group:
     ldx map_index
@@ -243,12 +248,11 @@ map_quad:
     inc map_index
     cpy #128
     bcc map_group
-    inc $01
     jmp map_advance
 
 map_half:
 !for i,0,3 {
-    lda (a_pair),y
+    lda (a_first),y
     and map_nibbles,x
     sta (a_first),y
     iny
@@ -264,13 +268,9 @@ map_pointers:
     lda #0
     ror
     sta a_first
-    sta a_pair
     txa
     ora #$60
     sta a_first+1
-    txa
-    ora #>map_plan
-    sta a_pair+1
     rts
 map_colors:
     ldx #15

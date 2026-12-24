@@ -4,11 +4,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Running the block-out benchmark | DiabloC64</title>
+<title>Running the block-out benchmark | DaemonC64</title>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<nav><div><strong>DIABLO C64</strong>
+<nav><div><strong>DAEMON C64</strong>
 <a href="../index.html">Home</a>
 <a href="../docs/index.html">All docs</a>
 <a href="../docs/depths.html">Dungeon floors</a>
@@ -19,10 +19,19 @@
 <main>
 <h1 id="running-the-block-out-benchmark">Running the block-out benchmark</h1>
 <p>The playable game and scripted benchmarks share the ACME entry point
-<a href="../../src/DiabloC64.asm"><code>src/DiabloC64.asm</code></a>. The runner generates the required
+<a href="../../src/DaemonC64.asm"><code>src/DaemonC64.asm</code></a>. The runner generates the required
 artwork and assembles a separate PRG for each target. The default
 block-out benchmark measures a fixed workload with placeholder art.
-Use the <a href="cavern-combat.html">gameplay checks</a> to measure the playable build.</p>
+Use the <a href="cavern-combat.html">gameplay checks</a> to measure the playable build.
+The <a href="release-0.05.html">release checks</a> separate these results from the
+scripted tests. Run builds in sequence because they share generated assets.</p>
+<p>Run <code>python tools/check_saves.py</code> for drive 8 on both standards. The
+script makes a fresh folder under <code>build/</code> for each run. It writes a
+Nightmare save, replaces a corrupted copy, restores the character in
+another session and travels between floors. It also tries a damaged file,
+a truncated file and an empty drive, then starts a Casual run. Tests check
+monster health, a 24-bit wallet, difficulty, ground loot and the penalty
+for defeat. The test never mounts the player's save directory.</p>
 <p>Use <code>--tier characters</code> for the <a href="character-creatures.html">character movement and persistent-loot experiment</a>. Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.</p>
 <p>For mixed footprints and per-pixel camera movement, use <code>--tier sized</code>; see <a href="sized-creatures-and-scrolling.html">sized creatures and smooth scrolling</a>. The approved single-cell demo remains on <code>checkpoint/character-grid-demo</code>.</p>
 <p>For actual multi-tile silhouettes and per-instance colors, add <code>--composite-art</code> to the sized tier: <code>python tools/stress.py --tier sized --composite-art --model both --visible</code>. Its smaller initial population and slower decorative UI service are documented in <a href="composite-art.html">composite artwork</a>.</p>

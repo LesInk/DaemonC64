@@ -351,14 +351,19 @@ def generate(out, playable=False):
     if playable: lines.append('a_tint = $0300')
     else: table('a_tint',TINT)
     table('a_art',[v for shape in shapes[:4] for v in shape+[0]*(9-len(shape))])
-    table('a_anchor_x',[x-16 for x,y in CENTERS])
-    table('a_anchor_y',[y-9 for x,y in CENTERS])
+    if not playable:
+        table('a_anchor_x',[x-16 for x,y in CENTERS])
+        table('a_anchor_y',[y-9 for x,y in CENTERS])
     if playable:
         columns,rows,sites=walk_camera()
         check_walk_map(ground,positions[0],columns,rows,sites)
-        table('walk_column',columns)
-        table('walk_row',rows)
-        table('walk_site',sites)
+        # The game uses row-major view IDs. Leave the serpentine
+        # 144-stop path and its expanded tables to the scripted tour.
+        table('view_start',[columns.index(i) for i in range(12)])
+        table('view_x',[CENTERS[sites[i]][0]-16 for i in range(12)])
+        table('view_y',[CENTERS[sites[12*i]][1]-9 for i in range(12)])
+        table('view_row',[i*12 for i in range(12)])
+        lines.extend(['a_anchor_x: !byte 0','a_anchor_y: !byte 0'])
         orb_tables(table)
         for code,name in ((28,'UP'),(29,'DOWN')):
             pos=ground.index(code)

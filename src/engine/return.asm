@@ -3,7 +3,10 @@
 fallen: !byte 0
 heal_id: !byte 0
 defeat:
-    ; Long division in scratch RAM. Subtract floor(wallet/10) from
+    jsr clear_harm
+    lda difficulty
+    beq no_tax
+    ; Long division in scratch RAM. Subtract floor(wallet/divisor) from
     ; the original unsigned 24-bit balance, including high-byte borrows.
     ldx #2
 -
@@ -18,9 +21,9 @@ defeat:
     rol $57
     rol $58
     rol
-    cmp #10
+    cmp death_divisor
     bcc +
-    sbc #10
+    sbc death_divisor
     inc $56
 +
     dex
@@ -31,6 +34,7 @@ defeat:
     sbc $56+i
     sta gold+i
 }
+no_tax:
     lda max_hp
     sta health
     lda max_mp

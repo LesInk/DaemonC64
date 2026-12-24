@@ -2,10 +2,23 @@
 
 ## Play cavern combat
 
-Run `python tools/stress.py --tier dungeon --play` for NTSC or append
+On Windows, open **DaemonC64** from Start after [installation](../installer/README.md).
+For a source build, run `python tools/stress.py --tier dungeon --play` for NTSC or append
 `--model pal`. The launcher uses VICE 3.8 with sound and a proportional
 Commodore 1351 on port 1. Click the window for keyboard focus. **Alt+M**
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
+
+At the title, press **F3** to cycle through the three difficulties.
+**Return** or a left click starts a new game. **F5** restores a save.
+
+| Difficulty | Monster HP | Incoming damage after armor | Gold lost on defeat |
+| --- | ---: | ---: | ---: |
+| Casual | -25% | -25% | None |
+| Normal (default) | Standard | Standard | 10% |
+| Nightmare | +25% | +50% | 25% |
+
+The game rounds each adjustment down to whole points. Cindermaw keeps
+160 HP per phase. His guards use the selected difficulty.
 
 **Start in town** with 20 gold. Hover over an item to see its level and
 the price in yellow. The starting sword costs **10 gold** and sells for
@@ -35,7 +48,8 @@ Step on any corner of the 2x2 stairs. Dark blue takes you down and
 light blue takes you up.
 Floor 1 leads up to the shop. Returning from the shop resumes the same
 floor. Between dungeon floors you keep your character and inventory.
-The layout repeats on a return visit, with fresh monsters, loot and discovery.
+[Floor records](depths.md) preserve kills, discovery and collected room supplies.
+Survivors return to their original positions with full health.
 
 | Input | Action |
 | --- | --- |
@@ -47,14 +61,16 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.
 | Move the mouse | Hover over a creature, item, stat, stair, power icon or bulb for details. |
 | **1** through **6** or click a power | Select a power without casting, including during a cooldown. |
 | **Q** / **E** | Drink a health / mana potion. Each normally restores half the maximum, capped at full. A descending tone signals an empty stack or a full bulb. |
+| **R** | Mend a quarter of your maximum health. Shares Nova's cooldown. |
+| **F** | Guard against damage for one second. Shares Cross's cooldown. |
 | **T** | Use a town scroll during play. Walk into the cyan portal to shop. |
 | **C** | Toggle the character sheet. In town, return to the counter with C. Click LEVEL UP to assign pending points. |
 | **I** | Toggle the 16-slot inventory and gold total on the right. |
 | **Space** | Close the character sheet and inventory together. In town, return to the counter with the bag open. |
-| **Esc** | Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Restart asks for confirmation. |
+| **Esc** | Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Save and restart each ask for confirmation. |
 | **M** or click the minimap | Pause and open the discovered map. Repeat to return. |
 | **+** in town | Leave the shop, like clicking DESCEND. |
-| **Return** after defeat | Return to town at full health and mana. You lose 10% of carried gold, rounded down. |
+| **Return** after defeat | Return to town at full health and mana. On Normal you lose 10% of carried gold, rounded down. |
 
 On your next descent you return to the current entrance. All surviving
 monsters, including those out of view, recover full HP. Ordinary kills
@@ -63,6 +79,32 @@ inventory, experience and permanent stats.
 
 For testing, add `--dev` to the play command. **+** and **-** then
 travel down or up from anywhere and **Return** revives you in place.
+
+### Saving and loading
+
+1. In the dungeon, press **Esc**, click **SAVE DRIVE 8** and confirm
+   **YES OVERWRITE**. This replaces the single file `CINDER05`. Cancel
+   to keep an existing save. The display and sound pause during writing.
+2. Wait for **SAVED CINDER05**. If you see **DRIVE 8 ERROR**, check that
+   the drive is connected and writable. Resume play or retry.
+3. Start the PRG again and press **F5** at the title. The game restores
+   the character, difficulty, shop, campaign and floor records. Click
+   **DESCEND** to enter the saved floor at its entrance. A missing or
+   invalid file leaves you on the title screen.
+
+This saves campaign progress. A load clears active portals, shots and
+fires. Surviving enemies reset, and the final encounter starts over.
+**Restart** in settings begins a new character on the current difficulty.
+It leaves your disk save alone.
+
+The project launcher assigns drive 8 to `.local/saves`. Add
+`--save-dir "C:\Games\CinderSaves"` to choose a different folder.
+If you run the PRG directly, configure a writable drive 8 in VICE for
+saves. A game without saves needs only the PRG. Keep a backup of
+`CINDER05` before overwriting a character you want to revisit.
+
+See the [save file format](save-format.md) for the version check, floor
+records and an example character.
 
 ### Town scrolls
 
@@ -105,6 +147,13 @@ See [equipment and treasure](equipment.md) for rarities, bonuses and drops.
 
 ### Powers
 
+**R** costs 24 mana and restores a quarter of maximum HP, rounded down.
+An epic or better amulet reduces the cost to 18. **F** costs 18 mana.
+An epic or better shield extends Guard to 1.5 seconds. Use either spell
+after your first step. Each needs a fresh keypress. Mend shares Nova's
+128-frame timer and Guard shares Cross's three-second timer. Casting
+either member of a pair locks both until the bar clears.
+
 | Key | Power | Pattern | Mana | Damage per hit | Cooldown in ticks |
 | ---: | --- | --- | ---: | ---: | ---: |
 | 1 | Bolt | One aimed shot | 5 | 4 | 12 NTSC / 10 PAL |
@@ -140,7 +189,8 @@ collect them. Each belt stack holds four. Spare bottles stay on the floor.
 Gold briefly overrides the hover line. Walk over equipment to collect it. A full bag leaves the item on the ground.
 
 The yellow diamond on the minimap marks the knight. The cyan outline
-shows the current view. The larger map fits the whole level and reveals
+shows the current view. Allow about 1.4 seconds on NTSC or 1.6 on PAL
+for the map to open. The larger map fits the whole level and reveals
 the entrance and dark-blue exit as you explore. See [dungeon floors](depths.md) for the travel rules and enemy tactics. Close VICE to quit.
 
 See [combat and timing](cavern-combat.md) for the interactive checks or

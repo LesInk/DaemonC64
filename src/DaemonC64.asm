@@ -34,6 +34,7 @@ BENCHMARK = 1
 
 boot:
     jsr engine_init
+!if WALK { jsr opening }
 !if WALK = 0 {
     lda #START_SCENARIO
     sta scenario
@@ -223,6 +224,12 @@ finish_work:
 }
     lda #0
     sta pending
+!if WALK {
+    lda save_request
+    beq +
+    jsr disk_pause
++
+}
     cli
     jmp test_loop
 !if WALK = 0 {

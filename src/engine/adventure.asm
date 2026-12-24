@@ -1,6 +1,11 @@
 ; Full restart keeps the user's sound/preferences and discards run data.
 new_adventure:
+    dec $01
+    ldx #0
+    jsr set_record
+    inc $01
     jsr reset_progress
+    jsr choose_tax
     ldx #0
     jsr select_song
     lda #0
@@ -128,7 +133,7 @@ enter_floor:
     sta coarse_y
     lda ascending
     beq +
-    lda #122                 ; bottom-right anchor (95,109)
+    lda #143                 ; bottom-right anchor (95,109)
     sta a_target
     sta a_anchor
     lda #95
@@ -146,6 +151,9 @@ enter_floor:
     bpl -
     lda #0
     sta stair_lock
+    dec $01
+    jsr remember_view
+    inc $01
     jsr map_init
     jsr stamp_depth
     ldx #39
@@ -234,6 +242,5 @@ gear_color:
     lda rarity_ink,x
     rts
 !source "src/engine/return.asm"
-!source "src/engine/blast.asm"
 !source "src/engine/balance.asm"
 adventure_end:

@@ -86,11 +86,11 @@ def render(source, text):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{escape(title)} | DiabloC64</title>
+<title>{escape(title)} | DaemonC64</title>
 <link rel="stylesheet" href="{prefix}style.css">
 </head>
 <body>
-<nav><div><strong>DIABLO C64</strong>
+<nav><div><strong>DAEMON C64</strong>
 {nav}
 </div></nav>
 <main>

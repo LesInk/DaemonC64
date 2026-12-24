@@ -2,6 +2,9 @@
 ; 17..24 and 26..30 are passable loot, stairs or wall trim. 31 is rock. The tour
 ; reserves 27 for the scripted hero. Check only the leading
 ; edge of a cardinal step: the rest overlaps the actor's own legal footprint.
+!if WALK {
+a_move_region:
+}
 a_dx: !byte 1,0,255,0
 a_dy: !byte 0,1,0,255
 a_move:

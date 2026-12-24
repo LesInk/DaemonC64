@@ -17,6 +17,15 @@ and DEX. The third line shows Leech, which restores 1 HP on a melee hit.
 
 ## Using the two sheets
 
+Look to the right of the item description for **EQ**. The number below
+it gives the equipped item's level in its rarity color. Two dashes mean
+the slot is empty. Rings favor an empty slot, then the lower rarity and
+then the lower level. Compare the bonuses before trading a piece away.
+
+An epic or better amulet cuts Mend's cost from 24 to 18 mana. An epic
+or better shield extends Guard from one second to one and a half.
+[Support spells](controls.md#powers) use two existing skill timers.
+
 Press **C** for equipment and **I** for the 16-slot bag. Both pause play.
 **Space** closes either or both sheets and cancels any pending swap.
 Hover over a stat for an explanation on the top line.
@@ -122,9 +131,9 @@ dungeon depth determines how often the better tiers appear.
 | 5-6 | 64 | 36 | 20 | 8 | 0 | 0 | 0 |
 | 7-8 | 48 | 40 | 24 | 12 | 4 | 0 | 0 |
 | 9-10 | 36 | 36 | 28 | 20 | 8 | 0 | 0 |
-| 11-12 | 30 | 32 | 34 | 22 | 8 | 2 | 0 |
-| 13-14 | 18 | 30 | 41 | 30 | 6 | 2 | 1 |
-| 15-16 | 10 | 26 | 41 | 34 | 13 | 3 | 1 |
+| 11-12 | 30 | 32 | 34 | 26 | 4 | 2 | 0 |
+| 13-14 | 18 | 30 | 41 | 32 | 4 | 2 | 1 |
+| 15-16 | 10 | 26 | 41 | 39 | 8 | 3 | 1 |
 
 ## Leveling up
 
@@ -255,6 +264,10 @@ Only a large monster on floor 15 or 16 can reach 1,000.
 
 ## Regression checks
 
+The test drives the R and F keyboard switches, checks both equipment
+bonuses and the shared timers, and verifies incoming damage in all three
+modes. A pickup also retires the matching equipment record from floor history.
+
 Run `python tools/stress.py --tier dungeon --check-gear --model both`.
 This accelerated VICE check uses the playable PRG. It exercises Space, C and
 both Shift keys through the keyboard matrix and monitors every write to
@@ -281,5 +294,5 @@ See [combat and timing](cavern-combat.md) for the normal-speed suite.
 
 | VICE 3.8 gear check | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 3,429 | 13,536 | 14,816 | 13.33% | 0 | 0 |
-| PAL | 3,254 | 13,500 | 14,780 | 24.81% | 0 | 0 |
+| NTSC | 3,447 | 13,572 | 14,852 | 13.12% | 0 | 0 |
+| PAL | 3,272 | 13,563 | 14,843 | 24.49% | 0 | 0 |

@@ -4,11 +4,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Equipment and treasure | DiabloC64</title>
+<title>Equipment and treasure | DaemonC64</title>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<nav><div><strong>DIABLO C64</strong>
+<nav><div><strong>DAEMON C64</strong>
 <a href="../index.html">Home</a>
 <a href="../docs/index.html">All docs</a>
 <a href="../docs/depths.html">Dungeon floors</a>
@@ -31,6 +31,13 @@ Inspecting the ground leaves combat running.</p>
 <p>Here, Nyx's Sword adds 2 melee damage and 4 points each to STR, INT
 and DEX. The third line shows Leech, which restores 1 HP on a melee hit.</p>
 <h2 id="using-the-two-sheets">Using the two sheets</h2>
+<p>Look to the right of the item description for <strong>EQ</strong>. The number below
+it gives the equipped item's level in its rarity color. Two dashes mean
+the slot is empty. Rings favor an empty slot, then the lower rarity and
+then the lower level. Compare the bonuses before trading a piece away.</p>
+<p>An epic or better amulet cuts Mend's cost from 24 to 18 mana. An epic
+or better shield extends Guard from one second to one and a half.
+<a href="controls.html#powers">Support spells</a> use two existing skill timers.</p>
 <p>Press <strong>C</strong> for equipment and <strong>I</strong> for the 16-slot bag. Both pause play.
 <strong>Space</strong> closes either or both sheets and cancels any pending swap.
 Hover over a stat for an explanation on the top line.
@@ -334,8 +341,8 @@ dungeon depth determines how often the better tiers appear.</p>
 <td style="text-align:right">30</td>
 <td style="text-align:right">32</td>
 <td style="text-align:right">34</td>
-<td style="text-align:right">22</td>
-<td style="text-align:right">8</td>
+<td style="text-align:right">26</td>
+<td style="text-align:right">4</td>
 <td style="text-align:right">2</td>
 <td style="text-align:right">0</td>
 </tr>
@@ -344,8 +351,8 @@ dungeon depth determines how often the better tiers appear.</p>
 <td style="text-align:right">18</td>
 <td style="text-align:right">30</td>
 <td style="text-align:right">41</td>
-<td style="text-align:right">30</td>
-<td style="text-align:right">6</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">4</td>
 <td style="text-align:right">2</td>
 <td style="text-align:right">1</td>
 </tr>
@@ -354,8 +361,8 @@ dungeon depth determines how often the better tiers appear.</p>
 <td style="text-align:right">10</td>
 <td style="text-align:right">26</td>
 <td style="text-align:right">41</td>
-<td style="text-align:right">34</td>
-<td style="text-align:right">13</td>
+<td style="text-align:right">39</td>
+<td style="text-align:right">8</td>
 <td style="text-align:right">3</td>
 <td style="text-align:right">1</td>
 </tr>
@@ -613,6 +620,9 @@ for half a second. For an ordinary gold drop, take the roll from 0 to
 above small. Scores of 89, 111 and 137 unlock the larger stacks.
 Only a large monster on floor 15 or 16 can reach 1,000.</p>
 <h2 id="regression-checks">Regression checks</h2>
+<p>The test drives the R and F keyboard switches, checks both equipment
+bonuses and the shared timers, and verifies incoming damage in all three
+modes. A pickup also retires the matching equipment record from floor history.</p>
 <p>Run <code>python tools/stress.py --tier dungeon --check-gear --model both</code>.
 This accelerated VICE check uses the playable PRG. It exercises Space, C and
 both Shift keys through the keyboard matrix and monitors every write to
@@ -651,19 +661,19 @@ See <a href="cavern-combat.html">combat and timing</a> for the normal-speed suit
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">3,429</td>
-<td style="text-align:right">13,536</td>
-<td style="text-align:right">14,816</td>
-<td style="text-align:right">13.33%</td>
+<td style="text-align:right">3,447</td>
+<td style="text-align:right">13,572</td>
+<td style="text-align:right">14,852</td>
+<td style="text-align:right">13.12%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">3,254</td>
-<td style="text-align:right">13,500</td>
-<td style="text-align:right">14,780</td>
-<td style="text-align:right">24.81%</td>
+<td style="text-align:right">3,272</td>
+<td style="text-align:right">13,563</td>
+<td style="text-align:right">14,843</td>
+<td style="text-align:right">24.49%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

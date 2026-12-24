@@ -22,7 +22,9 @@ spawn_health:
     dey
     bne -
     ldy a_size,x
-    jmp elite_health
+    jsr challenge_hp
+    ldy a_size,x
+    rts
 spawn_ready:
     rts
 
@@ -50,6 +52,7 @@ settle_gear:
 settle_here:
     lda dropped_gear
     jsr place_item
+    jsr remember_drop
     jmp box_dirty
 settle_done:
     rts
@@ -205,6 +208,7 @@ level_step:
 
 ; A mythic has five stats, so its level goes on the shorter name row.
 tip_numbers:
+    jsr compare_worn
     lda gear_level
     clc
     adc #1

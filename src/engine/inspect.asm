@@ -40,6 +40,7 @@ new_inspect:
     bne new_tip
     jsr cancel_tip
 restore_tips:
+    jsr hide_worn
     ldx tip_rows
     beq tip_return
     dec tip_rows
@@ -49,6 +50,7 @@ restore_tips:
 tip_return:
     rts
 cancel_tip:
+    jsr hide_worn
     lda tip
     beq tip_return
     lda #0

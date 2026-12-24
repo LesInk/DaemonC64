@@ -1,0 +1,166 @@
+DaemonC64  /  CINDER05  /  format 1  /  1,282 bytes
+VICE 3.8 NTSC test character. Offsets and data bytes are hexadecimal.
+Multi-byte values use low byte first. All offsets include the 2-byte PRG header.
+A set bit marks a death, visit or collection. Each group starts with bit 7.
+
+OFFSET       FIELD                                      BYTES
+0000-0001    PRG load address $6300                     00 63
+
+0002-0011    Floor 01   slain monsters                  20 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0012-0021                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0022-0031               visited views                   80 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0032-0033                                               00 00
+0034-0043               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0044-0045                                               00 00
+0046                    collected entrance supplies     00
+
+0047-0056    Floor 02   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0057-0066                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0067-0076               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0077-0078                                               00 00
+0079-0088               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0089-008A                                               00 00
+008B                    collected entrance supplies     00
+
+008C-009B    Floor 03   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+009C-00AB                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00AC-00BB               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00BC-00BD                                               00 00
+00BE-00CD               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00CE-00CF                                               00 00
+00D0                    collected entrance supplies     00
+
+00D1-00E0    Floor 04   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00E1-00F0                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00F1-0100               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0101-0102                                               00 00
+0103-0112               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0113-0114                                               00 00
+0115                    collected entrance supplies     00
+
+0116-0125    Floor 05   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0126-0135                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0136-0145               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0146-0147                                               00 00
+0148-0157               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0158-0159                                               00 00
+015A                    collected entrance supplies     00
+
+015B-016A    Floor 06   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+016B-017A                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+017B-018A               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+018B-018C                                               00 00
+018D-019C               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+019D-019E                                               00 00
+019F                    collected entrance supplies     00
+
+01A0-01AF    Floor 07   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+01B0-01BF                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+01C0-01CF               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+01D0-01D1                                               00 00
+01D2-01E1               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+01E2-01E3                                               00 00
+01E4                    collected entrance supplies     00
+
+01E5-01F4    Floor 08   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+01F5-0204                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0205-0214               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0215-0216                                               00 00
+0217-0226               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0227-0228                                               00 00
+0229                    collected entrance supplies     00
+
+022A-0239    Floor 09   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+023A-0249                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+024A-0259               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+025A-025B                                               00 00
+025C-026B               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+026C-026D                                               00 00
+026E                    collected entrance supplies     00
+
+026F-027E    Floor 10   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+027F-028E                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+028F-029E               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+029F-02A0                                               00 00
+02A1-02B0               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+02B1-02B2                                               00 00
+02B3                    collected entrance supplies     00
+
+02B4-02C3    Floor 11   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+02C4-02D3                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+02D4-02E3               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+02E4-02E5                                               00 00
+02E6-02F5               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+02F6-02F7                                               00 00
+02F8                    collected entrance supplies     00
+
+02F9-0308    Floor 12   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0309-0318                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0319-0328               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0329-032A                                               00 00
+032B-033A               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+033B-033C                                               00 00
+033D                    collected entrance supplies     00
+
+033E-034D    Floor 13   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+034E-035D                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+035E-036D               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+036E-036F                                               00 00
+0370-037F               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0380-0381                                               00 00
+0382                    collected entrance supplies     00
+
+0383-0392    Floor 14   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0393-03A2                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03A3-03B2               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03B3-03B4                                               00 00
+03B5-03C4               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03C5-03C6                                               00 00
+03C7                    collected entrance supplies     00
+
+03C8-03D7    Floor 15   slain monsters                  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03D8-03E7                                               00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03E8-03F7               visited views                   00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+03F8-03F9                                               00 00
+03FA-0409               collected room supplies         00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+040A-040B                                               00 00
+040C                    collected entrance supplies     00
+
+040D         Signature                                  C5
+040E         Format version                             01
+040F         Floor                                      01
+0410         Difficulty (2 = Nightmare)                 02
+0411         Selected skill (2 = Fan)                   02
+0412         Town scrolls                               04
+0413-0414    Campaign seed $4213                        13 42
+0415-0417    Gold (131,055)                             EF FF 01
+0418         Health potions                             03
+0419         Mana potions                               01
+041A         Character level                            0A
+041B-041C    XP toward next level                       2B 00
+041D         Unspent five-point batches                 02
+041E-0421    Base STR, INT, DEX, CON                    0E 0D 0C 0C
+0422-0423    Current HP, MP                             14 64
+0424         Campaign seed ready                        01
+0425         Shop stock floor                           01
+0426-0429    Unused                                     00 00 00 00
+042A-0434    Equipped items                             00 00 00 00 00 00 00 00 00 00 00
+0435-0444    Bag items                                  52 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0445-044F    Equipped levels, stored as level - 1       00 00 00 00 00 00 00 00 00 00 00
+0450-045F    Bag levels, stored as level - 1            09 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0460-0461    Unused                                     00 00
+0462-046C    Shop items                                 01 02 03 13 14 15 16 17 18 19 0A
+046D-0471    Unused                                     00 00 00 00 00
+0472         Next equipment drop index                  01
+0473-0482    Drop floors (0 = inactive)                 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+0483-048E                                               00 00 00 00 00 00 00 00 00 00 00 00
+048F-049E    Drop X                                     08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+049F-04AA                                               00 00 00 00 00 00 00 00 00 00 00 00
+04AB-04BA    Drop Y                                     05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+04BB-04C6                                               00 00 00 00 00 00 00 00 00 00 00 00
+04C7-04D6    Drop type and rarity, bit 7 set            C6 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+04D7-04E2                                               00 00 00 00 00 00 00 00 00 00 00 00
+04E3-04F2    Drop levels, stored as level - 1           08 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+04F3-04FE                                               00 00 00 00 00 00 00 00 00 00 00 00
+04FF         Unused                                     00
+0500-0501    Verified sums over $0002-$04FF             7D 2B

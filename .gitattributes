@@ -1,3 +1,4 @@
 .githooks/* text eol=lf
+*.hires binary
 html/**/*.html text eol=lf linguist-generated=true
 html/style.css text eol=lf

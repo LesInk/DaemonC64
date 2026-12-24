@@ -2,8 +2,8 @@
 
 Use `python tools/stress.py --tier dungeon --play` with VICE 3.8.
 [Controls](controls.md) lists the inputs, costs, damage and cooldowns.
-The ACME entry point is `src/DiabloC64.asm` with the interactive WALK flag.
-The PRG starts at the town counter. Combat waits for your first successful step after arriving on any floor or returning from town.
+The ACME entry point is `src/DaemonC64.asm` with the interactive WALK flag.
+The PRG opens on the [title screen](release-0.05.md). Press Return to start at the town counter. Combat waits for your first successful step after arriving on any floor or returning from town.
 
 ## Level and encounters
 
@@ -46,6 +46,11 @@ the canned world used for building and testing the older artwork.
 The lowest shaded row of a thick wall is walkable trim. Actors cover and
 restore it on each step, and missiles pass over it. One-cell partitions
 stay solid. Both maps use the resulting collision boundary.
+
+The figures below describe the opening floor on Normal. A hit flashes
+the knight red and briefly shows the damage on the left. Fan and Nova
+use fiery sparks. Cross and Frost use stars. Bolt and Twin keep arrows.
+[Support spells](controls.md#powers) use the Nova and Cross timers.
 
 | Monster | Count | Size | HP | Behavior |
 | --- | ---: | --- | ---: | --- |
@@ -164,11 +169,20 @@ to town. The next descent creates a fresh dungeon.
   loop services the music once per video frame, including in the shop,
   the map and camera transitions. Notes last 13 NTSC or 11 PAL frames.
 - `explore.asm` keeps 32 by 32 terrain and discovery masks at $7e00 and
-  $7e80. A map sample covers four by four cells. The generator packs
-  a one-bit-per-cell level plan into RAM under I/O at $d800. Opening
-  the map replaces the inactive camera strip at $6000 with the masked
-  map font. Closing restores the playfield rows. Both operations take
-  18 frames. The next pan rebuilds its strip from the live world.
+  $7e80. A map sample covers four by four cells. [Atlas](../src/engine/atlas.asm)
+  scans two live world rows per tick for the two impassable wall codes.
+  It builds the map in the idle camera strip at $6000. Scanning takes
+  64 ticks. The masked display takes another 18 ticks to open and
+  18 to close. The next pan rebuilds its strip from the world.
+- [View tables](../src/engine/view.asm) turn a row and column into one
+  of 144 view IDs. [Floor history](../src/engine/history.asm) holds the
+  kill, discovery and pickup bits in RAM behind I/O. The active world
+  still occupies $8000-$bfff, replacing title art on first descent.
+- Drive 8 access happens only on a confirmed save or an F5 load. While
+  the raster is suspended, [the save routine](../src/engine/save-game.asm)
+  uses the same $6000-$67ff scratch space for ROM workspace backups and
+  the record. [Read validation](../src/engine/load-game.asm) runs once
+  at boot when requested. Disk transfers are outside play timing.
 - Code under I/O at $d000 runs with RAM selected. The IRQ restores hardware
   access temporarily. The timer sampler lives outside the bank it switches.
 
@@ -249,8 +263,8 @@ interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 10,889 | 14,018 | 15,298 | 10.51% | 0 | 0 |
-| PAL | 9,745 | 13,992 | 15,272 | 22.30% | 0 | 0 |
+| NTSC | 11,017 | 14,015 | 15,295 | 10.53% | 0 | 0 |
+| PAL | 9,873 | 13,992 | 15,272 | 22.30% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

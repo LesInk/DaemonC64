@@ -7,6 +7,14 @@ for the playable rules. The agreed death rule is that **all surviving monsters
 heal to full on the player's return after death**, anywhere on the dungeon
 floor. The final encounter resets in full, including its guards.
 
+The [v0.05 review](release-0.05.md) adds three-seed supply and shop trials,
+revised drop odds and playable difficulty settings. The trials below
+document the earlier tuning decisions, including the original odds.
+
+The [complete campaign runs](campaign-runs.md) follow fresh Normal
+characters from the title to victory using ordinary purchases, drops
+and level-ups. They include travel and recovery after defeat.
+
 ## Implemented in the working build
 
 The following changes apply to **Normal**. The review and original
@@ -61,8 +69,8 @@ measurements below remain available as the baseline.
 Mana recovery now scales by roughly the same amount of real time on
 both video standards. At 64 INT, the pre-Haste interval fell from 14
 to 10 NTSC ticks, compared with 9 PAL ticks. The tests below cover
-controlled loadouts and a seeded progression run. Human campaign
-playtesting and optional difficulty settings remain open.
+controlled loadouts and a seeded progression run. The [release trials](release-0.05.md) also sample field supplies and paid
+restocking. Human campaign playtesting remains open.
 
 ### Full-health trials after tuning
 
@@ -432,7 +440,7 @@ surviving monster heals to full on this return, even offscreen.** Ordinary
 kills stay dead. Cindermaw and his entire guard reset after defeat.
 A voluntary shopping trip preserves the live fight.
 
-| Possible setting | Casual | Normal | Nightmare |
+| Original proposal | Casual | Normal | Nightmare |
 | --- | --- | --- | --- |
 | Monster HP | 80% | 100% | 130% |
 | Damage | 65% | 100% | 140% |
@@ -440,7 +448,10 @@ A voluntary shopping trip preserves the live fight.
 | Respawn | In place | Town | Town |
 | Elites | Low | Normal | High |
 
-Balance Normal first. Other difficulties are future options.
+The [current settings](controls.md#play-cavern-combat) keep the same
+elite count and town return on all difficulties. The 6510 can use
+shifts to adjust monster HP by a quarter and incoming damage by a
+quarter or a half. The gold penalties follow the original proposal.
 
 ## Cindermaw
 

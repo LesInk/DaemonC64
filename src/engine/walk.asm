@@ -86,6 +86,13 @@ scroll_sample:
 scroll_release:
     eor #$ff
     tay                            ; 5 ... D 6, T on bit 6
+    and #34
+    tax
+    eor utility_last
+    stx utility_last
+    and utility_last
+    sta utility_edge
+    tya
     and #64
     tax
     eor scroll_held
@@ -277,13 +284,14 @@ walk_moved:
     lda depth
     cmp #DEPTH_COUNT
     beq walk_done
-    ldx a_x
-    ldy a_y
-    lda walk_column,x
+    lda a_x
+    jsr view_axis
+    stx g_tmp
+    lda a_y
+    jsr view_axis
+    lda view_row,x
     clc
-    adc walk_row,y
-    tax
-    lda walk_site,x
+    adc g_tmp
     cmp a_anchor
     beq walk_done
     jmp a_start_pan

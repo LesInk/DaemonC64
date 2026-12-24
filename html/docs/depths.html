@@ -4,11 +4,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dungeon floors | DiabloC64</title>
+<title>Dungeon floors | DaemonC64</title>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<nav><div><strong>DIABLO C64</strong>
+<nav><div><strong>DAEMON C64</strong>
 <a href="../index.html">Home</a>
 <a href="../docs/index.html">All docs</a>
 <a href="../docs/depths.html" aria-current="page">Dungeon floors</a>
@@ -30,15 +30,22 @@ successful movement step, including when you return from town.</li>
 <li><strong>T</strong> opens a <a href="controls.html#town-scrolls">town portal</a> during play.
 The shop pauses the live floor. Descend to return to the portal.</li>
 </ul>
-<p>Only one 128 by 128 character grid fits in memory. The game keeps the
-campaign seed and rebuilds the same layout when you return. Your health,
-mana, experience, stats, unspent points, belt, gold, equipment and backpack travel with you. Kills, exploration,
-projectiles and items on the ground reset on a change of dungeon floor.
-Pick up anything you want to keep. Restart in settings starts a new campaign.</p>
+<p>The game holds one 128 by 128 grid in RAM. The seed reconstructs the
+layout. On floors 1-15, slain monsters stay dead, explored views stay
+visible on the map and collected room supplies stay gone. Survivors
+return to their starting positions at full health. A new visit to the
+arena resets the entire encounter.</p>
+<p>The game remembers the last 28 equipment placements across ordinary floors.
+Picking up a piece clears its record. On return, a blocked item can move
+to a neighboring spot. If all four alternatives are blocked, the item
+doesn't appear on that visit. Collect valuables before taking the stairs.
+Loose coins and potions dropped by enemies, fires and shots disappear.
+Your stats, XP, unspent points, equipment, bag, belt and gold travel with you.
+<a href="controls.html#saving-and-loading">Saving and loading</a> uses the same floor records.</p>
 <h2 id="try-the-first-eight-floors">Try the first eight floors</h2>
 <p>Each row gives the room style and three species on that floor. All 255
 creatures get scheduled turns, including those outside the camera.
-A small monster starts with 4 HP and gains 1 per floor after the first.
+On Normal, a small monster starts with 4 HP and gains 1 per floor after the first.
 Medium monsters start with 10 and gain 2. Large ones start with 24 and
 gain 3. On floor 15 these totals are 18, 38 and 66 HP. From floor 4
 through 15, eight <a href="#elite-monsters">elites</a> per floor have special
@@ -119,7 +126,7 @@ open with a bolt. Dodge sideways and the warden waits to shoot again
 while the beholder moves around you. Inside four squares, the beholder
 tries to open the gap. A spider waits until you are within six squares.</p>
 <h2 id="elite-monsters">Elite monsters</h2>
-<p>Hover over an elite to see its trait and species together. Two elites
+<p>Elites pulse white for eight frames out of every 32. Hover over an elite to see its trait and species together. Two elites
 of each kind appear on every floor from 4 to 15. Their size cycles
 from small on floor 4 to medium on 5 and large on 6, then repeats.
 Each has double the normal HP, shorter recovery and physical armor
@@ -193,7 +200,9 @@ damage and half of fire or arcane damage, rounding up per hit.
 Right-click melee deals the full amount. The core turns blue for one second between
 phases. Adjacent attacks deal 16 physical damage. The fire rings burn
 for three seconds and deal 6 fire damage every half second at most.
-These numbers are before defenses. Winning the third phase ends the game.</p>
+These numbers are before defenses on Normal. Winning the third phase
+ends the game. The <a href="release-0.05.html">victory panel</a> shows your level and gold. Press
+Return or click NEW GAME to start again.</p>
 <p>A voluntary portal trip freezes the fight. Defeat resets all three phases
 and all twelve guards on return. On floors 1 through 15 the dungeon
 persists after defeat. All living enemies recover full HP when you descend
@@ -234,19 +243,19 @@ results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">7,311</td>
-<td style="text-align:right">13,748</td>
-<td style="text-align:right">15,028</td>
-<td style="text-align:right">12.09%</td>
+<td style="text-align:right">7,335</td>
+<td style="text-align:right">13,725</td>
+<td style="text-align:right">15,005</td>
+<td style="text-align:right">12.23%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">7,256</td>
-<td style="text-align:right">13,697</td>
-<td style="text-align:right">14,977</td>
-<td style="text-align:right">23.80%</td>
+<td style="text-align:right">7,280</td>
+<td style="text-align:right">13,728</td>
+<td style="text-align:right">15,008</td>
+<td style="text-align:right">23.65%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

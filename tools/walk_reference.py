@@ -3,7 +3,7 @@ import struct
 
 
 def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=False,
-           balance=False, builds=False, campaign=False):
+           balance=False, builds=False, campaign=False, campaign_seed=0x4213, field_supplies=False, save=None, restock=False):
     half = 25 if model == 'pal' else 30
     stop = symbols['finish_work']
 
@@ -41,6 +41,42 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     def header():
         return monitor.memory(0x4400, 20)
 
+    # The opening uses RAM which becomes the dungeon after starting.
+    splash = monitor.checkpoint(symbols['title_poll'])
+    def splash_frame(key=0):
+        if key:
+            write('title_key',key)
+        monitor.command(0xaa)
+        if monitor.wait_stop()!=symbols['title_poll']:
+            raise AssertionError('Unexpected stop during title input')
+    splash_frame()
+    splash_frame()
+    monitor.screenshot(out/'title.png')
+    for mode in (2,0,1):
+        splash_frame(32)
+        expect('difficulty',mode)
+    if save=='reject':
+        splash_frame(64)
+        expect('loaded',0)
+        monitor.screenshot(out/'rejected.png')
+        splash_frame(32)
+        splash_frame(32)
+        expect('difficulty',0)
+    if save=='write':
+        splash_frame(32)
+        expect('difficulty',2)
+    write('title_key',64 if save=='read' else 2)
+    monitor.command(0x13,splash[:4])
+    if save=='read':
+        event=monitor.checkpoint(symbols['read_error'])
+        monitor.command(0xaa)
+        if monitor.wait_stop()!=symbols['read_error']:
+            raise AssertionError('Load did not reach file close')
+        monitor.command(0x13,event[:4])
+        if not read('loaded'):
+            raise AssertionError(f"Rejected valid save, status={monitor.memory(0x90,1).hex()}, "
+                                 f"pointer={monitor.memory(0xfb,4).hex()}, "
+                                 f"metadata={monitor.memory(0x6700,36,1).hex()}")
     frame_break = monitor.checkpoint(stop)
     advance(36)
     # Make accidental writes into extension space visible. Use the current
@@ -244,10 +280,122 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                     budgeted_cycles=budget,reserve_percent=reserve,misses=0,late_splits=0,
                     peak_step=read('c_peak_step',2),passed=True)
 
+    if save:
+        expect('panel',6)
+        def check_monsters(mode):
+            # The saved difficulty must follow the hero across a reboot.
+            expect('difficulty',mode)
+            expect('death_divisor',4 if mode==2 else 10)
+            sizes=plane('a_size',256)
+            hp=plane('enemy_hp',256)
+            for actor in range(1,256):
+                base=(0,4,10,24)[sizes[actor]]
+                want=base+(base//4)*(mode-1)
+                if actor==2 and save=='read':
+                    want=0
+                if hp[actor]!=want:
+                    raise AssertionError(f'Difficulty {mode}: actor {actor} has {hp[actor]} HP, expected {want}')
+
+        if save=='write':
+            descend(0x4213)
+            check_monsters(2)
+            write('char_level',10)
+            write('unspent',2)
+            write('permanent',bytes((14,13,12,12)))
+            write('gold',bytes((0xef,0xff,1)))
+            write('potions',bytes((3,1)))
+            write('scrolls',4)
+            write('bag',bytes((0x52,0x46)))
+            write('bag_levels',bytes((9,8)))
+            sheet(2)
+            button(21,3)
+            expect('held',0x46)
+            button(8,5)
+            expect('held',0)
+            expect('log_floor',1)
+            expect('log_x',8)
+            expect('log_y',5)
+            sheet(0)
+            write('xp',42)
+            write('walk_power',2)
+            write('game_started',1)
+            write(symbols['enemy_hp']+2,0)
+            write(symbols['flash_ring']+1,2)
+            advance(1)
+            write('game_started',0)
+            escape()
+            expect('panel',4)
+            button(12,1)
+            expect('panel',5)
+            button(12,7)
+            expect('disk_result',1)
+            expect('panel',4)
+            monitor.screenshot(out/'saved.png')
+        if save=='read':
+            expect('char_level',10)
+            expect('unspent',2)
+            expect('gold',0x1ffef,3)
+            expect('bag',0x52)
+            expect('bag_levels',9)
+            expect('potions',0x103,2)
+            expect('scrolls',4)
+            expect('xp',43,2)
+            expect('walk_power',2)
+            expect('campaign',0x4213,2)
+            button(4,16)
+            advance(298)
+            expect('generating',0)
+            expect('game_started',0)
+            expect('campaign',0x4213,2)
+            check_monsters(2)
+            if plane('enemy_hp',3)[2] or not plane('enemy_hp',3)[1]:
+                raise AssertionError('Wrong monster restored after loading')
+            def restored_drop():
+                if monitor.memory(0x8203,2,1)!=bytes([17,17]):
+                    raise AssertionError('Lost an uncollected entrance coin after the goblin died')
+                addr=0x8000+5*128+8
+                cells=monitor.memory(addr,2,1)+monitor.memory(addr+128,2,1)
+                if cells!=bytes((148,216,190,232)):
+                    raise AssertionError(f'Lost level 9 legendary shield: {cells.hex()}')
+            restored_drop()
+            monitor.screenshot(out/'restored.png')
+            # Make a round trip on the shipping stair commands.
+            for cmd,floor in ((1,2),(8,1)):
+                write('stair_cmd',cmd)
+                advance(320)
+                expect('depth',floor)
+                expect('generating',0)
+            restored_drop()
+            if plane('enemy_hp',3)[2] or plane('map_known',1)[0]!=255:
+                raise AssertionError('Stairs lost the original kill or discovery')
+            expect('a_anchor',143)
+        if save=='reject':
+            descend(0x4213)
+            check_monsters(0)
+        if save!='write':
+            # Exercise the two non-default loss rates with a 24-bit balance.
+            wallet=131079
+            write('gold',wallet.to_bytes(3,'little'))
+            write('health',0)
+            advance()
+            write(0xdc01,253)
+            write(0xdc03,2)
+            advance()
+            write(0xdc03,0)
+            advance(14)
+            expect('panel',6)
+            expect('gold',wallet-(wallet//4 if save=='read' else 0),3)
+        return report('save-'+save)
     if campaign:
         from campaign_reference import campaign_tour
         run = campaign_tour(monitor, symbols, frame_break, advance, read, write, plane, expect,
-                            half, kills_per_floor=campaign)
+                            half, kills_per_floor=campaign, seed=campaign_seed, field=field_supplies, shop=restock, button=button)
+        if run['arena']['win']:
+            # Move the pointer off the final gold total before capture.
+            point(14,148)
+            advance(18)
+            expect('panel',8)
+            monitor.screenshot(out/'victory.png')
         return {**report('campaign'), **run}
     if balance or builds:
         from balance_reference import trials
@@ -464,17 +612,30 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     expect('hud_target',23)
     monitor.screenshot(out/'pickup.png')
 
+    def wall_pixels():
+        # Independent reference for the live dungeon, including staged rooms.
+        world=monitor.memory(0x8000,16384,1)
+        pixels=bytearray(2048)
+        for i,t in enumerate(world):
+            y,x=divmod(i,128)
+            if t in (1,31):
+                pixels[(y//8)*128+(x//8)*8+y%8] |= 128>>(x&7)
+        pixels[:8]=monitor.memory(0x4800+124*8,8,1)
+        if read('depth')!=16:
+            pixels[-8:]=monitor.memory(0x4800+125*8,8,1)
+        return bytes(pixels)
+
     # Open and close from the belt. Neither AI nor missiles advance.
     font=monitor.memory(0x4800,2048,1)
     point(291,180)
     click()
-    advance(20)
+    advance(84)
     expect('map_mode',1)
     play=read('a_play',2)
     advance(10)
     expect('a_play',play,2)
     monitor.screenshot(out/'map.png')
-    plan=plane('map_plan',2048)
+    plan=wall_pixels()
     masked=monitor.memory(0x6000,2048,1)
     expected=bytes(v if (i//128*8+i%8<20 and i%128<32) else 0 for i,v in enumerate(plan))
     if masked!=expected or not any(masked):
@@ -965,8 +1126,9 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     write('map_known',bytes([255])*128)
     point(291,180)
     click()
-    advance(20)
+    advance(84)
     expect('map_mode',1)
+    plan=wall_pixels()
     if monitor.memory(0x6000,2048,1)!=plan:
         raise AssertionError('Full map does not match the dungeon plan')
     monitor.screenshot(out/'full-map.png')
@@ -1020,7 +1182,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             if not read('a_mode'):
                 write('game_started',0)
 
-    centers=list(zip(plane('a_anchor_x',144),plane('a_anchor_y',144)))
+    centers=[(x,y) for y in plane('view_y',12) for x in plane('view_x',12)]
     def pan(start, target, smooth):
         sx,sy=start
         tx,ty=target
@@ -1030,7 +1192,8 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         for name,value in dict(a_min_y=min(sy,ty),a_min_x=min(sx,tx),
                                a_vertical_pan=int(dy!=0),a_pan_height=18+dy,
                                a_pan_width=32+dx,a_len=length,a_progress=0,a_prep_row=0,
-                               a_mode=1,game_started=1,a_target=centers.index(target)).items():
+                               a_mode=1,game_started=1,a_target=centers.index(target),
+                               a_anchor_x=tx,a_anchor_y=ty).items():
             write(name,value)
         advance((18+dy+1)//2)
         expect('a_mode',2)

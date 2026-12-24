@@ -60,6 +60,13 @@ progress_clock: !byte 0
 progress_column: !byte 0
 generate_tick:
     lda generating
+    cmp #7
+    bne +
+    dec $01
+    jsr recall_view
+    inc $01
+    rts
++
     cmp #6
     bne +
     jmp heal_slice
@@ -83,10 +90,7 @@ generate_tick:
 +
     cmp #3
     bne +
-    dec $01
-    jsr build_plan_row
-    inc $01
-    rts
+    jmp build_plan_row
 +
     cmp #5
     bne +
@@ -307,8 +311,7 @@ carve_cell:
     rts
 
 ; Translate the rock mask once. A toe with solid backing is passable.
-; Emit one bit per cell in VIC character order under the I/O window and
-; sample the same collision boundary for the compact HUD map.
+; Sample the collision boundary for the compact HUD map.
 build_plan_row:
     ldx gen_n
     lda cache_lo,x
@@ -323,19 +326,6 @@ build_plan_row:
     sta map_a
     lda cache_hi-1,x
     sta map_a+1
-    txa
-    lsr
-    lsr
-    lsr
-    lsr
-    ora #$d8
-    sta map_b+1
-    lda #0
-    ror
-    sta map_b
-    txa
-    and #7
-    sta gen_byte
     ldy #0
 plan_cell:
     lda (srcptr),y
@@ -370,13 +360,6 @@ plan_bit:
     and #7
     bne plan_cell
     sty gen_tile
-    ldy gen_byte
-    lda gen_bits
-    sta (map_b),y
-    tya
-    clc
-    adc #8
-    sta gen_byte
     txa
     and #3
     cmp #2
@@ -483,6 +466,15 @@ pop_loot:
     and #7
     tax
     jsr floor_loot
+    pha
+    lda gen_n
+    dec $01
+    jsr supply_bit
+    tax
+    inc $01
+    pla
+    cpx #0
+    bne pop_next
     jsr place_item
 pop_next:
     jsr next_center
@@ -497,13 +489,34 @@ pop_done:
     sta gy
     ldx #2
     jsr spawn_actor
+    ldy #68
+    dec $01
+    lda (record_ptr),y
+    inc $01
+    tax
+    and #16
+    bne +
     lda #17
-    sta A_SAVED+2
+    jsr entrance_coin
++
+    txa
+    and #8
+    bne +
+    lda #17
     sta $8204
++
+    txa
+    and #2
+    bne +
     lda #22
     sta $8186
++
+    txa
+    and #1
+    bne +
     lda #27
     sta $8207
++
     ; Arrive beside the corresponding stair, never on it.
     lda #5
     ldy #5
@@ -518,24 +531,39 @@ pop_done:
     jsr spawn_actor
 mark_stairs:
     jsr stamp_stairs
-    dec $01
-    ldx #7
--
-    lda $4800+124*8,x
-    sta map_plan,x
-    lda depth
-    cmp #DEPTH_COUNT
-    beq +
-    lda $4800+125*8,x
-    sta map_plan+2040,x
-+
-    dex
-    bpl -
-    inc $01
     inc generating
+    lda depth
+    cmp #16
+    beq +
+    dec $01
+    lda #32
+    sta recall_byte
+    lda #28
+    sta log_index
+    lda #0
+    sta recall_bit
+    inc $01
+    lda #7
+    sta generating
++
     rts
 
 spawn_actor:
+    cpx #0
+    beq +
+    lda depth
+    cmp #16
+    beq +
+    stx gen_id
+    dec $01
+    jsr history_actor
+    tay
+    inc $01
+    ldx gen_id
+    cpy #0
+    beq +
+    jmp random
++
     lda gx
     sta a_x,x
     lda gy

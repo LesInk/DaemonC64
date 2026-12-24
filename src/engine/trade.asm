@@ -136,6 +136,9 @@ drop_held:
     lda held
     ora #128
     jsr place_item
+    dec $01
+    jsr remember_drop
+    inc $01
     ldx origin
     lda #0
     sta pack,x
@@ -145,4 +148,5 @@ drop_bad:
     jmp deny
 !source "src/engine/elite-attacks.asm"
 !source "src/engine/shield.asm"
+!source "src/engine/blast.asm"
 trade_end:

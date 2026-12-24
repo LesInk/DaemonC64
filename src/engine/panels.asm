@@ -283,10 +283,17 @@ panel_tick:
     bpl normal_paint
     ; Spread a restart, a full stat pass, liquid scales and the two
     ; overlay rows across separate frames. Ignore clicks between phases.
-    cmp #255
-    bne +
+    cmp #254
+    bcc +
+    beq ++
+    dec $01
+    jsr clear_history
+    inc $01
     lda #128
     sta repaint
+    rts
+++
+    inc repaint
     rts
 +
     cmp #128
@@ -732,7 +739,7 @@ menu_r: !byte 77,82
 menu_parts: !byte -1,0,8,1,9,8,2,9,8,3,9,8,4,9,8,5,9,-1
 confirm_parts: !byte -1,-1,-1,-1,6,-1,8,7,9,8,5,9,-1,-1,-1,-1,-1,-1
 menu_text:
-    !scr "    settings    "," - volume     + "
+    !scr "[ save drive 8 ]"," - volume     + "
     !scr " ( ) music      "," ( ) smooth pan "
     !scr "    restart     ","     resume     "
     !scr " are you sure?  ","  yes  restart  "
@@ -769,6 +776,6 @@ panel_titles:
 char_title: !scr "click to select   space closes sheets   "
 swap_title: !scr "click to swap   right click to cancel   "
 settings_title: !scr "options                   esc to return "
-confirm_title: !scr "restart will erase this adventure       "
+confirm_title: !scr "confirm choice         esc to cancel    "
 shop_title: !scr "shop   c gear   shift sell   1-6 skills "
 panels_end:

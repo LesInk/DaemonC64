@@ -4,11 +4,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Content budget with hardware scrolling | DiabloC64</title>
+<title>Content budget with hardware scrolling | DaemonC64</title>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<nav><div><strong>DIABLO C64</strong>
+<nav><div><strong>DAEMON C64</strong>
 <a href="../index.html">Home</a>
 <a href="../docs/index.html">All docs</a>
 <a href="../docs/depths.html">Dungeon floors</a>
@@ -23,17 +23,16 @@ monsters and terrain styles are alternatives competing for the same space.
 A new skill using an existing shot pattern is considerably cheaper than
 one needing its own animation, collision rule and AI.</p>
 <h2 id="resident-game">Resident game</h2>
-<p>Both playable builds have <strong>1,613 bytes free</strong> across the regions below.
-The largest block is <strong>525 consecutive bytes at <code>$40eb-$42f7</code></strong>. Add new
-resident code and data just before <code>resident_end</code> in
-<a href="../../src/engine/anchors.asm">anchors.asm</a>. ACME checks that the next byte
-does not cross into the HUD matrix. The VICE checks fill the gap with a
-known byte and verify it after the run.</p>
+<p>Each v0.05 PRG has <strong>1,085 bytes free</strong> across 13 regions.
+The largest block is <strong>179 bytes at <code>$6f4d-$6fff</code></strong>. ACME checks each
+boundary. The gameplay tests also fill the gaps after <code>resident_end</code> and
+<code>depth_end</code> with a known value and verify both at the end of the run.</p>
 <p>Run <code>python tools/stress.py --tier dungeon --play --build-only --model both</code>
 to measure a new build. Each <code>build/walk/&lt;model&gt;/memory.json</code> lists the
 first unused address, exclusive upper limit and byte count from the
 ACME symbols. This count excludes the 16 KiB live dungeon, the 2 KiB
-shared by camera and map, RAM behind I/O and small gaps elsewhere.
+shared by camera, map and save routines, and other unlisted gaps.
+The count includes the measured gap after combat in RAM behind I/O.
 The PRG includes padding between fixed addresses, so file size alone
 cannot tell us how much room remains for gameplay.</p>
 <div class="wrap"><table>
@@ -48,27 +47,27 @@ cannot tell us how much room remains for gameplay.</p>
 <tbody>
 <tr>
 <td>adventure_end</td>
-<td style="text-align:right">$1fc9</td>
+<td style="text-align:right">$1f84</td>
 <td style="text-align:right">$2000</td>
-<td style="text-align:right">55</td>
+<td style="text-align:right">124</td>
 </tr>
 <tr>
 <td>resident_end</td>
-<td style="text-align:right">$40eb</td>
+<td style="text-align:right">$42ac</td>
 <td style="text-align:right">$42f8</td>
-<td style="text-align:right">525</td>
+<td style="text-align:right">76</td>
 </tr>
 <tr>
 <td>hover_end</td>
-<td style="text-align:right">$5fa3</td>
+<td style="text-align:right">$5fdb</td>
 <td style="text-align:right">$6000</td>
-<td style="text-align:right">93</td>
+<td style="text-align:right">37</td>
 </tr>
 <tr>
 <td>panels_end</td>
-<td style="text-align:right">$6f40</td>
+<td style="text-align:right">$6f4d</td>
 <td style="text-align:right">$7000</td>
-<td style="text-align:right">192</td>
+<td style="text-align:right">179</td>
 </tr>
 <tr>
 <td>effects_end</td>
@@ -84,9 +83,9 @@ cannot tell us how much room remains for gameplay.</p>
 </tr>
 <tr>
 <td>depth_end</td>
-<td style="text-align:right">$cca8</td>
+<td style="text-align:right">$ccbe</td>
 <td style="text-align:right">$cd00</td>
-<td style="text-align:right">88</td>
+<td style="text-align:right">66</td>
 </tr>
 <tr>
 <td>panel_data_end</td>
@@ -95,37 +94,66 @@ cannot tell us how much room remains for gameplay.</p>
 <td style="text-align:right">102</td>
 </tr>
 <tr>
+<td>combat_end</td>
+<td style="text-align:right">$dfa2</td>
+<td style="text-align:right">$e000</td>
+<td style="text-align:right">94</td>
+</tr>
+<tr>
 <td>trade_end</td>
-<td style="text-align:right">$e80d</td>
+<td style="text-align:right">$e8ad</td>
 <td style="text-align:right">$e900</td>
-<td style="text-align:right">243</td>
+<td style="text-align:right">83</td>
 </tr>
 <tr>
 <td>panel_keys_end</td>
-<td style="text-align:right">$ee90</td>
+<td style="text-align:right">$ee67</td>
 <td style="text-align:right">$ef00</td>
-<td style="text-align:right">112</td>
+<td style="text-align:right">153</td>
 </tr>
 <tr>
 <td>options_end</td>
-<td style="text-align:right">$f3ac</td>
+<td style="text-align:right">$f3c6</td>
 <td style="text-align:right">$f400</td>
-<td style="text-align:right">84</td>
+<td style="text-align:right">58</td>
 </tr>
 <tr>
 <td>tips_end</td>
-<td style="text-align:right">$fcaf</td>
+<td style="text-align:right">$fcb5</td>
 <td style="text-align:right">$fd00</td>
-<td style="text-align:right">81</td>
+<td style="text-align:right">75</td>
 </tr>
 <tr>
 <td><strong>Total</strong></td>
 <td style="text-align:right"></td>
 <td style="text-align:right"></td>
-<td style="text-align:right"><strong>1,613</strong></td>
+<td style="text-align:right"><strong>1,085</strong></td>
 </tr>
 </tbody>
 </table></div>
+<h3 id="how-v0-05-fits">How v0.05 fits</h3>
+<p>The previous twelve regions had 1,613 free bytes. Replacing the permanent
+2,048-byte wall plan and simplifying the camera route freed 2,583 bytes.
+Counting another 49 bytes after combat brought the measured space to 4,245
+before adding features. The additions took 3,160 bytes net.</p>
+<ul>
+<li><a href="../../src/engine/atlas.asm">Atlas</a> reads the active floor while paused.
+<a href="../../src/engine/view.asm">View tables</a> reuse 12 row and column boundaries.</li>
+<li><a href="../../src/engine/history.asm">History</a> uses 69 bytes per ordinary floor.
+Thirty-two bytes record kills, 18 record visited camera views and 19
+record collected room and starting supplies. Fifteen records take
+1,035 bytes. The <a href="../../src/engine/ground-log.asm">equipment log</a> uses
+141 more bytes for 28 placements and a cursor.</li>
+<li>The <a href="../../src/engine/opening.asm">title and save reader</a> occupy the
+initial world buffer. The first dungeon overwrites them. The score,
+artwork, mechanics and every floor are in each 63,373-byte PRG.</li>
+<li><a href="controls.html#saving-and-loading">Saving</a> temporarily uses three pages
+of camera memory to preserve the machine state and five pages for a
+1,280-byte record. Including the two-byte PRG header, the save is
+<strong>1,282 bytes</strong>. It is the only file the game reads or writes.
+The <a href="save-format.html#file-layout">save layout</a> accounts for every byte,
+including the 12 unused bytes.</li>
+</ul>
 <h3 id="what-changed-since-v0-03">What changed since v0.03</h3>
 <p>Counting the same twelve regions, the budget grew from 2,144 bytes
 in v0.03 to 9,554 after the size pass. The campaign, portals, shop
@@ -181,7 +209,7 @@ five use 32 entries each because at most one 3x3 monster occurs per group
 of eight IDs. This releases 1,120 bytes for inspection routines.
 The game copies tints and power labels to $0300 and $0700 from the
 initial world area before generating the first floor. The regression
-guards the final 88 bytes below $cd00.</p>
+guards the final 66 bytes below $cd00.</p>
 <p>The game removed a 2,048-byte half-step font and a 1,024-byte vertical
 pair table. The paused map now shares $6000 with the camera strip.
 Enemy phase and flash data occupy $cd00 and $ce00. The panel labels
@@ -229,7 +257,7 @@ fit at $cf00 because the icons now live permanently in the game font.</p>
 </tr>
 <tr>
 <td>152-167</td>
-<td>Spare</td>
+<td>Two 64-byte shot sprites at $4cc0 and $4d00</td>
 </tr>
 <tr>
 <td>168-183</td>
@@ -275,67 +303,45 @@ share these slots on other floors if generation installs the correct
 glyphs on each visit. Three extra projectile pictures occupy the
 192 bytes at $7340-$73ff.</p>
 <h3 id="planning-estimates">Planning estimates</h3>
-<p>The estimates below are incremental. The game already uses 24 creature
-regular types and a boss across 16 floors. It keeps one active species per footprint size,
-replacing their artwork and tactics between floors.</p>
+<p>Keep new work within a single PRG. The following estimates compete
+for the same free space. They assume reuse of the current glyphs,
+collision rules, camera and AI.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
-<th>Feature</th>
-<th>Without another load</th>
-<th>With one standard D64 and a loader</th>
+<th>Possible addition</th>
+<th style="text-align:right">Approximate cost</th>
+<th>What limits it</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>New skills</td>
-<td>1 to 3 variants of current patterns. Keep six active slots and add selection or replacement.</td>
-<td>12 to 24 distributed across loadouts, with six active at once.</td>
+<td>Variant of an existing skill</td>
+<td style="text-align:right">100-250 bytes</td>
+<td>Six mouse slots and the projectile budget</td>
 </tr>
 <tr>
-<td>New monster kinds</td>
-<td>A few variants with shared AI. Expanding beyond eight families needs revised page selection.</td>
-<td>12 to 24 across themed rosters, loading only the relevant pictures and behavior for a level.</td>
+<td>Monster tactic</td>
+<td style="text-align:right">100-300 bytes</td>
+<td>Separate AI and artwork need more space</td>
 </tr>
 <tr>
-<td>Simultaneous monsters</td>
-<td>255, already populated. ID 0 belongs to the player.</td>
-<td>Still 255 with this engine.</td>
+<td>Additional ordinary floor</td>
+<td style="text-align:right">At least 69 bytes plus rules and tables</td>
+<td>The current save record and campaign assume 15 ordinary floors</td>
 </tr>
 <tr>
-<td>Levels</td>
-<td>16 floors with one live dungeon and the paused shop. More floors can reuse the existing combinations.</td>
-<td>Dozens of generated floors, or roughly four complete uncompressed dungeon snapshots if most of the remaining disk were used for state.</td>
-</tr>
-<tr>
-<td>Additional map styles</td>
-<td>One modest variation on the current carver, reusing the wall glyphs.</td>
-<td>Roughly 4 to 8 themed sets of art, rules and encounter data.</td>
+<td>Room layout</td>
+<td style="text-align:right">Several hundred bytes</td>
+<td>Door rules and navigability tests</td>
 </tr>
 </tbody>
 </table></div>
-<h3 id="how-to-read-the-estimates">How to read the estimates</h3>
-<p>For a small resident extension, allow about 100 to 250 bytes per pattern
-variation, 100 to 300 per AI variation and a few hundred for a different
-door or room rule. These figures assume reused art and compact tables.
-The current renderer has 256 character codes in the playfield font, seven projectile
-sprites plus the pointer, and sixteen logical missiles. Changing those
-limits requires engineering and fresh timing measurements. Additional
-enemy types need a type field distinct from footprint size.</p>
-<p>The current PRG is 63,373 bytes. The <a href="https://s3.amazonaws.com/com.c64os.resources/weblog/sd2iecdocumentation/manuals/1541_Users_Guide.pdf#page=9">Commodore 1541 manual</a>
-lists 664 free blocks and 168,656 sequential bytes. At 254 data bytes per
-block the PRG occupies 250 blocks. The remaining 414 provide <strong>105,156
-bytes</strong> before a loader, file rounding or saves. One possible disk budget
-would reserve 10 KB for loading and tables, 60 KB for six themed packs of
-about 10 KB each, 15 KB for spell and enemy definitions, and the balance
-for saved changes. A complete snapshot needs at least the 16 KB world,
-roughly 3 KB of creature state and underlays, discovery and other state.
-A seed plus a log of collected items, slain enemies and changes is cheaper.</p>
-<p>The current PRG runs from RAM under BASIC, I/O and KERNAL ROM. A disk
-version needs a loading path that safely handles those banks and preserves
-live state. The disk estimates assume loads in town or between floors and
-a fixed RAM region for swappable content. No disk loading occurs during
-the present game. Disk capacity does not improve the CPU or raster budget.</p>
+<p>Most new routines would need to share code or span multiple free regions.
+Only 94 of the free bytes sit behind I/O, so anything there must tolerate
+bank switching. The playfield uses 256 character codes, seven effect
+sprites, one pointer and sixteen logical missiles. Retest timings after
+changing any of these limits.</p>
 <h2 id="next-extensions">Next extensions</h2>
 <p><a href="../../src/engine/portal.asm">Town portals</a> reuse the shop suspension
 path and keep the entire active floor in RAM. A walkable town would

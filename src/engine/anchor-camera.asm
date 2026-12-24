@@ -99,8 +99,18 @@ a_vertical_pan: !byte 0
 }
 a_start_pan:
     sta a_target
-!if WALK { jsr cancel_tip : lda #0 : sta tip_rows : lda a_target }
+!if WALK {
+    dec $01
+    jsr remember_view
+    inc $01
+    jsr cancel_tip
+    lda #0
+    sta tip_rows
+    lda a_target
+    jsr set_view
+} else {
     tax
+}
     lda coarse_x
     cmp a_anchor_x,x
     bcc +
@@ -339,6 +349,7 @@ a_arrive:
 !if WALK = 0 { inc a_probe }
     ldx a_target
     stx a_anchor
+!if WALK { ldx #0 }
     lda a_anchor_x,x
     sta coarse_x
     lda a_anchor_y,x

@@ -1,13 +1,23 @@
-# DiabloC64
+# DaemonC64
 
-[![DiabloC64 on floor 1. The knight fires Nova near a green dragon and the entrance stairs. The blue XP bar sits below the skills.](docs/images/cave-gameplay.png)](docs/cavern-combat.md#level-and-encounters)
+DaemonC64 is a free, unofficial fan-made project based on *Diablo*.
+Diablo is a registered trademark of Blizzard Entertainment, Inc. Blizzard
+reserves all rights to the original game and its characters. DaemonC64
+is independently developed and has no affiliation with or endorsement
+from Blizzard Entertainment.
 
-[![DiabloC64 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels.](docs/images/item-inspection.png)](docs/equipment.md)
+[![DaemonC64 on floor 1. The knight fires Nova near a green dragon and the entrance stairs. The blue XP bar sits below the skills.](docs/images/cave-gameplay.png)](docs/cavern-combat.md#level-and-encounters)
 
-[Play the current build in VICE](#play-in-vice) · [Download v0.04 for NTSC or PAL](https://github.com/LesInk/DiabloC64/releases/tag/v0.04)
+[![DaemonC64 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels.](docs/images/item-inspection.png)](docs/equipment.md)
+
+**[Download DaemonC64 v0.05 for Windows, NTSC or PAL](https://github.com/LesInk/DaemonC64/releases/tag/v0.05)** · [Release notes](docs/release-0.05.md)
+
+On 64-bit Windows, use the [per-user installer](installer/README.md). It downloads VICE 3.8 during setup and runs offline afterward. The installer is self-signed, so Windows may show an unknown publisher warning.
+
+On a C64 or in your own emulator, choose the PRG for your video standard and use a 1351 mouse on port 1. See [controls](docs/controls.md) or [build the game from source](#play-in-vice).
 
 A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
-Start with 20 gold in the town shop, choose your equipment, and click **DESCEND**.
+Press **Return** or click at the title. Start with 20 gold in the town shop, choose your equipment, and click **DESCEND**.
 The campaign has 15 generated floors and a final arena.
 Take the dark-blue stairs down, then defeat Cindermaw on floor 16 to win.
 Light-blue stairs go back up. Each arrival pauses combat until your first step.
@@ -38,37 +48,41 @@ Add `--model pal` for PAL. In VICE, **Alt+M** releases or recaptures the mouse.
 
 | Input | Action |
 | --- | --- |
+| F3 on the title | Cycle difficulty. Normal is the default |
+| F5 on the title | Restore CINDER05 from drive 8. Start in town and descend to the saved floor |
 | WASD or left-click the floor | Move |
 | 1–6 | Select a power |
 | Left-click a monster | Attack with the selected power, or use melee when adjacent and short on mana |
 | Right-click an adjacent monster | Strike without spending mana |
 | Shift + left-click in the dungeon | Fire from your position, even at empty ground |
+| R / F | Mend wounds or cast Guard. These share cooldowns with Nova and Cross |
 | Q / E | Drink a health or mana potion |
 | T | Spend a scroll to open a portal. Step in to shop and click DESCEND to return |
 | C / I | Toggle character or inventory. Open both to equip items |
 | Space | Close both sheets or return to the counter in town |
 | Shift-click in town | Sell a bag item or equipped gear immediately |
 | C then LEVEL UP | Allocate five points with the mouse and confirm with OK |
-| M / Esc | Open the map or settings |
-| Return after defeat | Recover in town for 10% of your gold. Survivors heal on descent. The final encounter resets. |
+| M / Esc | Open the map or settings. Choose SAVE DRIVE 8 and confirm to save |
+| Return after defeat | Recover in town for 10% of your gold on Normal. Survivors heal on descent. The final encounter resets. |
 
 ## Development
 
 See the [balance review and trials](docs/balance.md). Use `--dev` with `--play` for +/- travel shortcuts and in-place resurrection.
 
-The shop preserves the current floor during trade. Travel between dungeon floors
-regenerates the destination from its seed. Your character carries over,
-but monsters, ground loot and exploration reset. See the
-[room and monster guide](docs/depths.md) for tactics and the full tour.
+The shop freezes the current floor. The stairs preserve kills, exploration,
+collected room supplies and up to 28 recent equipment drops across floors 1-15.
+Survivors return to their starting positions with full health.
+See [travel](docs/depths.md) and [saving](docs/controls.md#saving-and-loading)
+for the limits. The Python launcher uses `.local/saves` for drive 8. The Windows installer uses `%LOCALAPPDATA%\DaemonC64\Saves`.
 
 The playable assembly entry point is
-[`src/DiabloC64.asm`](src/DiabloC64.asm). To check gameplay and frame timing in
+[`src/DaemonC64.asm`](src/DaemonC64.asm). To check gameplay and frame timing in
 VICE on both video standards, use the same executable paths with
 `python tools/stress.py --tier dungeon --check-play --model both`.
 The [verification commands](PROJECT_PLAN.md#verification) also cover
 equipment, progression, elite abilities and final boss fights.
 
-[Controls](docs/controls.md) · [Game mechanics and timing results](docs/cavern-combat.md) · [Memory and disk budget](docs/capacity.md) · [All documentation](docs/README.md)
+[Controls](docs/controls.md) · [Game mechanics and timing results](docs/cavern-combat.md) · [Memory budget](docs/capacity.md) · [All documentation](docs/README.md)
 
 ## Offline documentation
 

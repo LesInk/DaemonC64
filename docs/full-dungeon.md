@@ -123,8 +123,8 @@ copy kernel with the anchor renderer. The 6510 runs with the KERNAL banked out.
 
 | Model | Measured frames | Worst work cycles | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 16,274 | 13,329 | 14.54% | 0 | 0 |
-| PAL | 16,274 | 13,296 | 25.84% | 0 | 0 |
+| NTSC | 16,274 | 13,306 | 14.68% | 0 | 0 |
+| PAL | 16,274 | 13,321 | 25.72% | 0 | 0 |
 
 Including warmup, each run contained 12,224 gameplay ticks and 4,082
 transition frames. All 255 monsters moved and each received 382 turns.

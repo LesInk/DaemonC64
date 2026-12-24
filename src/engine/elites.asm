@@ -138,7 +138,14 @@ glow_off:
     rts
 +
     jsr elite_index
+    lda a_play
+    and #24
+    bne +
+    lda #1
+    bne ++
++
     lda elite_colors,y
+++
     sta elite_ink
     lda a_y,x
     sec

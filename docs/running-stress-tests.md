@@ -1,10 +1,20 @@
 # Running the block-out benchmark
 
 The playable game and scripted benchmarks share the ACME entry point
-[`src/DiabloC64.asm`](../src/DiabloC64.asm). The runner generates the required
+[`src/DaemonC64.asm`](../src/DaemonC64.asm). The runner generates the required
 artwork and assembles a separate PRG for each target. The default
 block-out benchmark measures a fixed workload with placeholder art.
 Use the [gameplay checks](cavern-combat.md) to measure the playable build.
+The [release checks](release-0.05.md) separate these results from the
+scripted tests. Run builds in sequence because they share generated assets.
+
+Run `python tools/check_saves.py` for drive 8 on both standards. The
+script makes a fresh folder under `build/` for each run. It writes a
+Nightmare save, replaces a corrupted copy, restores the character in
+another session and travels between floors. It also tries a damaged file,
+a truncated file and an empty drive, then starts a Casual run. Tests check
+monster health, a 24-bit wallet, difficulty, ground loot and the penalty
+for defeat. The test never mounts the player's save directory.
 
 Use `--tier characters` for the [character movement and persistent-loot experiment](character-creatures.md). Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.
 

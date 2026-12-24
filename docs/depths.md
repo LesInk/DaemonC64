@@ -12,17 +12,25 @@ press **+**. Use `--dev` for free travel with the **+** and **-** keys.
 - **T** opens a [town portal](controls.md#town-scrolls) during play.
   The shop pauses the live floor. Descend to return to the portal.
 
-Only one 128 by 128 character grid fits in memory. The game keeps the
-campaign seed and rebuilds the same layout when you return. Your health,
-mana, experience, stats, unspent points, belt, gold, equipment and backpack travel with you. Kills, exploration,
-projectiles and items on the ground reset on a change of dungeon floor.
-Pick up anything you want to keep. Restart in settings starts a new campaign.
+The game holds one 128 by 128 grid in RAM. The seed reconstructs the
+layout. On floors 1-15, slain monsters stay dead, explored views stay
+visible on the map and collected room supplies stay gone. Survivors
+return to their starting positions at full health. A new visit to the
+arena resets the entire encounter.
+
+The game remembers the last 28 equipment placements across ordinary floors.
+Picking up a piece clears its record. On return, a blocked item can move
+to a neighboring spot. If all four alternatives are blocked, the item
+doesn't appear on that visit. Collect valuables before taking the stairs.
+Loose coins and potions dropped by enemies, fires and shots disappear.
+Your stats, XP, unspent points, equipment, bag, belt and gold travel with you.
+[Saving and loading](controls.md#saving-and-loading) uses the same floor records.
 
 ## Try the first eight floors
 
 Each row gives the room style and three species on that floor. All 255
 creatures get scheduled turns, including those outside the camera.
-A small monster starts with 4 HP and gains 1 per floor after the first.
+On Normal, a small monster starts with 4 HP and gains 1 per floor after the first.
 Medium monsters start with 10 and gain 2. Large ones start with 24 and
 gain 3. On floor 15 these totals are 18, 38 and 66 HP. From floor 4
 through 15, eight [elites](#elite-monsters) per floor have special
@@ -48,7 +56,7 @@ tries to open the gap. A spider waits until you are within six squares.
 
 ## Elite monsters
 
-Hover over an elite to see its trait and species together. Two elites
+Elites pulse white for eight frames out of every 32. Hover over an elite to see its trait and species together. Two elites
 of each kind appear on every floor from 4 to 15. Their size cycles
 from small on floor 4 to medium on 5 and large on 6, then repeats.
 Each has double the normal HP, shorter recovery and physical armor
@@ -106,7 +114,9 @@ damage and half of fire or arcane damage, rounding up per hit.
 Right-click melee deals the full amount. The core turns blue for one second between
 phases. Adjacent attacks deal 16 physical damage. The fire rings burn
 for three seconds and deal 6 fire damage every half second at most.
-These numbers are before defenses. Winning the third phase ends the game.
+These numbers are before defenses on Normal. Winning the third phase
+ends the game. The [victory panel](release-0.05.md) shows your level and gold. Press
+Return or click NEW GAME to start again.
 
 A voluntary portal trip freezes the fight. Defeat resets all three phases
 and all twelve guards on return. On floors 1 through 15 the dungeon
@@ -142,8 +152,8 @@ results go to `build/depth-check/<model>/`.
 
 | VICE 3.8 tour | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 7,311 | 13,748 | 15,028 | 12.09% | 0 | 0 |
-| PAL | 7,256 | 13,697 | 14,977 | 23.80% | 0 | 0 |
+| NTSC | 7,335 | 13,725 | 15,005 | 12.23% | 0 | 0 |
+| PAL | 7,280 | 13,728 | 15,008 | 23.65% | 0 | 0 |
 
 The second command runs the [normal gameplay checks](cavern-combat.md)
 at 100% speed. Both check emulated cycles. Different seeds and encounters

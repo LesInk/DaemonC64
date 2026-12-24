@@ -223,11 +223,17 @@ hud_width:   !for i,0,36 { !byte hud_list[i+1]-hud_list[i] }
 ; Keep values and presentation independent. Each update paints at most
 ; one scanline of each bulb. The outline and other HUD pixels stay intact.
 orb_rows: !byte 0,0
+; A restored character can start below maximum health. A bounded pass
+; fills both bulbs to their actual level, including a half-empty save.
 orb_init:
+    lda #25
+-
+    pha
     jsr orb_step
-    lda orb_rows
-    cmp #25
-    bne orb_init
+    pla
+    sec
+    sbc #1
+    bne -
     rts
 orb_step:
     ldx #1

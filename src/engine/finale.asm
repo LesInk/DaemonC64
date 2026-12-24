@@ -126,22 +126,24 @@ stamp_stairs:
 +
     rts
 
-; Y retains the angle for spread velocity. The renderer ORs bit 6
-; into the sprite pointer, already set on the three enemy sprites.
+; Preserve Y for spread velocity. Arrows are directional, spell
+; sprites use two high-resolution shapes in unused font slots.
 missile_sprite:
     lda cast_type
-    cmp #6
-    bcs +
-    tya
-    jmp store_missile
-+
+    cmp #2
+    bcc arrow_art
     sty g_tmp
     tay
-    lda hostile_art-6,y
+    lda spell_art-2,y
     ldy g_tmp
+    jmp store_missile
+arrow_art:
+    tya
+    ora #64
 store_missile:
     sta shot_art,x
     rts
+spell_art: !byte $33,$34,$34,$33
 hostile_art: !byte $cd,$ce,$ce,$cf
 
 !source "src/engine/cindermaw.asm"
@@ -315,6 +317,7 @@ win_restart:
 victory_done:
     rts
 win_row:
+    jsr trophy_row
     ldy win_lines,x
     bmi victory_done
     tya
@@ -334,6 +337,12 @@ win_row:
     cpy #24
     bcc -
     rts
-win_lines: !byte -1,-1,-1,-1,0,-1,-1,1,2,-1,-1,-1,-1,3,-1,-1,-1,-1
+win_lines: !byte -1,-1,-1,0,-1,1,2,-1,-1,4,5,-1,6,3,7,-1,-1,-1
 win_text: !scr " *  victory!  * ","   cindermaw    ","   has fallen   "," ( new game )   "
+    !scr "    level 00    "," gold           "
+    !byte 75
+    !fill 14,76
+    !byte 77,80
+    !fill 14,81
+    !byte 82
 win_title: !scr "you win!           return for a new game"

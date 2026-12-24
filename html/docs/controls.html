@@ -4,11 +4,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Controls | DiabloC64</title>
+<title>Controls | DaemonC64</title>
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<nav><div><strong>DIABLO C64</strong>
+<nav><div><strong>DAEMON C64</strong>
 <a href="../index.html">Home</a>
 <a href="../docs/index.html">All docs</a>
 <a href="../docs/depths.html">Dungeon floors</a>
@@ -19,10 +19,45 @@
 <main>
 <h1 id="controls">Controls</h1>
 <h2 id="play-cavern-combat">Play cavern combat</h2>
-<p>Run <code>python tools/stress.py --tier dungeon --play</code> for NTSC or append
+<p>On Windows, open <strong>DaemonC64</strong> from Start after <a href="../installer/index.html">installation</a>.
+For a source build, run <code>python tools/stress.py --tier dungeon --play</code> for NTSC or append
 <code>--model pal</code>. The launcher uses VICE 3.8 with sound and a proportional
 Commodore 1351 on port 1. Click the window for keyboard focus. <strong>Alt+M</strong>
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.</p>
+<p>At the title, press <strong>F3</strong> to cycle through the three difficulties.
+<strong>Return</strong> or a left click starts a new game. <strong>F5</strong> restores a save.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Difficulty</th>
+<th style="text-align:right">Monster HP</th>
+<th style="text-align:right">Incoming damage after armor</th>
+<th style="text-align:right">Gold lost on defeat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Casual</td>
+<td style="text-align:right">-25%</td>
+<td style="text-align:right">-25%</td>
+<td style="text-align:right">None</td>
+</tr>
+<tr>
+<td>Normal (default)</td>
+<td style="text-align:right">Standard</td>
+<td style="text-align:right">Standard</td>
+<td style="text-align:right">10%</td>
+</tr>
+<tr>
+<td>Nightmare</td>
+<td style="text-align:right">+25%</td>
+<td style="text-align:right">+50%</td>
+<td style="text-align:right">25%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The game rounds each adjustment down to whole points. Cindermaw keeps
+160 HP per phase. His guards use the selected difficulty.</p>
 <p><strong>Start in town</strong> with 20 gold. Hover over an item to see its level and
 the price in yellow. The starting sword costs <strong>10 gold</strong> and sells for
 <strong>2 gold</strong>. <strong>VAL</strong> in the dungeon shows the same amount as <strong>SELL</strong>
@@ -48,7 +83,8 @@ skill safely before moving. Clicking a monster will not start a fight.</p>
 light blue takes you up.
 Floor 1 leads up to the shop. Returning from the shop resumes the same
 floor. Between dungeon floors you keep your character and inventory.
-The layout repeats on a return visit, with fresh monsters, loot and discovery.</p>
+<a href="depths.html">Floor records</a> preserve kills, discovery and collected room supplies.
+Survivors return to their original positions with full health.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -90,6 +126,14 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.</
 <td>Drink a health / mana potion. Each normally restores half the maximum, capped at full. A descending tone signals an empty stack or a full bulb.</td>
 </tr>
 <tr>
+<td><strong>R</strong></td>
+<td>Mend a quarter of your maximum health. Shares Nova's cooldown.</td>
+</tr>
+<tr>
+<td><strong>F</strong></td>
+<td>Guard against damage for one second. Shares Cross's cooldown.</td>
+</tr>
+<tr>
 <td><strong>T</strong></td>
 <td>Use a town scroll during play. Walk into the cyan portal to shop.</td>
 </tr>
@@ -107,7 +151,7 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.</
 </tr>
 <tr>
 <td><strong>Esc</strong></td>
-<td>Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Restart asks for confirmation.</td>
+<td>Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Save and restart each ask for confirmation.</td>
 </tr>
 <tr>
 <td><strong>M</strong> or click the minimap</td>
@@ -119,7 +163,7 @@ The layout repeats on a return visit, with fresh monsters, loot and discovery.</
 </tr>
 <tr>
 <td><strong>Return</strong> after defeat</td>
-<td>Return to town at full health and mana. You lose 10% of carried gold, rounded down.</td>
+<td>Return to town at full health and mana. On Normal you lose 10% of carried gold, rounded down.</td>
 </tr>
 </tbody>
 </table></div>
@@ -129,6 +173,29 @@ stay dead. The final fight resets completely. You keep your equipment,
 inventory, experience and permanent stats.</p>
 <p>For testing, add <code>--dev</code> to the play command. <strong>+</strong> and <strong>-</strong> then
 travel down or up from anywhere and <strong>Return</strong> revives you in place.</p>
+<h3 id="saving-and-loading">Saving and loading</h3>
+<ol>
+<li>In the dungeon, press <strong>Esc</strong>, click <strong>SAVE DRIVE 8</strong> and confirm
+<strong>YES OVERWRITE</strong>. This replaces the single file <code>CINDER05</code>. Cancel
+to keep an existing save. The display and sound pause during writing.</li>
+<li>Wait for <strong>SAVED CINDER05</strong>. If you see <strong>DRIVE 8 ERROR</strong>, check that
+the drive is connected and writable. Resume play or retry.</li>
+<li>Start the PRG again and press <strong>F5</strong> at the title. The game restores
+the character, difficulty, shop, campaign and floor records. Click
+<strong>DESCEND</strong> to enter the saved floor at its entrance. A missing or
+invalid file leaves you on the title screen.</li>
+</ol>
+<p>This saves campaign progress. A load clears active portals, shots and
+fires. Surviving enemies reset, and the final encounter starts over.
+<strong>Restart</strong> in settings begins a new character on the current difficulty.
+It leaves your disk save alone.</p>
+<p>The project launcher assigns drive 8 to <code>.local/saves</code>. Add
+<code>--save-dir &quot;C:\Games\CinderSaves&quot;</code> to choose a different folder.
+If you run the PRG directly, configure a writable drive 8 in VICE for
+saves. A game without saves needs only the PRG. Keep a backup of
+<code>CINDER05</code> before overwriting a character you want to revisit.</p>
+<p>See the <a href="save-format.html">save file format</a> for the version check, floor
+records and an example character.</p>
 <h3 id="town-scrolls">Town scrolls</h3>
 <p>Start with two scrolls and carry up to four. The parchment left of the
 mana bulb shows how many remain. <strong>T</strong> opens an animated <strong>2x2</strong> gate on clear floor
@@ -159,6 +226,12 @@ counts remain beside the bulbs. Hover over loot to read its name, stats,
 powers and resale value. Hover above the skills to inspect active effects.
 See <a href="equipment.html">equipment and treasure</a> for rarities, bonuses and drops.</p>
 <h3 id="powers">Powers</h3>
+<p><strong>R</strong> costs 24 mana and restores a quarter of maximum HP, rounded down.
+An epic or better amulet reduces the cost to 18. <strong>F</strong> costs 18 mana.
+An epic or better shield extends Guard to 1.5 seconds. Use either spell
+after your first step. Each needs a fresh keypress. Mend shares Nova's
+128-frame timer and Guard shares Cross's three-second timer. Casting
+either member of a pair locks both until the bar clears.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -242,7 +315,8 @@ Base mana recovery is one point every half second. Walk over gold or potions to
 collect them. Each belt stack holds four. Spare bottles stay on the floor.
 Gold briefly overrides the hover line. Walk over equipment to collect it. A full bag leaves the item on the ground.</p>
 <p>The yellow diamond on the minimap marks the knight. The cyan outline
-shows the current view. The larger map fits the whole level and reveals
+shows the current view. Allow about 1.4 seconds on NTSC or 1.6 on PAL
+for the map to open. The larger map fits the whole level and reveals
 the entrance and dark-blue exit as you explore. See <a href="depths.html">dungeon floors</a> for the travel rules and enemy tactics. Close VICE to quit.</p>
 <p>See <a href="cavern-combat.html">combat and timing</a> for the interactive checks or
 <a href="full-dungeon.html">the automated dungeon tour</a> for the scripted benchmark.</p>
