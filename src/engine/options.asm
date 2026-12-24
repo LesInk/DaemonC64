@@ -1,4 +1,4 @@
-; Buttons use the same screen rows for text and hit testing.
+; Match the list in panels.asm. Clicks in the blank rows do nothing.
 menu_click:
     lda ui_x
     cmp #7
@@ -19,14 +19,23 @@ outside_button:
     bcc accept_action
     cmp #12
     bcs outside_button
-    lda #4
-    jmp panel_open
+    jmp cancel_confirm
 accept_action:
     lda save_prompt
     beq accept_reset
-    inc save_request
+    cmp #2
+    beq accept_sale
+    bcc accept_disk
+    cmp #5
+    bne accept_exit
+accept_disk:
+    sta save_request
     lda #4
     jmp panel_open
+accept_sale:
+    jmp sell_bag
+accept_exit:
+    jmp exit_vice
 accept_reset:
     lda #0
     sta restore_seed
@@ -36,20 +45,29 @@ accept_reset:
     sta repaint
     rts
 menu_main:
-    cpy #1
+    cmp #1
     bne +
     jmp ask_save
 +
-    lda button_rows,y
+    cmp #3
+    bne +
+    lda #5
+    jmp confirm_action
++
     cmp #15
+    bne +
+    lda #3
+    jmp confirm_action
++
+    cmp #13
     beq menu_resume
-    cmp #12
+    cmp #11
     beq menu_restart
     cmp #9
     beq menu_smooth
-    cmp #6
+    cmp #7
     beq menu_music
-    cmp #3
+    cmp #5
     bne menu_done
     lda ui_x
     cmp #16
@@ -91,6 +109,30 @@ menu_resume:
     jmp panel_open
 menu_done:
     rts
-button_rows: !byte 0,0,3,3,3,6,6,6,9,9,9,12,12,12,15,15,15,0
 difficulty: !byte 1
+menu_toggle:
+    lda music_on
+    cpx #3
+    beq menu_check
+    cpx #4
+    bne menu_done
+    lda smooth
+menu_check:
+    ldx #0
+    cmp #0
+    beq +
+    ldx #3
++
+    ldy #20
+-
+    lda toggle_text,x
+    sta (dstptr),y
+    lda #3
+    sta (map_a),y
+    inx
+    iny
+    cpy #23
+    bne -
+    rts
+toggle_text: !scr "offon "
 options_end:

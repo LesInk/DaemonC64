@@ -177,6 +177,7 @@ backup_hud:
     sta $dd0e
     lda #$51
     sta $dd0f
+!if WALK = 0 {
     lda #8
     sta $d418
     lda #$20
@@ -187,7 +188,6 @@ backup_hud:
     sta $d405
     lda #$80
     sta $d406
-!if WALK = 0 {
     ldx #0
 guard_init:
     lda #$a5

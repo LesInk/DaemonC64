@@ -374,4 +374,8 @@ name_words:
 relic_names:
     !scr "nyx's   ","sol's   ","echo's  ","ora's   ","titan's "
     !scr "rime's  ","veda's  ","aeon's  ","iris's  ","gale's  "
+; Drive status occupies the middle 16 cells of the menu header.
+status_copy:
+    !scr " saved cinder05 "," drive 8 error  "," load failed    "
+    !if * != status_copy+48 { !error "Drive status width" }
 tips_end:

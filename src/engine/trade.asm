@@ -6,7 +6,8 @@ shop_click:
 +
     cmp #15
     bne +
-    jmp sell_item
+    lda #2
+    jmp confirm_action
 +
     cmp #14
     beq buy_potion
@@ -93,6 +94,7 @@ sell_item:
     sta levels,x
     jmp commit_item
 leave_town:
+    jsr dungeon_score
     lda fallen
     beq +
     jmp return_from_death
@@ -146,6 +148,28 @@ drop_held:
     jmp commit_item
 drop_bad:
     jmp deny
+; A confirmed bulk sale touches only the sixteen bag records. No
+; equipment changes, so avoid a stat rebuild after every sale.
+sell_bag:
+    ldx #26
+-
+    lda pack,x
+    beq +
+    stx origin
+    ldy levels,x
+    sty gear_level
+    jsr sale_price
+    jsr credit
+    ldx origin
+    lda #0
+    sta pack,x
+    sta levels,x
++
+    dex
+    cpx #11
+    bcs -
+    jmp open_counter
+
 !source "src/engine/elite-attacks.asm"
 !source "src/engine/shield.asm"
 !source "src/engine/blast.asm"

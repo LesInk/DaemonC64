@@ -42,8 +42,11 @@ the counter. The bag stays open.
 | Legs | | | Leggings | | |
 | Feet | | | Shoes | | |
 
-Open both sheets to equip or swap. Click the source and then the destination.
-Right-click cancels. With one sheet open, click an empty patch of the
+With both sheets open, right-click a bag item to equip it. The old item
+returns to that bag slot, even when the bag is full. Rings prefer an empty
+slot and replace ring 1 if both slots are occupied. To choose the slot,
+left-click the item and then the destination. Right-click while carrying
+an item to cancel. With one sheet open, click an empty patch of the
 exposed floor to drop the selected item. All equipment needs a clear
 2x2 patch. All four characters use the same artwork as the inventory
 and the same [rarity color](#rarity-and-names) as the item name. A rare
@@ -159,7 +162,8 @@ the character sheet shows your XP and target up to level 32.
 
 ![Level-up controls for STR, INT, DEX and CON](images/level-up.png)
 
-Click **LEVEL UP** at the bottom of the character sheet. The number
+Click the flashing boxed **+** beside the XP bar or choose **LEVEL UP**
+at the bottom of the character sheet. The number
 beside **MAX** is three times your current character level. At level 2
 you can raise each starting 4 to at most 6. Equipment adds its bonuses
 after this cap. Use **-** to undo only points added in the current draft.

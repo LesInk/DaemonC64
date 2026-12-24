@@ -30,11 +30,21 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
             write('stair_cmd',mask)
         advance()
 
+    playlist=[]
+    def check_song():
+        track=read('song')
+        if track>=3 or (playlist and playlist[-1]==track):
+            raise AssertionError(f'Dungeon track repeated on floor {read("depth")}: {playlist} -> {track}')
+        playlist.append(track)
+        if len(playlist)%3==0 and len(set(playlist[-3:]))!=3:
+            raise AssertionError(f'Incomplete three-song group: {playlist}')
+
     def arrive(number):
         nonlocal frame_break
         advance(11)
         expect('depth', number)
         expect('generating', 1)
+        check_song()
         # Skip 250+ socket round trips. Every VIC frame is still measured.
         monitor.command(0x13, frame_break[:4])
         until('enter_floor')
@@ -86,8 +96,10 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
         expect('enemy_hp',full[0])
         if plane('enemy_hp',256)[255]!=1:
             raise AssertionError('The heal pass ran before returning')
+        expect('song',3)
         key(1)
         advance(32)
+        check_song()
         for name,value in [('panel',0),('game_started',0),('a_x',2),('a_y',2),
                            ('depth',4),('fallen',0),('stair_lock',1),('bag',0x12),('xp',17)]:
             expect(name,value)
@@ -184,15 +196,18 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
         advance(2)
 
     expect('panel', 6)
+    expect('song',3)
     key(1)
     first = arrive(1)
     write('gold', 35)
     key(8)
     advance(13)
     expect('panel', 6)
+    expect('song',3)
     key(1)
     advance(13)
     expect('panel', 0)
+    check_song()
     if first != verify_floor():
         raise AssertionError('Going to town replaced the live dungeon')
     # Right click on the floor must not trigger a descent.

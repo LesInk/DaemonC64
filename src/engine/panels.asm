@@ -49,7 +49,9 @@ panel_check_menu:
     beq check_sheet
     lda panel
     cmp #5
-    beq escape_confirm
+    bne +
+    jmp cancel_confirm
++
     cmp #4
     beq escape_resume
     sta panel_back
@@ -80,13 +82,41 @@ check_sheet:
 shop_keys:
     jmp shop_controls
 ui_mouse:
+    ; The flashing XP button occupies x=200..207, y=192..199.
+    ; Keep it live over the bag, character sheet and shop, but never
+    ; let it interrupt an options or confirmation dialog.
+    lda unspent
+    beq ui_idle
+    lda mouse_click
+    beq ui_idle
+    lda mouse_x+1
+    bne ui_idle
+    lda mouse_y
+    cmp #192
+    bcc ui_idle
+    lda mouse_x
+    and #$f8
+    cmp #200
+    bne ui_idle
+    lda panel
+    cmp #4
+    bcc +
+    cmp #6
+    bne ui_idle
+    inc fitting               ; C and Space must return to the counter
+    lda #3
++
+    ora #1                    ; keep the bag open if already visible
+    sta panel
+    jmp start_edit
+ui_idle:
     lda panel
     bne +
     rts
 +
     lda mouse_right
     beq +
-    jmp release_item
+    jmp quick_equip
 +
     jsr ui_probe
     lda mouse_click
@@ -624,32 +654,37 @@ stat_r: !byte 1,3,7,spell_bonus-strength,hp_recovery-strength
 stat_text:
     !scr "str 00  int 00","dex 00  con 00","mel 00  def 00"
     !scr "bow 00  spl 00","fir 00  reg 00"
+; The list occupies alternating rows. The renderer and mouse both
+; use the same row numbers. Confirmation replaces the entire list.
 options_row:
     ldy #0
     jsr clear_half
     ldy #16
     jsr clear_half
-    ldx ui_line
-    lda panel
-    cmp #5
-    beq confirm_row
-    lda menu_parts,x
-    bmi menu_empty
-    jmp menu_paint
-confirm_row:
-    lda confirm_parts,x
-    bmi menu_empty
-menu_paint:
-    ; 0..7 are center content rows, 8 and 9 are the raised edges.
-    cmp #8
-    bcs menu_edge
-    cmp #5
-    bne +
+    lda ui_line
     ldx panel
     cpx #5
+    beq confirm_row
+    lsr
+    bcc menu_empty
+    cmp #8
+    bcs menu_empty
+    bcc menu_content
+confirm_row:
+    cmp #4
     bne +
     lda #8
+    bne menu_content
 +
+    cmp #7
+    bne +
+    lda #9
+    bne menu_content
++
+    cmp #10
+    bne menu_empty
+    lda #10
+menu_content:
     sta ui_part
     asl
     asl
@@ -667,83 +702,38 @@ menu_paint:
     cpy #24
     bne -
     ldx ui_part
-    cpx #1
-    beq menu_value
     cpx #2
-    beq menu_check1
-    cpx #3
-    beq menu_check2
-    cpx #6
-    beq menu_empty
-    cpx #0
-    beq menu_empty
-menu_sides:
-    ldy #7
-    lda #78
-    sta (dstptr),y
-    ldy #24
-    lda #79
-    sta (dstptr),y
-menu_empty:
-    rts
-menu_value:
+    bne +
     lda master
     ldx #32
     cmp #10
-    bcc +
+    bcc menu_digits
     sbc #10
     ldx #49
-+
+menu_digits:
+    ora #48
     ldy #19
-    sta g_tmp
+    sta (dstptr),y
+    dey
     txa
     sta (dstptr),y
-    iny
-    lda g_tmp
-    ora #48
-    sta (dstptr),y
-    jmp menu_sides
-menu_check1:
-    lda music_on
-    jmp menu_check
-menu_check2:
-    lda smooth
-menu_check:
-    beq menu_sides
-    lda #24
-    ldy #10
-    sta (dstptr),y
-    jmp menu_sides
-menu_edge:
-    sec
-    sbc #8
-    tax
-    ldy #7
-    lda menu_l,x
-    sta (dstptr),y
-    iny
--
-    lda menu_mid,x
-    sta (dstptr),y
-    lda #3
-    sta (map_a),y
-    iny
-    cpy #24
-    bne -
-    lda menu_r,x
-    sta (dstptr),y
+menu_empty:
     rts
-menu_l: !byte 75,80
-menu_mid: !byte 76,81
-menu_r: !byte 77,82
-menu_parts: !byte -1,0,8,1,9,8,2,9,8,3,9,8,4,9,8,5,9,-1
-confirm_parts: !byte -1,-1,-1,-1,6,-1,8,7,9,8,5,9,-1,-1,-1,-1,-1,-1
++
+    jmp menu_toggle
 menu_text:
-    !scr "[ save drive 8 ]"," - volume     + "
-    !scr " ( ) music      "," ( ) smooth pan "
-    !scr "    restart     ","     resume     "
-    !scr " are you sure?  ","  yes  restart  "
-    !scr "     cancel     "
+    !scr " save game      "
+    !scr " load game      "
+    !scr " - volume    +  "
+    !scr " music          "
+    !scr " smooth pan     "
+    !scr " restart        "
+    !scr " resume         "
+    !scr " exit vice      "
+    !scr " are you sure?  "
+    !scr " yes  restart   "
+    !scr " no / cancel    "
+    !if * != menu_text+176 { !error "Menu width" }
 
 ; Give modal screens their own instructions. The normal HUD is restored
 ; on close and immediately resumes tracking the object under the cursor.
@@ -774,8 +764,54 @@ panel_header:
 panel_titles:
     !word title,char_title,char_title,swap_title,settings_title,confirm_title,shop_title,edit_title,win_title,fitting_title
 char_title: !scr "click to select   space closes sheets   "
-swap_title: !scr "click to swap   right click to cancel   "
-settings_title: !scr "options                   esc to return "
+swap_title: !scr "click swap    right click equip / cancel"
+settings_title: !scr "main menu                 esc to return "
 confirm_title: !scr "confirm choice         esc to cancel    "
 shop_title: !scr "shop   c gear   shift sell   1-6 skills "
+; Right click is a single transaction even if held through a redraw.
+; Reuse the normal swap path, including the paired gear-level bytes.
+quick_equip:
+    lda held
+    beq +
+    jmp release_item
++
+    lda right_previous
+    bne quick_done
+    lda panel
+    cmp #3
+    bne quick_done
+    jsr ui_probe
+    cpx #11
+    bcc quick_done
+    cpx #27
+    bcs quick_done
+    lda pack,x
+    beq quick_done
+    stx origin
+    sta held
+    and #15
+    ldx #0
+-
+    cmp slot_type,x
+    beq +
+    inx
+    cpx #11
+    bcc -
+    jmp release_item
++
+    ; Rings prefer an empty hand. Replace the first if both are full.
+    cpx #2
+    bne +
+    lda pack+2
+    beq +
+    lda pack+3
+    bne +
+    inx
++
+    ; The slot filter in swapping expects the packed item in A.
+    lda held
+    jmp swapping
+quick_done:
+    rts
+    !source "src/engine/load-game.asm"
 panels_end:

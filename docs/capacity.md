@@ -7,9 +7,8 @@ one needing its own animation, collision rule and AI.
 
 ## Resident game
 
-The save fix uses six of the 1,085 bytes available in v0.05. Each NTSC
-and PAL build now has **1,079 bytes free** across 13 regions.
-The largest block is **179 bytes at `$6f4d-$6fff`**. ACME checks each
+The current NTSC and PAL builds each have **358 bytes free** across 13 regions.
+The largest block is **68 bytes at `$dfbc-$dfff`**. ACME checks each
 boundary. The gameplay tests also fill the gaps after `resident_end` and
 `depth_end` with a known value and verify both at the end of the run.
 
@@ -24,20 +23,29 @@ cannot tell us how much room remains for gameplay.
 
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
-| adventure_end | $1f84 | $2000 | 124 |
-| resident_end | $42b2 | $42f8 | 70 |
-| hover_end | $5fdb | $6000 | 37 |
-| panels_end | $6f4d | $7000 | 179 |
+| adventure_end | $1fe4 | $2000 | 28 |
+| resident_end | $42f3 | $42f8 | 5 |
+| hover_end | $5fdf | $6000 | 33 |
+| panels_end | $6fdc | $7000 | 36 |
 | effects_end | $7400 | $7400 | 0 |
-| music_end | $779a | $77c0 | 38 |
-| depth_end | $ccbe | $cd00 | 66 |
-| panel_data_end | $cf9a | $d000 | 102 |
-| combat_end | $dfa2 | $e000 | 94 |
-| trade_end | $e8ad | $e900 | 83 |
-| panel_keys_end | $ee67 | $ef00 | 153 |
-| options_end | $f3c6 | $f400 | 58 |
-| tips_end | $fcb5 | $fd00 | 75 |
-| **Total** | | | **1,079** |
+| music_end | $77a4 | $77c0 | 28 |
+| depth_end | $ccc1 | $cd00 | 63 |
+| panel_data_end | $cff9 | $d000 | 7 |
+| combat_end | $dfbc | $e000 | 68 |
+| trade_end | $e8db | $e900 | 37 |
+| panel_keys_end | $eee7 | $ef00 | 25 |
+| options_end | $f3ff | $f400 | 1 |
+| tips_end | $fce5 | $fd00 | 27 |
+| **Total** | | | **358** |
+
+The title menu uses part of the future dungeon at `$9000-$9bff`
+during startup. The first floor can overwrite it. The changes since
+v0.05 use 727 of the 1,085 bytes that were free in that release.
+
+After setup, the [save validator](../src/engine/validate-save.asm) reuses
+`$0810-$090f` in the retired initialization code. This keeps F5 and
+in-game loading in one PRG. Saving and loading share a table of field
+addresses and the same five pages of scratch RAM.
 
 ### How v0.05 fits
 
@@ -53,8 +61,8 @@ before adding features. The additions took 3,160 bytes net.
   record collected room and starting supplies. Fifteen records take
   1,035 bytes. The [equipment log](../src/engine/ground-log.asm) uses
   141 more bytes for 28 placements and a cursor.
-- The [title and save reader](../src/engine/opening.asm) occupy the
-  initial world buffer. The first dungeon overwrites them. The score,
+- In v0.05 the [title](../src/engine/opening.asm) and reader both occupied
+  the initial world buffer. The first dungeon overwrote them. The score,
   artwork, mechanics and every floor are in each 63,373-byte PRG.
 - [Saving](controls.md#saving-and-loading) temporarily uses three pages
   of camera memory to preserve the machine state and five pages for a

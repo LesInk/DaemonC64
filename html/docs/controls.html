@@ -24,8 +24,18 @@ For a source build, run <code>python tools/stress.py --tier dungeon --play</code
 <code>--model pal</code>. The launcher uses VICE 3.8 with sound and a proportional
 Commodore 1351 on port 1. Click the window for keyboard focus. <strong>Alt+M</strong>
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.</p>
+<p>The main menu, in-game <strong>LOAD GAME</strong>, <strong>SELL ALL</strong>, quick equip and flashing <strong>+</strong> are
+available in builds made from the current source after v0.05.</p>
 <p>At the title, press <strong>F3</strong> to cycle through the three difficulties.
-<strong>Return</strong> or a left click starts a new game. <strong>F5</strong> restores a save.</p>
+<strong>Return</strong> or a left click starts a new game. <strong>F5</strong> restores a save.
+Press <strong>Esc</strong> for volume, music, smooth scrolling, <strong>NEW GAME</strong> or
+<strong>EXIT VICE</strong>. Press <strong>Esc</strong> again to return to the title. The title menu
+omits <strong>SAVE GAME</strong> and <strong>LOAD GAME</strong> because no campaign is active.</p>
+<p><img src="../../docs/images/title-settings.png" alt="The title menu with volume, music, scrolling, new game, back and exit controls" /></p>
+<p><strong>EXIT VICE</strong> asks for confirmation and quits without saving. Both the
+source launcher and the Windows launcher built from this source enable
+<code>-debugcart</code> in VICE 3.8. If you open the PRG yourself, supply that flag
+or quit with <strong>Alt+Q</strong>. A real C64 has no emulator to close.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -68,13 +78,15 @@ On floor 1 potions cost 2 and scrolls cost 3. Multiply the current floor by 2 fo
 <li>Press <strong>C</strong> to swap the counter for your equipment, then <strong>C</strong> to return.
 The bag stays open. Click an item and its destination to equip or unequip.</li>
 <li><strong>Shift-click</strong> an item to sell it immediately, including equipped gear in
-town. You can also pick up a bag item and click <strong>SELL HELD</strong> at the counter.</li>
+town. To sell every item in the bag, click <strong>SELL ALL</strong> and confirm
+with <strong>YES SELL ALL</strong>. This keeps equipped gear, potions and scrolls.
+Choose <strong>NO / CANCEL</strong> or press <strong>Esc</strong> to keep everything.</li>
 <li>Hover over the six powers for mana, base damage per shot, shot count and
 special effects. Click a power or press <strong>1</strong> through <strong>6</strong> to select it.
 Combat stays paused.</li>
 </ul>
 <p>Click <strong>DESCEND</strong> at the counter to enter floor 1. Allow about five seconds to
-build each floor. The middle stays black until CARVE finishes. The header shows the floor and room style. <strong>FL</strong> beside the minimap keeps the two-digit floor visible while you inspect an item.</p>
+build each floor. The playfield stays black while <strong>GENERATING ...</strong> is visible. The header shows the floor and room style. <strong>FL</strong> beside the minimap keeps the two-digit floor visible while you inspect an item.</p>
 <p><img src="../../docs/images/shop.png" alt="Shop counter and inventory with the Cross skill selected and its guard effect shown above" /></p>
 <p><strong>Move to start.</strong> On each floor and after a shopping trip, the first
 successful step resumes play. You can aim, inspect gear and select a
@@ -151,7 +163,7 @@ Survivors return to their original positions with full health.</p>
 </tr>
 <tr>
 <td><strong>Esc</strong></td>
-<td>Open settings. Click minus or plus to adjust master volume, or toggle music and smooth scrolling. Save and restart each ask for confirmation.</td>
+<td>Open the main menu. Click an entry to save, load, change volume, toggle music or smooth scrolling, restart, resume or exit.</td>
 </tr>
 <tr>
 <td><strong>M</strong> or click the minimap</td>
@@ -174,20 +186,28 @@ inventory, experience and permanent stats.</p>
 <p>For testing, add <code>--dev</code> to the play command. <strong>+</strong> and <strong>-</strong> then
 travel down or up from anywhere and <strong>Return</strong> revives you in place.</p>
 <h3 id="saving-and-loading">Saving and loading</h3>
-<ol>
-<li>In the dungeon, press <strong>Esc</strong>, click <strong>SAVE DRIVE 8</strong> and confirm
-<strong>YES OVERWRITE</strong>. This replaces the single file <code>CINDER05</code>. Cancel
-to keep an existing save. The display and sound pause during writing.</li>
-<li>Wait for <strong>SAVED CINDER05</strong>. If you see <strong>DRIVE 8 ERROR</strong>, check that
-the drive is connected and writable. Resume play or retry.</li>
-<li>Start the PRG again and press <strong>F5</strong> at the title. The game restores
-the character, difficulty, shop, campaign and floor records. Click
-<strong>DESCEND</strong> to enter the saved floor at its entrance. A missing or
-invalid file leaves you on the title screen.</li>
-</ol>
+<p>Press <strong>Esc</strong> in town or the dungeon and click a line in the menu.
+<strong>RESUME</strong> or <strong>Esc</strong> takes you back to play. During a disk transfer
+the display and audio pause briefly.</p>
+<p><img src="../../docs/images/main-menu.png" alt="The main menu lists Save Game, Load Game, volume, music, scrolling, restart, resume and exit." /></p>
+<ul>
+<li><strong>SAVE GAME</strong> asks before overwriting the single file <code>CINDER05</code> on drive 8.
+Select <strong>YES OVERWRITE</strong> and wait for <strong>SAVED CINDER05</strong>. If you see
+<strong>DRIVE 8 ERROR</strong>, check that the drive is connected and writable.</li>
+<li><strong>LOAD GAME</strong> warns that unsaved progress will be lost. Choose
+<strong>YES LOAD GAME</strong> to replace the current campaign. <strong>NO / CANCEL</strong> or
+<strong>Esc</strong> returns to the menu without changing anything.</li>
+<li>At the title, press <strong>F5</strong> to load directly. In the v0.05 release,
+use <strong>SAVE DRIVE 8</strong> to save and <strong>F5</strong> at the title to load.</li>
+</ul>
+<p><img src="../../docs/images/load-confirm.png" alt="Confirmation asks Are you sure and warns that unsaved progress will be lost." /></p>
+<p>A successful load opens the shop with your saved character, difficulty,
+stock and campaign. Click <strong>DESCEND</strong> to enter the saved floor at its
+entrance. A missing or damaged file shows <strong>LOAD FAILED</strong> in the menu.
+You can resume the current game. A failed F5 load leaves the title visible.</p>
 <p>This saves campaign progress. A load clears active portals, shots and
 fires. Surviving enemies reset, and the final encounter starts over.
-<strong>Restart</strong> in settings begins a new character on the current difficulty.
+<strong>RESTART</strong> in the main menu begins a new character on the current difficulty.
 It leaves your disk save alone.</p>
 <p>The project launcher assigns drive 8 to <code>.local/saves</code>. Add
 <code>--save-dir &quot;C:\Games\CinderSaves&quot;</code> to choose a different folder.
@@ -204,10 +224,12 @@ already open. Step into it and click <strong>DESCEND</strong> or press <strong>+
 You return to the same spot with the same monsters, loot, map and shots.
 The portal closes. Changing dungeon floors also removes an unused portal.</p>
 <h3 id="experience">Experience</h3>
-<p>The blue segments under the skill buttons track XP. When a gold plus
-appears beside the bar, press <strong>C</strong> and click <strong>LEVEL UP</strong> at the
-bottom of the character sheet.</p>
-<p><img src="../../docs/images/level-ready.png" alt="The gold LEVEL UP button beside LV 02 on the left sheet and a gold plus at the right end of the XP bar." /></p>
+<p>The blue segments under the skill buttons track XP. When you have points
+to spend, a boxed <strong>+</strong> flashes at the right end of the bar. Click the
+<strong>+</strong> to open the editor, or press <strong>C</strong> and click <strong>LEVEL UP</strong> at the
+bottom of the character sheet. The <strong>+</strong> also works with either sheet open
+or at the shop counter. In town, <strong>Space</strong> returns you to the counter.</p>
+<p><img src="../../docs/images/level-ready.png" alt="The gold LEVEL UP button beside LV 02 on the left sheet and a boxed plus at the right end of the XP bar." /></p>
 <p>Use the on-screen <strong>+</strong> and <strong>-</strong> beside STR, INT, DEX and CON.
 Spend five points and click <strong>OK</strong>.
 Cancel, Esc or closing with <strong>C</strong> or <strong>Space</strong> discards this draft and saves the
@@ -215,7 +237,10 @@ points for later. See <a href="equipment.html#leveling-up">leveling up</a>.</p>
 <p>Defeat <a href="depths.html#floor-16">Cindermaw on floor 16</a> to win. On the
 victory screen, click <strong>NEW GAME</strong> or press <strong>Return</strong> to start over.</p>
 <h3 id="equipment">Equipment</h3>
-<p>Open <strong>C</strong> and <strong>I</strong> together to swap equipment. Click a filled slot to
+<p>Open <strong>C</strong> and <strong>I</strong> together, or press <strong>C</strong> in town. Right-click a bag
+item to equip it immediately. The old item goes into that same bag slot.
+A ring uses an empty slot first, then replaces ring 1 when both are full.</p>
+<p>To choose the destination yourself, click a filled slot to
 carry its icon, then click a destination. Slots accept only compatible gear.
 Open just one sheet to drop an item on the exposed half of the floor.
 All gear needs a clear 2 by 2 patch. You can safely cancel a

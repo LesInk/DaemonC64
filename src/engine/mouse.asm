@@ -6,6 +6,7 @@ mouse_msb: !byte 0
 mouse_pot: !byte 0,0
 mouse_ready: !byte 0
 mouse_right: !byte 0
+right_previous: !byte 0
 mouse_down: !byte 0
 mouse_click: !byte 0
 mouse_target: !byte 0
@@ -78,6 +79,8 @@ mouse_read:
     lsr
     lda #0
     ror
+    ldx mouse_right
+    stx right_previous
     sta mouse_right
     pla
     and #16

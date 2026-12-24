@@ -23,9 +23,8 @@ monsters and terrain styles are alternatives competing for the same space.
 A new skill using an existing shot pattern is considerably cheaper than
 one needing its own animation, collision rule and AI.</p>
 <h2 id="resident-game">Resident game</h2>
-<p>The save fix uses six of the 1,085 bytes available in v0.05. Each NTSC
-and PAL build now has <strong>1,079 bytes free</strong> across 13 regions.
-The largest block is <strong>179 bytes at <code>$6f4d-$6fff</code></strong>. ACME checks each
+<p>The current NTSC and PAL builds each have <strong>358 bytes free</strong> across 13 regions.
+The largest block is <strong>68 bytes at <code>$dfbc-$dfff</code></strong>. ACME checks each
 boundary. The gameplay tests also fill the gaps after <code>resident_end</code> and
 <code>depth_end</code> with a known value and verify both at the end of the run.</p>
 <p>Run <code>python tools/stress.py --tier dungeon --play --build-only --model both</code>
@@ -48,27 +47,27 @@ cannot tell us how much room remains for gameplay.</p>
 <tbody>
 <tr>
 <td>adventure_end</td>
-<td style="text-align:right">$1f84</td>
+<td style="text-align:right">$1fe4</td>
 <td style="text-align:right">$2000</td>
-<td style="text-align:right">124</td>
+<td style="text-align:right">28</td>
 </tr>
 <tr>
 <td>resident_end</td>
-<td style="text-align:right">$42b2</td>
+<td style="text-align:right">$42f3</td>
 <td style="text-align:right">$42f8</td>
-<td style="text-align:right">70</td>
+<td style="text-align:right">5</td>
 </tr>
 <tr>
 <td>hover_end</td>
-<td style="text-align:right">$5fdb</td>
+<td style="text-align:right">$5fdf</td>
 <td style="text-align:right">$6000</td>
-<td style="text-align:right">37</td>
+<td style="text-align:right">33</td>
 </tr>
 <tr>
 <td>panels_end</td>
-<td style="text-align:right">$6f4d</td>
+<td style="text-align:right">$6fdc</td>
 <td style="text-align:right">$7000</td>
-<td style="text-align:right">179</td>
+<td style="text-align:right">36</td>
 </tr>
 <tr>
 <td>effects_end</td>
@@ -78,60 +77,67 @@ cannot tell us how much room remains for gameplay.</p>
 </tr>
 <tr>
 <td>music_end</td>
-<td style="text-align:right">$779a</td>
+<td style="text-align:right">$77a4</td>
 <td style="text-align:right">$77c0</td>
-<td style="text-align:right">38</td>
+<td style="text-align:right">28</td>
 </tr>
 <tr>
 <td>depth_end</td>
-<td style="text-align:right">$ccbe</td>
+<td style="text-align:right">$ccc1</td>
 <td style="text-align:right">$cd00</td>
-<td style="text-align:right">66</td>
+<td style="text-align:right">63</td>
 </tr>
 <tr>
 <td>panel_data_end</td>
-<td style="text-align:right">$cf9a</td>
+<td style="text-align:right">$cff9</td>
 <td style="text-align:right">$d000</td>
-<td style="text-align:right">102</td>
+<td style="text-align:right">7</td>
 </tr>
 <tr>
 <td>combat_end</td>
-<td style="text-align:right">$dfa2</td>
+<td style="text-align:right">$dfbc</td>
 <td style="text-align:right">$e000</td>
-<td style="text-align:right">94</td>
+<td style="text-align:right">68</td>
 </tr>
 <tr>
 <td>trade_end</td>
-<td style="text-align:right">$e8ad</td>
+<td style="text-align:right">$e8db</td>
 <td style="text-align:right">$e900</td>
-<td style="text-align:right">83</td>
+<td style="text-align:right">37</td>
 </tr>
 <tr>
 <td>panel_keys_end</td>
-<td style="text-align:right">$ee67</td>
+<td style="text-align:right">$eee7</td>
 <td style="text-align:right">$ef00</td>
-<td style="text-align:right">153</td>
+<td style="text-align:right">25</td>
 </tr>
 <tr>
 <td>options_end</td>
-<td style="text-align:right">$f3c6</td>
+<td style="text-align:right">$f3ff</td>
 <td style="text-align:right">$f400</td>
-<td style="text-align:right">58</td>
+<td style="text-align:right">1</td>
 </tr>
 <tr>
 <td>tips_end</td>
-<td style="text-align:right">$fcb5</td>
+<td style="text-align:right">$fce5</td>
 <td style="text-align:right">$fd00</td>
-<td style="text-align:right">75</td>
+<td style="text-align:right">27</td>
 </tr>
 <tr>
 <td><strong>Total</strong></td>
 <td style="text-align:right"></td>
 <td style="text-align:right"></td>
-<td style="text-align:right"><strong>1,079</strong></td>
+<td style="text-align:right"><strong>358</strong></td>
 </tr>
 </tbody>
 </table></div>
+<p>The title menu uses part of the future dungeon at <code>$9000-$9bff</code>
+during startup. The first floor can overwrite it. The changes since
+v0.05 use 727 of the 1,085 bytes that were free in that release.</p>
+<p>After setup, the <a href="../../src/engine/validate-save.asm">save validator</a> reuses
+<code>$0810-$090f</code> in the retired initialization code. This keeps F5 and
+in-game loading in one PRG. Saving and loading share a table of field
+addresses and the same five pages of scratch RAM.</p>
 <h3 id="how-v0-05-fits">How v0.05 fits</h3>
 <p>The previous twelve regions had 1,613 free bytes. Replacing the permanent
 2,048-byte wall plan and simplifying the camera route freed 2,583 bytes.
@@ -145,8 +151,8 @@ Thirty-two bytes record kills, 18 record visited camera views and 19
 record collected room and starting supplies. Fifteen records take
 1,035 bytes. The <a href="../../src/engine/ground-log.asm">equipment log</a> uses
 141 more bytes for 28 placements and a cursor.</li>
-<li>The <a href="../../src/engine/opening.asm">title and save reader</a> occupy the
-initial world buffer. The first dungeon overwrites them. The score,
+<li>In v0.05 the <a href="../../src/engine/opening.asm">title</a> and reader both occupied
+the initial world buffer. The first dungeon overwrote them. The score,
 artwork, mechanics and every floor are in each 63,373-byte PRG.</li>
 <li><a href="controls.html#saving-and-loading">Saving</a> temporarily uses three pages
 of camera memory to preserve the machine state and five pages for a

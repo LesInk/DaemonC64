@@ -54,7 +54,8 @@ begin_floor:
     bpl -
     rts
 clear_slot: !byte 0
-wait_title: !scr "carve  ","                                 "
+wait_title: !scr "generating ... "
+    !fill 25,32
 
 progress_clock: !byte 0
 progress_column: !byte 0
@@ -71,14 +72,16 @@ generate_tick:
     bne +
     jmp heal_slice
 +
-    ; About 270 frames, so each of the first 33 marks represents eight ticks.
+    ; Keep progress after the label and inside the 40-column header.
     inc progress_clock
     lda progress_clock
-    and #7
+    and #15
     bne +
     ldx progress_column
+    cpx #25
+    bcs +
     lda #35
-    sta $4407,x                 ; progress fits the single header row
+    sta $440f,x                 ; progress fits the single header row
     inc progress_column
 +
     lda generating

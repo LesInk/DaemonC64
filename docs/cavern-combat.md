@@ -28,9 +28,9 @@ Random extra passages add loops. Doorways from two to eight cells wide
 produce both narrow passages and joined rooms.
 This is a different layout from the fixed [scripted tour](full-dungeon.md).
 
-![The CARVE progress line above a black playfield, with the HUD still visible](images/carve.png)
+![The GENERATING ... progress line above a black playfield, with the HUD still visible](images/carve.png)
 
-During CARVE the raster interrupt keeps the middle split in the black
+During generation the raster interrupt keeps the middle split in the black
 mode normally used between bands. The game restores character mode
 only after drawing all 18 rows with the new font and colors. The top
 line, mouse, HUD and music keep running.
@@ -121,7 +121,13 @@ Hover over the drop to see its resale value. Both potion counts sit one
 row up beside their bulbs. The floor label occupies the last character
 column. Neither the counts nor the label share minimap border colors.
 
-Esc opens a clickable menu. Master volume ranges from 0 to 11. Music
+Esc opens a list of actions. In town and the dungeon, **SAVE GAME** and
+**LOAD GAME** each ask for confirmation. At the title, F5 loads directly.
+The title reuses the settings controls and stores the screen in unused
+dungeon RAM until the user closes the menu. **EXIT VICE** asks before
+writing zero to `$d7ff`. The launchers enable `-debugcart` so VICE 3.8
+handles the request. In a manual VICE session without that option the
+game offers the **Alt+Q** shortcut. Master volume ranges from 0 to 11. Music
 can be muted separately from combat effects. With smooth scrolling off,
 the game prepares the destination and publishes only the last camera
 position. Restart keeps these preferences but clears the run and returns
@@ -162,12 +168,18 @@ to town. The next descent creates a fresh dungeon.
   HUD reuses sprites 6 and 7 for the yellow diamond and cyan viewport below
   the playfield. `music.asm` uses two SID voices for the score and a third
   for effects. Player damage takes priority over monster hits and shots.
-  The original score, The Bell Tower and Ember March rotate in order.
+  The title and shop share a short SID theme. The title loop clocks
+  it before the normal frame loop starts. Returning to town restarts
+  the theme. Opening the equipment sheet leaves it playing.
+  Each dungeon arrival draws from a shuffled set of the original
+  score, The Bell Tower and Ember March. The game plays all three
+  before reshuffling and avoids a repeat across sets. A long stay
+  on a single floor also advances through this playlist.
   Each plays a 128-step phrase four times, about 111 seconds NTSC
   or 112 seconds PAL. A fade and ten seconds of rest separate tracks.
   Effects temporarily restore the shared SID master volume. The main
   loop services the music once per video frame, including in the shop,
-  the map and camera transitions. Notes last 13 NTSC or 11 PAL frames.
+  the map and camera transitions. Dungeon notes last 13 NTSC or 11 PAL frames.
 - `explore.asm` keeps 32 by 32 terrain and discovery masks at $7e00 and
   $7e80. A map sample covers four by four cells. [Atlas](../src/engine/atlas.asm)
   scans two live world rows per tick for the two impassable wall codes.
@@ -178,11 +190,14 @@ to town. The next descent creates a fresh dungeon.
   of 144 view IDs. [Floor history](../src/engine/history.asm) holds the
   kill, discovery and pickup bits in RAM behind I/O. The active world
   still occupies $8000-$bfff, replacing title art on first descent.
-- Drive 8 access happens only on a confirmed save or an F5 load. While
-  the raster is suspended, [the save routine](../src/engine/save-game.asm)
-  uses the same $6000-$67ff scratch space for ROM workspace backups and
-  the record. [Read validation](../src/engine/load-game.asm) runs once
-  at boot when requested. Disk transfers are outside play timing.
+- A confirmed menu save or load suspends the raster loop.
+  [Disk access](../src/engine/save-game.asm) uses $6000-$67ff for the ROM
+  workspace backup and a complete record. The menu and title F5 share
+  a [bounded reader](../src/engine/load-game.asm). After hardware setup,
+  [validation](../src/engine/validate-save.asm) reuses the first page of
+  the initialization code. A valid load rebuilds the shop and restores
+  the campaign. An invalid load keeps the active world and character.
+  Disk transfers are outside play timing.
 - Code under I/O at $d000 runs with RAM selected. The IRQ restores hardware
   access temporarily. The timer sampler lives outside the bank it switches.
 
@@ -246,7 +261,7 @@ free melee, click movement and camera jumps,
 then stages small encounters in RAM to isolate behavior. It drives the
 1351 counters and CIA buttons, checks cursor pixels across raster splits,
 all six powers, cardinal aim assistance, overlapping shots, walls, trim,
-the black CARVE playfield, right-click melee and expiry on the strike tick,
+the black playfield during generation, right-click melee and expiry on the strike tick,
 range, capacity, regeneration, attack poses, fire trails, a complete score, track changes,
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
 map discovery and restoration. A separate fixture mixes 55 terrain, actor

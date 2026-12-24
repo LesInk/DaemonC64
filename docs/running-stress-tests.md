@@ -16,7 +16,11 @@ a truncated file and an empty drive, then starts a Casual run. Tests check
 monster health, a 24-bit wallet, difficulty, ground loot and the penalty
 for defeat. After each write the test compares the aiming code in RAM
 with its pre-save bytes, resumes play and checks that a Bolt appears.
-The test never mounts the player's save directory.
+The menu checks cancel with both the mouse and Esc, then confirm a
+load after the first floor has replaced the title in RAM. On rejection,
+the tests compare the live character, gear, dungeon and floor history.
+They also verify the status text. The test never mounts the player's
+save directory.
 
 Use `--tier characters` for the [character movement and persistent-loot experiment](character-creatures.md). Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.
 

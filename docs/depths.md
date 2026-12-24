@@ -4,7 +4,7 @@ Walk onto the dark-blue 2x2 stairs to descend. Light-blue stairs go up
 one floor and open the shop from floor 1. In town click **DESCEND** or
 press **+**. Use `--dev` for free travel with the **+** and **-** keys.
 
-- The CARVE bar advances while the playfield stays black. The split
+- The **GENERATING ...** bar advances while the playfield stays black. The split
   interrupt restores the middle after all 18 screen rows are ready.
 - Descending lands the knight near the entrance. Ascending lands the
   knight beside the previous floor's exit. Each arrival waits for a

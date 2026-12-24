@@ -2,6 +2,16 @@
 ; Once play begins the generator can overwrite every byte. No title
 ; assets, floor data or gameplay code are fetched from a drive.
 opening:
+    ; engine_init has returned for good. Reuse its first 256 bytes for
+    ; the save checks before the title and world share the same RAM.
+    ldx #0
+-
+    lda validation_image,x
+    sta engine_init,x
+    inx
+    bne -
+    jsr sound_init
+    jsr town_theme
     lda #0
     sta $d011
     lda $dd00
@@ -29,10 +39,24 @@ title_wait:
 -
     bit $d011
     bmi -
+    jsr audio_tick
 title_poll:
+    ; RUN/STOP (Esc in VICE) and the C64 left arrow open settings.
+    lda #$7f
+    sta $dc00
+    lda $dc01
+    eor #$ff
+    and #$82
+    beq +
+    lda #$80
++
+    sta title_esc
+    lda #$fe
+    sta $dc00
     lda $dc01
     eor #255
     and #$72                 ; Return, fire/F1, F3 or F5
+    ora title_esc
     tax
     eor title_last
     stx title_last
@@ -43,6 +67,10 @@ title_poll:
     lda #0
     sta title_key
     txa
+    bpl +
+    jsr title_options
+    jmp title_wait
++
     and #$20
     beq +
     inc difficulty
@@ -136,8 +164,8 @@ title_last: !byte 0
 title_key: !byte 0
 title_ink: !byte 0
 title_width: !byte 0
-; The support keys flank the difficulty selector. Only repaint the middle
-; 16 characters on F3 so the two labels keep their original ink.
+title_esc: !byte 0
+; Repaint the middle 16 characters on F3, preserving the Esc hint.
 !set line_rows = [19,23,21,21,21,23,21]
 !set inset = [0,0,8,8,8,0,0]
 msg_width: !for i,0,6 { !byte 32-2*inset[i] }
@@ -155,13 +183,46 @@ title_lines:
     !scr "          f3   normal           "
     !scr "         f3   nightmare         "
     !scr " no valid save  /  f5 to retry  "
-    !scr "r mend                   f guard"
+    !scr "esc menu                        "
 !if * != title_lines+224 { !error "Opening screen text width" }
-    !source "src/engine/load-game.asm"
+    ; F5 uses the same reader as the pause menu. The boot ROM vectors
+    ; are still intact and no campaign or raster state needs preserving.
+read_game:
+    lda #$36
+    sta $01
+    lda #0
+    sta $90
+    sta $94
+    sta $98
+    sta $9d
+    jsr read_record
+    jsr $ffe7
+    sei
+    lda #$35
+    sta $01
+    lda #$ff
+    sta $dc02
+    lda #$fe
+    sta $dc00
+    lda loaded
+    eor #1
+    lsr
+    rts
+
+validation_image:
+!pseudopc engine_init {
+    !source "src/engine/validate-save.asm"
+    !if * > engine_init+256 { !error "Save checks overflow boot overlay" }
+}
+    !if engine_init+256 > engine_reset { !error "Save checks overlap engine reset" }
     !if * > $8c00 { !error "Opening code overlaps title colors" }
     ; Native high-resolution artwork. Each cell has eight bitmap bytes
     ; and one screen byte selecting a foreground/background color pair.
     * = $8c00
     !binary "src/art/title.hires",1000,8000
+    ; Boot-only settings code uses the gap between colors and bitmap.
+    * = $9000
+    !source "src/engine/title-options.asm"
+    !if * > $9400 { !error "Title settings overlap screen backup" }
     * = $a000
     !binary "src/art/title.hires",8000,0

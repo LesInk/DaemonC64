@@ -89,6 +89,7 @@ descend:
     inc depth
 travel_start:
     stx ascending
+    jsr dungeon_score
     jsr clear_harm
     lda #0
     sta walk_auto

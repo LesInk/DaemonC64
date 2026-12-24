@@ -16,6 +16,13 @@ On 64-bit Windows, use the [per-user installer](installer/README.md). It downloa
 
 On a C64 or in your own emulator, choose the PRG for your video standard and use a 1351 mouse on port 1. See [controls](docs/controls.md) or [build the game from source](#play-in-vice).
 
+**In the development build**, press **Esc** in town or the dungeon for
+**SAVE GAME** and **LOAD GAME**. Loading asks before replacing your current
+run. At the title, use **F5** to load and **Esc** for the main menu.
+In town, **SELL ALL** asks before selling your bag contents. With both sheets
+open, right-click a bag item to equip it. Click the flashing boxed **+** beside
+the XP bar to spend points. See the [controls guide](docs/controls.md) for details.
+
 A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
 Press **Return** or click at the title. Start with 20 gold in the town shop, choose your equipment, and click **DESCEND**.
 The campaign has 15 generated floors and a final arena.
@@ -62,7 +69,7 @@ Add `--model pal` for PAL. In VICE, **Alt+M** releases or recaptures the mouse.
 | Space | Close both sheets or return to the counter in town |
 | Shift-click in town | Sell a bag item or equipped gear immediately |
 | C then LEVEL UP | Allocate five points with the mouse and confirm with OK |
-| M / Esc | Open the map or settings. Choose SAVE DRIVE 8 and confirm to save |
+| M / Esc | Open the map or main menu. Confirm SAVE GAME to save or LOAD GAME to return to your last save |
 | Return after defeat | Recover in town for 10% of your gold on Normal. Survivors heal on descent. The final encounter resets. |
 
 ## Development

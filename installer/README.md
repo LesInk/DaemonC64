@@ -17,8 +17,15 @@ Open **DaemonC64** from Start or the optional desktop shortcut. Press
 or recaptures the mouse. **Alt+D** switches between fullscreen and
 windowed play. See [Controls](../docs/controls.md) for combat and equipment.
 
-From the dungeon, press **Esc**, choose **SAVE DRIVE 8** and confirm
-before quitting. The one [campaign save](../docs/save-format.md) lives
+In a build from the current source, **Esc** opens the main menu. In
+town or the dungeon, choose **SAVE GAME** or **LOAD GAME** and confirm.
+A failed load leaves the current campaign intact. The title menu omits
+both entries and **F5** loads directly. The launcher enables VICE 3.8's
+`-debugcart` option so **EXIT VICE** can close the emulator after you
+confirm. This feature is newer than the v0.05 installer.
+
+In v0.05, press **Esc** in the dungeon, choose **SAVE DRIVE 8** and
+confirm before quitting. The one [campaign save](../docs/save-format.md) lives
 in `%LOCALAPPDATA%\DaemonC64\Saves`. Back it up before overwriting it.
 
 Close the game and use **Settings > Apps > Installed apps > DaemonC64 >

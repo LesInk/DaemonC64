@@ -394,10 +394,13 @@ floor or loading a save. If the original 2 × 2 spot is occupied, the
 game tries four adjacent spots and skips the item if all are blocked.</p>
 <h2 id="validation-and-checksum">Validation and checksum</h2>
 <p>The <a href="../../src/engine/load-game.asm">reader</a> reads a fixed-length record
-into scratch RAM. It verifies the PRG address, exact file length, both
-checksum bytes, signature, format version, field ranges, slot types and
-active drop entries before applying the save. A missing or invalid file
-leaves the player at the title screen. Version 1 accepts only <code>$01</code>.</p>
+into scratch RAM. Both <strong>F5</strong> and the confirmed <strong>LOAD GAME</strong> action
+check the PRG address, exact file length and both checksum bytes.
+The <a href="../../src/engine/validate-save.asm">validator</a> checks the signature,
+format version, field ranges, slot types and active drop entries before
+the game replaces the current campaign. Version 1 accepts only <code>$01</code>.
+On failure, F5 stays at the title and the menu offers <strong>RESUME</strong> with
+the current campaign intact.</p>
 <p>Both sums start at zero. Process bytes <code>$0002–$04FF</code> in file order,
 including unused bytes. Discard overflow after each addition.</p>
 <pre><code class="language-text">a = 0

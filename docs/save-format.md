@@ -146,10 +146,13 @@ game tries four adjacent spots and skips the item if all are blocked.
 ## Validation and checksum
 
 The [reader](../src/engine/load-game.asm) reads a fixed-length record
-into scratch RAM. It verifies the PRG address, exact file length, both
-checksum bytes, signature, format version, field ranges, slot types and
-active drop entries before applying the save. A missing or invalid file
-leaves the player at the title screen. Version 1 accepts only `$01`.
+into scratch RAM. Both **F5** and the confirmed **LOAD GAME** action
+check the PRG address, exact file length and both checksum bytes.
+The [validator](../src/engine/validate-save.asm) checks the signature,
+format version, field ranges, slot types and active drop entries before
+the game replaces the current campaign. Version 1 accepts only `$01`.
+On failure, F5 stays at the title and the menu offers **RESUME** with
+the current campaign intact.
 
 Both sums start at zero. Process bytes `$0002–$04FF` in file order,
 including unused bytes. Discard overflow after each addition.

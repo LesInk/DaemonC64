@@ -32,8 +32,14 @@ Once installed, the game runs offline.</p>
 <strong>Return</strong> to start or <strong>F5</strong> to load your last save. <strong>Alt+M</strong> releases
 or recaptures the mouse. <strong>Alt+D</strong> switches between fullscreen and
 windowed play. See <a href="../docs/controls.html">Controls</a> for combat and equipment.</p>
-<p>From the dungeon, press <strong>Esc</strong>, choose <strong>SAVE DRIVE 8</strong> and confirm
-before quitting. The one <a href="../docs/save-format.html">campaign save</a> lives
+<p>In a build from the current source, <strong>Esc</strong> opens the main menu. In
+town or the dungeon, choose <strong>SAVE GAME</strong> or <strong>LOAD GAME</strong> and confirm.
+A failed load leaves the current campaign intact. The title menu omits
+both entries and <strong>F5</strong> loads directly. The launcher enables VICE 3.8's
+<code>-debugcart</code> option so <strong>EXIT VICE</strong> can close the emulator after you
+confirm. This feature is newer than the v0.05 installer.</p>
+<p>In v0.05, press <strong>Esc</strong> in the dungeon, choose <strong>SAVE DRIVE 8</strong> and
+confirm before quitting. The one <a href="../docs/save-format.html">campaign save</a> lives
 in <code>%LOCALAPPDATA%\DaemonC64\Saves</code>. Back it up before overwriting it.</p>
 <p>Close the game and use <strong>Settings &gt; Apps &gt; Installed apps &gt; DaemonC64 &gt;
 Uninstall</strong> to remove the game, private emulator and shortcuts. Windows

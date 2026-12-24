@@ -61,7 +61,7 @@ measurements below remain available as the baseline.
   damage and full melee damage. Round up each individual hit.
   Before adding the scales, a level 22 Twin trial won in roughly
   11 seconds on NTSC. The scales make a close approach worthwhile.
-- During CARVE the playfield stays black through the font changes and
+- During generation the playfield stays black through the font changes and
   first redraw. The regression checks the pixels between the two splits.
   Busy combat frames can defer casting or part of a missile group to
   preserve player movement, display publication and audio.

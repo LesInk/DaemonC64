@@ -50,7 +50,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     // Pass absolute paths directly to CreateProcess, without a shell or PATH
     // lookup. The private config keeps the player's own VICE settings intact.
     std::wstring command = quote(vice) + L" -config " + quote(config) +
-        L" +saveres -logfile " + quote(data / L"vice.log") +
+        L" +saveres -debugcart -logfile " + quote(data / L"vice.log") +
         L" +drive8truedrive -virtualdev8 -device8 1 -fs8 " + quote(saves) +
         L" -model ntsc -speed 100 +warp -autostartprgmode 1"
         L" -controlport1device 3 -mouse -sound -VICIIfull +fullscreen-decorations"

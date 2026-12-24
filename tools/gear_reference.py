@@ -189,8 +189,32 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     expect('unspent',1)
     if plane('HUD_SCREEN',185)[167:]!=bytes([0xb0]*18):
         raise AssertionError('XP bar did not roll over')
+    point(204,196)
+    click()
+    advance(13)
+    expect('panel',7)
+    expect('draft_left',5)
+    button(20,14)
+    expect('panel',1)
     sheet(3)
+    inks=set()
+    for _ in range(33):
+        inks.add(plane('HUD_SCREEN',186)[185])
+        advance()
+    if inks!={0,0x70} or plane('HUD_BITMAP',1488)[1480:]!=bytes.fromhex('ff8199bdbd9981ff'):
+        raise AssertionError('Missing flashing XP button or border')
+    for _ in range(32):
+        if plane('HUD_SCREEN',186)[185]:
+            advance(2)
+            break
+        advance()
     picture('level-ready')
+    point(204,196)
+    click()
+    advance(13)
+    expect('panel',7)
+    button(20,14)
+    expect('panel',3)
     button(11,17)
     expect('panel',7)
     button(14,4)  # cannot refund a base stat
@@ -229,6 +253,8 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
     button(11,14)
     expect('panel',1)
     expect('unspent',0)
+    if plane('HUD_SCREEN',186)[185]:
+        raise AssertionError('Upgrade indicator remained on after OK')
     if plane('permanent',4)!=bytes((6,5,5,5)) or plane('strength',4)!=plane('permanent',4):
         raise AssertionError('Commit did not apply all permanent stats')
     picture('level-committed')

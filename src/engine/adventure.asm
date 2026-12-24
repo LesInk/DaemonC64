@@ -6,8 +6,10 @@ new_adventure:
     inc $01
     jsr reset_progress
     jsr choose_tax
-    ldx #0
-    jsr select_song
+    lda #0
+    sta shuffle_left
+    lda #255
+    sta last_track
     lda #0
     sta fitting
     sta fallen
@@ -45,7 +47,6 @@ new_adventure:
     sta a_frozen
     sta a_frozen+1
     sta shot_cursor
-    sta music_rest
     sta hud_cursor
     sta fx_pending
     ldx #26
@@ -62,11 +63,6 @@ new_adventure:
     lda #1
     sta depth
     sta a_cursor
-    sta music_clock
-    lda #4
-    sta music_loops
-    lda #255
-    sta music_index
     lda #HALF_SECOND
     sta mana_clock
     lda #20
@@ -88,7 +84,6 @@ new_adventure:
     tax
     dex
     bpl -
-    jsr sound_pause
     jsr clear_discovery
     jmp visit_town
 clear_discovery:
@@ -116,6 +111,7 @@ clear_discovery:
     bpl -
     rts
 visit_town:
+    jsr town_theme
     jsr prepare_shop
 open_counter:
     lda #6
@@ -243,4 +239,72 @@ gear_color:
     rts
 !source "src/engine/return.asm"
 !source "src/engine/balance.asm"
+; The shop and title share a looping theme, independent of the dungeon
+; playlist. Fitting a weapon or opening options never restarts the tune.
+town_theme:
+    jsr reset_song
+    lda #3
+    sta song
+    lda #11
+    sta music_volume
+    ldx music_on
+    bne +
+    lda #0
++
+    jmp set_volume
+
+; Clear held gates, remaining rest and the repeat count on transitions.
+; Use CIA noise only here. Never advance the dungeon generator's seed.
+reset_song:
+    jsr sound_pause
+    lda #0
+    sta music_rest
+    lda #1
+    sta music_clock
+    lda #4
+    sta music_loops
+    lda #255
+    sta music_index
+    rts
+dungeon_score:
+    jsr reset_song
+    jmp next_song
+
+; F5 and an in-game load both start at the shop. On descent the
+; generator reconstructs the saved floor from the seed and history.
+restore_boot:
+    lda loaded
+    bne +
+    rts
++
+    dec $01
+    jsr unpack_game
+    inc $01
+    jsr choose_tax
+    lda town_ready
+    sta restore_seed
+    lda #0
+    sta town_ready
+    lda depth
+    sec
+    sbc #1
+    and #7
+    sta room_style
+    jsr potion_digits
+    jsr scroll_digit
+    jsr xp_meter
+    jsr prepare_shop
+    jsr stamp_depth
+    jsr game_select
+    ldx #5
+-
+    txa
+    pha
+    jsr skill_draw
+    pla
+    tax
+    dex
+    bpl -
+    rts
+
 adventure_end:

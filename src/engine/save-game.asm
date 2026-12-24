@@ -1,4 +1,4 @@
-; Esc > Save asks for confirmation. Suspend the raster only between
+; Confirmed save and load requests suspend the raster only between
 ; completed frames. IEC access is synchronous, never part of a play tick.
 ; $6000-$67ff belongs to the inactive map/pan. Use three pages to
 ; preserve game RAM across ROM calls and five pages for a bounded record.
@@ -9,11 +9,10 @@ SAVE_BASE = $6300
 SAVE_META = $6700
 SAVE_CHECK = $67fe
 !set fields = [depth,difficulty,walk_power,scrolls,campaign,campaign+1,gold,gold+1,gold+2,potions,potions+1,char_level,xp,xp+1,unspent,permanent,permanent+1,permanent+2,permanent+3,health,mana,town_ready,stock_depth]
-; The field list is also used by the boot-only restore code.
+; Both directions share the same field order and scratch layout.
 disk_pause:
     sei
     lda #0
-    sta save_request
     sta $d01a
     sta $d011
     sta $d015
@@ -55,6 +54,13 @@ disk_pause:
     stx $94
     stx $98
     stx $9d
+    lda save_request
+    stx save_request
+    cmp #1
+    beq +
+    jsr read_record
+    bne disk_finish           ; read_record always returns 2 or 3
++
     jsr check_bytes
     lda $fb
     sta SAVE_CHECK
@@ -136,35 +142,27 @@ disk_finish:
     sta $d01a
     cli
     rts
-save_name: !text "@0:CINDER05"
-save_name_end:
+; SAVE adds an overwrite prefix. OPEN adds the PRG/read suffix.
+save_name: !text "@"
+load_name: !text "0:CINDER05"
+save_name_end: !text ",P,R"
+load_name_end:
 disk_result: !byte 0
 
-; Two running sums cover the entire record except their stored values.
-; Reading a file never executes the two address bytes in its PRG header.
-check_bytes:
+; Both F5 and the pause menu use this bounded CHRIN reader. The caller
+; has mapped in the KERNAL and will close the channels on every path.
+; Never hand LOAD an address from the file. Commit nothing until the
+; length, checksum, format and field ranges all pass.
+loaded: !byte 0
+read_record:
     lda #0
-    sta $fb
-    sta $fc
-    sta $fd
-    lda #>SAVE_BASE
-    sta $fe
-    ldy #0
--
-    lda ($fd),y
-    clc
-    adc $fb
-    sta $fb
-    clc
-    adc $fc
-    sta $fc
-    iny
-    bne +
-    inc $fe
-+
-    cpy #254
-    bne -
-    lda $fe
-    cmp #$67
-    bne -
-    rts
+    sta loaded
+    lda #load_name_end-load_name
+    ldx #<load_name
+    ldy #>load_name
+    jsr $ffbd
+    lda #2
+    ldx #8
+    ldy #2
+    jsr $ffba
+    jmp read_open

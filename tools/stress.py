@@ -911,7 +911,7 @@ def main():
                 disk = (args.save_dir or ROOT/'.local'/'saves').resolve()
                 disk.mkdir(exist_ok=True, parents=True)
                 print(f'Drive 8 for CINDER05: {disk}')
-                subprocess.Popen([str(args.vice), '+saveres', '+drive8truedrive',
+                subprocess.Popen([str(args.vice), '+saveres', '-debugcart', '+drive8truedrive',
                                   '-virtualdev8', '-device8', '1', '-fs8', str(disk), '-model',
                                   'ntsc' if model == 'ntsc' else 'c64',
                                   '-speed', '100', '+warp', '-autostartprgmode', '1',

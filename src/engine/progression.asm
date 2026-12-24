@@ -129,25 +129,26 @@ xp_meter:
     sta HUD_SCREEN+167,x
     dex
     bpl -
-    ; A gold plus next to the bar means a batch is waiting on C.
+    ; Keep the button in a single bottom-row bitmap cell. Color RAM
+    ; isn't used in this band. Blink the whole cell via the screen byte.
+    ldx #7
+-
+    lda plus_frame,x
+    sta HUD_BITMAP+1480,x
+    dex
+    bpl -
+blink_upgrade:
+    lda unspent
+    beq +
+    lda step_count
+    and #16
+    beq +
     lda #$70
++
     sta HUD_SCREEN+185
-    lda #0
-    ldx unspent
-    beq +
-    lda #$10
-+
-    sta HUD_BITMAP+1482
-    sta HUD_BITMAP+1483
-    sta HUD_BITMAP+1485
-    sta HUD_BITMAP+1486
-    cmp #0
-    beq +
-    lda #$7c
-+
-    sta HUD_BITMAP+1484
 xp_done:
     rts
+plus_frame: !byte $ff,$81,$99,$bd,$bd,$99,$81,$ff
 
 load_target:
     lda char_level

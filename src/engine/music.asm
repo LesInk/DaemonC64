@@ -1,4 +1,5 @@
-; Three original, two-voice scores. Voice 1 carries the pulse melody,
+; The title and town share a single voice. In the dungeon there are
+; three two-voice scores. Voice 1 carries the pulse melody,
 ; voice 2 the triangle bass. Reserve voice 3 for short priority envelopes.
 music_loops: !byte 4
 music_clock: !byte 1
@@ -40,6 +41,11 @@ audio_tick:
     lda music_on
     bne +
     jmp audio_events
++
+    lda song
+    cmp #3
+    bne +
+    jmp town_tick
 +
     dec music_clock
     beq music_next

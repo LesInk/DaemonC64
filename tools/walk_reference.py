@@ -52,6 +52,58 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     splash_frame()
     splash_frame()
     monitor.screenshot(out/'title.png')
+    expect('song',3)
+    if read('music_index')==255:
+        raise AssertionError('No SID tick on the title')
+    if gear:
+        # Enter the boot-only menu, click the ordinary controls, cancel
+        # an exit, and verify the bitmap survives a complete round trip.
+        menu_pc=symbols['title_menu_poll']
+        menu_break=monitor.checkpoint(menu_pc)
+        def menu_frame(col=None,row=None,esc=False):
+            if col is not None:
+                write('mouse_x',struct.pack('<HB',35+col*8,20+row*8))
+                write('mouse_click',16)
+            if esc:
+                write('panel_keys',4)
+            monitor.command(0xaa)
+            if monitor.wait_stop()!=menu_pc:
+                raise AssertionError('Title options closed unexpectedly')
+        before=monitor.memory(0xa000,8000,1)
+        write('title_key',128)
+        menu_frame()
+        menu_frame()
+        expect('panel',4)
+        monitor.screenshot(out/'title-settings.png')
+        # The two disk rows in the pause menu are hidden at the title.
+        for row in (1,3):
+            menu_frame(12,row)
+            expect('panel',4)
+        menu_frame(10,5)
+        expect('master',10)
+        menu_frame(20,5)
+        expect('master',11)
+        for row,name in ((7,'music_on'),(9,'smooth')):
+            menu_frame(12,row)
+            expect(name,0)
+            menu_frame(12,row)
+            expect(name,1)
+        menu_frame(12,15)
+        expect('panel',5)
+        expect('save_prompt',3)
+        menu_frame(esc=True)
+        expect('panel',4)
+        write('panel_keys',4)
+        monitor.command(0x13,menu_break[:4])
+        splash_frame()
+        expect('panel',0)
+        if before!=monitor.memory(0xa000,8000,1):
+            raise AssertionError('Options overwrote the title bitmap')
+        write('mouse_x',struct.pack('<HB',160,88))
+        start=read('music_index')
+        for _ in range(half*3):
+            splash_frame()
+        expect('music_index', (start+3)&255)
     for mode in (2,0,1):
         splash_frame(32)
         expect('difficulty',mode)
@@ -145,14 +197,14 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         write('seed',struct.pack('<H',seed))
         point(250,8)
         advance(60)
-        monitor.screenshot(out/'carve.png')
+        monitor.screenshot(out/'generating.png')
         width, _, _, _, pixels = monitor.last_display
-        if header()[:5] != bytes((3,1,18,22,5)):
-            raise AssertionError('Missing CARVE header')
+        if header()[:14] != bytes((7,5,14,5,18,1,20,9,14,7,32,46,46,46)):
+            raise AssertionError('Missing GENERATING header')
         for y in range(16,160):
             start=(oy+y)*width+ox
             if any(pixels[start:start+320]):
-                raise AssertionError(f'Non-black pixel in CARVE row {y}')
+                raise AssertionError(f'Non-black pixel in GENERATING row {y}')
         advance(234)
         expect('town_ready',1)
         expect('generating',0)
@@ -335,6 +387,8 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             button(12,7)
             expect('disk_result',1)
             expect('panel',4)
+            if monitor.memory(0x440a,5,1)!=bytes((19,1,22,5,4)):
+                raise AssertionError('Missing SAVED acknowledgement')
             monitor.screenshot(out/'saved.png')
             after=monitor.memory(aim_pc,aim_size,1)
             if after!=aim_code:
@@ -391,6 +445,65 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             descend(0x4213)
             check_monsters(0)
         if save!='write':
+            # This menu must still work once generation has overwritten
+            # the entire boot image. Neither cancellation nor an invalid
+            # file may replace the current hero, world or floor history.
+            def campaign_state():
+                return (read('gold',3),read('char_level'),read('difficulty'),
+                        read('campaign',2),plane('pack',27),plane('levels',27),
+                        plane('history',1176),monitor.memory(0x8000,16384,1))
+            def ask_load():
+                button(12,3)
+                expect('panel',5)
+                expect('save_prompt',5)
+                if monitor.memory(0x4400,7,1)!=bytes((21,14,19,1,22,5,4)):
+                    raise AssertionError('Missing UNSAVED progress warning')
+            write('gold',bytes([97,0,0]))
+            write('char_level',11)
+            live_state=campaign_state()
+            escape()
+            expect('panel',4)
+            monitor.screenshot(out/'menu-list.png')
+            ask_load()
+            monitor.screenshot(out/'load-confirm.png')
+            button(12,10)
+            expect('panel',4)
+            ask_load()
+            escape()
+            expect('panel',4)
+            if live_state!=campaign_state():
+                raise AssertionError('Cancelled Load changed the campaign')
+            ask_load()
+            button(12,7)
+            if save=='read':
+                expect('disk_result',3)
+                expect('panel',6)
+                expect('char_level',10)
+                expect('unspent',2)
+                expect('gold',0x1ffef,3)
+                expect('campaign',0x4213,2)
+                expect('bag',0x52)
+                expect('bag_levels',9)
+                expect('difficulty',2)
+                expect('restore_seed',1)
+                monitor.screenshot(out/'menu-loaded.png')
+                button(4,16)
+                advance(320)
+                expect('generating',0)
+                expect('game_started',0)
+                expect('panel',0)
+                restored_drop()
+                check_monsters(2)
+            else:
+                expect('disk_result',2)
+                expect('panel',4)
+                if live_state!=campaign_state():
+                    raise AssertionError('Rejected Load changed the campaign')
+                if monitor.memory(0x440a,11,1)!=bytes((12,15,1,4,32,6,1,9,12,5,4)):
+                    raise AssertionError('Missing LOAD FAILED warning')
+                monitor.screenshot(out/'load-failed.png')
+                button(12,13)
+                expect('panel',0)
             # Exercise the two non-default loss rates with a 24-bit balance.
             wallet=131079
             write('gold',wallet.to_bytes(3,'little'))
@@ -435,7 +548,8 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     expect('panel',6)
     monitor.screenshot(out/'town.png')
     # Every shop frame drives the same note divider, including transactions.
-    divider=11 if model=='pal' else 13
+    expect('song',3)
+    divider=half
     for _ in range(divider*3):
         before=read('music_clock')
         advance()
@@ -469,6 +583,18 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         if not stats.rstrip().endswith(' LEVEL '+str(level)) or not quote.endswith(' '+expected):
             raise AssertionError(f'Bad price or level: {stats!r}, {quote!r}')
         expect('tip_rows',2)
+    # The boxed + can be clicked at the counter without bypassing
+    # town when the player closes the stat editor.
+    write('unspent',1)
+    point(204,196)
+    click()
+    advance(14)
+    expect('panel',7)
+    shop_input('panel_keys',16)
+    expect('panel',6)
+    expect('fitting',0)
+    expect('unspent',1)
+    write('unspent',0)
     point(67,36)
     check_quote('BUY 10 GOLD',1)
     advance(2)
@@ -503,8 +629,12 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     shop_input('panel_keys',1)
     expect('panel',3)
     expect('fitting',1)
-    button(17,3)
-    button(1,4)
+    # With both shop sheets open, right click equips and consumes
+    # the edge only once. Holding it across redraw cannot swap back.
+    point(171,44)
+    click(hold=18,right=True)
+    advance(14)
+    expect('bag',0)
     expect('pack',0x31)
     expect('levels',31)
     expect('attack_rating',8)
@@ -540,27 +670,58 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     button(17,3)
     expect('held',1)
     button(6,15)
-    expect('gold',12,3)
-    expect('bag',0)
+    expect('panel',5)
+    expect('gold',10,3)
+    button(12,10)
+    expect('panel',6)
+    expect('bag',1)
+    button(6,15)
+    escape()
+    expect('panel',6)
+    expect('bag',1)
+    # A full bag and a carry into the high wallet byte. Keep both
+    # the equipped gear and its level, even after a held item.
+    write('bag',bytes([0x65]*16))
+    write('bag_levels',bytes([31]*16))
+    write('pack',0x31)
+    write('levels',8)
+    write('gold',(65535).to_bytes(3,'little'))
+    button(6,15)
+    monitor.screenshot(out/'sell-all.png')
+    button(12,7)
+    expect('panel',6)
+    expect('gold',65535+16*246,3)
+    if any(plane('bag',16)+plane('bag_levels',16)):
+        raise AssertionError('Sell All left stale item records')
+    expect('pack',0x31)
+    expect('levels',8)
+    write('pack',0)
+    write('levels',0)
+    write('gold',bytes((12,0,0)))
     button(4,2)
     escape()
     expect('panel',4)
     monitor.screenshot(out/'options.png')
-    button(10,6)
+    button(12,15)
+    expect('panel',5)
+    expect('save_prompt',3)
+    button(12,10)
+    expect('panel',4)
+    button(10,7)
     expect('music_on',0)
-    button(10,6)
+    button(10,7)
     expect('music_on',1)
     button(10,9)
     expect('smooth',0)
     button(10,9)
     expect('smooth',1)
     for _ in range(11):
-        point(110,44)
+        point(110,60)
         click()
     expect('master',0)
-    button(22,3)
+    button(22,5)
     expect('master',1)
-    button(12,12)
+    button(12,11)
     expect('panel',5)
     button(12,10)
     expect('panel',4)
@@ -570,7 +731,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     descend(0xa427)
     first=verify_floor()
     escape()
-    button(12,12)
+    button(12,11)
     button(12,7)
     expect('panel',6)
     expect('master',1)
@@ -580,6 +741,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     button(4,2)
     button(17,3)
     button(6,15)
+    button(12,7)
     button(4,2)
     descend(0x4213)
     if first==verify_floor():
@@ -719,6 +881,27 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     write('levels',bytes(27))
     write('bag',bytes((1,6,2,3)))
     sheet(3)
+    # Prefer a free second ring. With both occupied replace ring 1
+    # and deliver the old ring to exactly the clicked inventory cell.
+    write(symbols['pack']+2,0x33)
+    write(symbols['levels']+2,7)
+    write(symbols['bag_levels']+3,3)
+    point(267,44)
+    click(right=True)
+    advance(14)
+    if plane('pack',4)[2:]!=bytes((0x33,3)):
+        raise AssertionError('Empty ring was not preferred')
+    write(symbols['bag']+3,0x43)
+    write(symbols['bag_levels']+3,9)
+    click(hold=20,right=True)
+    advance(14)
+    if (plane('pack',4)[2:]!=bytes((0x43,3)) or plane('levels',4)[2:]!=bytes((9,3))
+            or plane('bag',4)[3]!=0x33 or plane('bag_levels',4)[3]!=7):
+        raise AssertionError('Quick swap lost or duplicated a ring')
+    write(symbols['pack']+2,bytes(2))
+    write(symbols['levels']+2,bytes(2))
+    write(symbols['bag']+3,3)
+    write(symbols['bag_levels']+3,0)
     button(17,3)
     expect('held',1)
     button(1,4)
@@ -1289,6 +1472,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     write('fx_pending',2)
     advance()
     expect('fx_priority',2)
+    previous=read('song')
     advance(half*20-2)
     expect('music_rest',1)
     expect('music_volume',0)
@@ -1296,12 +1480,16 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     expect('music_rest',0)
     expect('music_index',0)
     expect('music_volume',1)
-    for index,score in enumerate(('bells','march','melody')):
+    for index in range(6):
         if index:
             write('music_rest',1)
             write('music_clock',1)
             advance()
-        expect('song',(index+1)%3)
+        track=read('song')
+        if track==previous or track>=3:
+            raise AssertionError(f'Dungeon playlist repeated {track}')
+        previous=track
+        score=('melody','bells','march')[track]
         for label,off in (('lead_read',0),('bass_read',128)):
             addr=monitor.memory(symbols[label]+1,2,1)
             if int.from_bytes(addr,'little')!=symbols[score]+off:

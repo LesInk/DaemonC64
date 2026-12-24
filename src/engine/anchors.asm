@@ -169,6 +169,7 @@ a_initial_row:
     inx
     bne -
     jsr mouse_init
+init_campaign:
     jsr game_init
     jsr init_hud
     jsr new_adventure
@@ -268,6 +269,7 @@ check_overlays:
 input_done:
     ; One common clock for gameplay, transitions, maps and all overlays.
     jsr audio_tick
+    jsr blink_upgrade
 
 }
     inc step_count
