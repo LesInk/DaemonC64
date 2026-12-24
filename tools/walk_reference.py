@@ -323,6 +323,11 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             write(symbols['flash_ring']+1,2)
             advance(1)
             write('game_started',0)
+            # Code under the KERNAL ROM must survive IEC calls. A valid
+            # save file alone cannot detect a jam on the next aimed shot.
+            aim_pc=symbols['player_aim']
+            aim_size=symbols['aim_vector']-aim_pc
+            aim_code=monitor.memory(aim_pc,aim_size,1)
             escape()
             expect('panel',4)
             button(12,1)
@@ -331,6 +336,19 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             expect('disk_result',1)
             expect('panel',4)
             monitor.screenshot(out/'saved.png')
+            after=monitor.memory(aim_pc,aim_size,1)
+            if after!=aim_code:
+                changed=[aim_pc+i for i,(a,b) in enumerate(zip(aim_code,after)) if a!=b]
+                raise AssertionError(f'Save overwrote {len(changed)} aiming bytes at '
+                                     f'${changed[0]:04x}-${changed[-1]:04x}')
+            escape()
+            expect('panel',0)
+            arena(1,9)
+            write('game_started',1)
+            point(107,64)
+            click()
+            if 0 not in live():
+                raise AssertionError('No player bolt after saving and resuming play')
         if save=='read':
             expect('char_level',10)
             expect('unspent',2)

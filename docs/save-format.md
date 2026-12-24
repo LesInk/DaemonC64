@@ -170,6 +170,16 @@ Run `python tools/check_saves.py` from the repository root for the
 check changed the format byte to `$02` and recalculated both sums.
 Both NTSC and PAL builds rejected that file.
 
+## Returning to play after saving
+
+The [save routine](../src/engine/save-game.asm) copies the 32 default
+KERNAL vectors from ROM at `$FD30–$FD4F` to `$0314–$0333` before writing
+to drive 8. The standard `RESTOR` call at `$FF8A` also writes back to the
+source addresses. On the C64 those writes reach RAM under ROM, where
+[the aiming routine](../src/engine/walk-aim.asm) lives. That could leave
+a valid save on disk and halt the CPU at `$FD39` on the next aimed shot.
+The one-way copy preserves the code. Existing format 1 saves still load.
+
 ## Proposed future header
 
 This is a design option for a later format. **Version 1 has one slot

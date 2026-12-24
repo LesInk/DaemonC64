@@ -7,7 +7,8 @@ one needing its own animation, collision rule and AI.
 
 ## Resident game
 
-Each v0.05 PRG has **1,085 bytes free** across 13 regions.
+The save fix uses six of the 1,085 bytes available in v0.05. Each NTSC
+and PAL build now has **1,079 bytes free** across 13 regions.
 The largest block is **179 bytes at `$6f4d-$6fff`**. ACME checks each
 boundary. The gameplay tests also fill the gaps after `resident_end` and
 `depth_end` with a known value and verify both at the end of the run.
@@ -24,7 +25,7 @@ cannot tell us how much room remains for gameplay.
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
 | adventure_end | $1f84 | $2000 | 124 |
-| resident_end | $42ac | $42f8 | 76 |
+| resident_end | $42b2 | $42f8 | 70 |
 | hover_end | $5fdb | $6000 | 37 |
 | panels_end | $6f4d | $7000 | 179 |
 | effects_end | $7400 | $7400 | 0 |
@@ -36,7 +37,7 @@ cannot tell us how much room remains for gameplay.
 | panel_keys_end | $ee67 | $ef00 | 153 |
 | options_end | $f3c6 | $f400 | 58 |
 | tips_end | $fcb5 | $fd00 | 75 |
-| **Total** | | | **1,085** |
+| **Total** | | | **1,079** |
 
 ### How v0.05 fits
 

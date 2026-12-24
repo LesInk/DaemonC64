@@ -31,7 +31,9 @@ Nightmare save, replaces a corrupted copy, restores the character in
 another session and travels between floors. It also tries a damaged file,
 a truncated file and an empty drive, then starts a Casual run. Tests check
 monster health, a 24-bit wallet, difficulty, ground loot and the penalty
-for defeat. The test never mounts the player's save directory.</p>
+for defeat. After each write the test compares the aiming code in RAM
+with its pre-save bytes, resumes play and checks that a Bolt appears.
+The test never mounts the player's save directory.</p>
 <p>Use <code>--tier characters</code> for the <a href="character-creatures.html">character movement and persistent-loot experiment</a>. Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.</p>
 <p>For mixed footprints and per-pixel camera movement, use <code>--tier sized</code>; see <a href="sized-creatures-and-scrolling.html">sized creatures and smooth scrolling</a>. The approved single-cell demo remains on <code>checkpoint/character-grid-demo</code>.</p>
 <p>For actual multi-tile silhouettes and per-instance colors, add <code>--composite-art</code> to the sized tier: <code>python tools/stress.py --tier sized --composite-art --model both --visible</code>. Its smaller initial population and slower decorative UI service are documented in <a href="composite-art.html">composite artwork</a>.</p>

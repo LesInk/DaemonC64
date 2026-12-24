@@ -14,7 +14,9 @@ Nightmare save, replaces a corrupted copy, restores the character in
 another session and travels between floors. It also tries a damaged file,
 a truncated file and an empty drive, then starts a Casual run. Tests check
 monster health, a 24-bit wallet, difficulty, ground loot and the penalty
-for defeat. The test never mounts the player's save directory.
+for defeat. After each write the test compares the aiming code in RAM
+with its pre-save bytes, resumes play and checks that a Bolt appears.
+The test never mounts the player's save directory.
 
 Use `--tier characters` for the [character movement and persistent-loot experiment](character-creatures.md). Its video loop runs natively, actors step in 8-pixel cells, and sprite effects rotate between frames. The default tier below remains the original scrolling test.
 

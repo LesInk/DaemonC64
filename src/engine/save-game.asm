@@ -42,12 +42,19 @@ disk_pause:
 +
     lda #$36
     sta $01
-    jsr $ff8a                ; restore KERNAL jump vectors
-    lda #0
-    sta $90
-    sta $94
-    sta $98
-    sta $9d
+    ; Restore the KERNAL vectors by copying only from ROM to page 3.
+    ; RESTOR ($ff8a) also writes each byte back to $fd30-$fd4f. Those
+    ; writes go through ROM into player_aim and jam the next aimed shot.
+    ldx #32
+-
+    lda $fd30-1,x
+    sta $0314-1,x
+    dex
+    bne -
+    stx $90
+    stx $94
+    stx $98
+    stx $9d
     jsr check_bytes
     lda $fb
     sta SAVE_CHECK

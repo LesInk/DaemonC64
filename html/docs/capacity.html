@@ -23,7 +23,8 @@ monsters and terrain styles are alternatives competing for the same space.
 A new skill using an existing shot pattern is considerably cheaper than
 one needing its own animation, collision rule and AI.</p>
 <h2 id="resident-game">Resident game</h2>
-<p>Each v0.05 PRG has <strong>1,085 bytes free</strong> across 13 regions.
+<p>The save fix uses six of the 1,085 bytes available in v0.05. Each NTSC
+and PAL build now has <strong>1,079 bytes free</strong> across 13 regions.
 The largest block is <strong>179 bytes at <code>$6f4d-$6fff</code></strong>. ACME checks each
 boundary. The gameplay tests also fill the gaps after <code>resident_end</code> and
 <code>depth_end</code> with a known value and verify both at the end of the run.</p>
@@ -53,9 +54,9 @@ cannot tell us how much room remains for gameplay.</p>
 </tr>
 <tr>
 <td>resident_end</td>
-<td style="text-align:right">$42ac</td>
+<td style="text-align:right">$42b2</td>
 <td style="text-align:right">$42f8</td>
-<td style="text-align:right">76</td>
+<td style="text-align:right">70</td>
 </tr>
 <tr>
 <td>hover_end</td>
@@ -127,7 +128,7 @@ cannot tell us how much room remains for gameplay.</p>
 <td><strong>Total</strong></td>
 <td style="text-align:right"></td>
 <td style="text-align:right"></td>
-<td style="text-align:right"><strong>1,085</strong></td>
+<td style="text-align:right"><strong>1,079</strong></td>
 </tr>
 </tbody>
 </table></div>
