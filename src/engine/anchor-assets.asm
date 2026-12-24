@@ -35,6 +35,20 @@
     !source "src/engine/challenge.asm"
     !source "src/engine/compare.asm"
     !source "src/engine/trophy.asm"
+    ; The second part of the drum envelope fits before the HUD code.
+    ; Drop the pitch after the attack. This also darkens the tail of
+    ; the snare while the shorter hats are already dying away.
+drum_tail:
+    lda song
+    cmp #BATTLE_SONG
+    bne +
+    lda music_clock
+    cmp #3
+    bne +
+    lda #6
+    sta $d408
++
+    jmp audio_events
 panel_keys_end:
     !if * > $ef00 { !error "Panel key overflow" }
     * = $ef00
@@ -43,11 +57,30 @@ panel_keys_end:
     !if * > $f400 { !error "Walk HUD overlaps actor underlays" }
     * = $f8a0
     !source "src/engine/inspect.asm"
+    ; Store the arena timing table above the item inspection code.
+    ; Round cumulative frame counts so each 16-step group lasts
+    ; 1.5 seconds and the full 256-step loop lasts 24 seconds.
+battle_frames:
+    !for i,1,16 {
+        !byte (i*3*HALF_SECOND/16)-((i-1)*3*HALF_SECOND/16)
+    }
+tips_end:
     !if * > $fd00 { !error "Inspection overlaps aim" }
     * = $fd00
     !source "src/engine/walk-aim.asm"
     !source "src/engine/gold.asm"
-    !if * > $fffa { !error "Aim code overlaps vectors" }
+    ; The first 71 bytes of the asset are the lead at battle_lead.
+    ; Each drum byte holds four events in time order, low bits first.
+battle_hits: !binary "src/art/finale.siddata",64,71
+win_steps:   !binary "src/art/finale.siddata",32,135
+    ; Short square kick, noise snare and brighter noise hi-hat.
+    ; Keep sustain at zero so each hit decays even over an empty step.
+drum_pitch: !byte $0a,$16,$40
+drum_ad:    !byte $04,$04,$02
+drum_wave:  !byte $41,$81,$81
+score_end:
+vectors_start = $fffa
+    !if * > vectors_start { !error "Finale score overlaps vectors" }
 }
 !if WALK {
     * = $c000
@@ -56,6 +89,8 @@ depth_art: !binary "build/stress/assets/depth-art.bin"
     !source "src/engine/depths.asm"
     !source "src/engine/tactics.asm"
     !source "src/engine/rooms.asm"
+    ; Track changes fit in the spare space below the enemy state pages.
+    !source "src/engine/instruments.asm"
 depth_end:
     !if * > $cd00 { !error "Depth logic overlaps enemy planes" }
     * = $cd00
@@ -93,10 +128,20 @@ held_sprite: !fill 64,0
     !source "src/engine/generate.asm"
     !source "src/engine/treasure.asm"
     !source "src/engine/hover.asm"
+    ; Both solo pitch arrays use the seven town pitches first. This
+    ; keeps the original recording intact and reuses matching notes.
+solo_lo:
+    !binary "src/art/town.siddata",7,32+14*PAL
+    !binary "src/art/finale.siddata",15,167+30*PAL
+hover_end:
     !if * > $6000 { !error "Generator overlaps camera/map scratch" }
     ; $6000..$67ff is scratch. Only the paused map and camera use it.
     * = $6800
     !source "src/engine/panels.asm"
+solo_hi:
+    !binary "src/art/town.siddata",7,39+14*PAL
+    !binary "src/art/finale.siddata",15,182+30*PAL
+panels_end:
     !if * > $7000 { !error "Panels overlap character stats" }
 } else {
 !binary "build/stress/assets/composite-high-fonts.bin",2048,0
@@ -181,7 +226,11 @@ map_known: !fill 128,0
 }
 !if WALK = 0 { !source "src/engine/grid-effects.asm" }
 !if DUNGEON {
-    !if WALK { !source "src/engine/trade.asm" }
+    !if WALK {
+        !source "src/engine/trade.asm"
+town_steps: !binary "src/art/town.siddata",32
+trade_end:
+    }
     !if * > $e900 { !error "Dungeon engine overlaps navigation" }
 }
 !if * > $fffa { !error "Anchor engine overlaps interrupt vectors" }

@@ -2,6 +2,20 @@
 from depths import FAMILIES, art_page, roster
 
 
+def verify_instruments(monitor, symbols, track):
+    """Inspect the live gate instructions after selection, including returns to town."""
+    # All three special themes restore the pulse lead. The arena
+    # drives SID voice 2 directly with percussion instead of bass.
+    instrument = 0 if track in (3, 4, 5) else track
+    lead, bass = ((0x40, 0x10), (0x10, 0x40), (0x20, 0x40))[instrument]
+    for voice, wave in (('lead', lead), ('bass', bass)):
+        for state, gate in (('off', 0), ('on', 1)):
+            name = f'{voice}_gate_{state}'
+            operand = monitor.memory(symbols[name] + 1, 1, 1)[0]
+            if operand != wave | gate:
+                raise AssertionError(f'Track {track} left {name} at ${operand:02x}')
+
+
 def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
          plane, click, arena, live, verify_floor, point, button, half):
     def until(label):
@@ -35,6 +49,7 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
         track=read('song')
         if track>=3 or (playlist and playlist[-1]==track):
             raise AssertionError(f'Dungeon track repeated on floor {read("depth")}: {playlist} -> {track}')
+        verify_instruments(monitor, symbols, track)
         playlist.append(track)
         if len(playlist)%3==0 and len(set(playlist[-3:]))!=3:
             raise AssertionError(f'Incomplete three-song group: {playlist}')
@@ -44,7 +59,11 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
         advance(11)
         expect('depth', number)
         expect('generating', 1)
-        check_song()
+        if number == 16:
+            expect('song', 4)
+            verify_instruments(monitor, symbols, 4)
+        else:
+            check_song()
         # Skip 250+ socket round trips. Every VIC frame is still measured.
         monitor.command(0x13, frame_break[:4])
         until('enter_floor')
@@ -97,6 +116,7 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
         if plane('enemy_hp',256)[255]!=1:
             raise AssertionError('The heal pass ran before returning')
         expect('song',3)
+        verify_instruments(monitor, symbols, 3)
         key(1)
         advance(32)
         check_song()
@@ -197,6 +217,7 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
 
     expect('panel', 6)
     expect('song',3)
+    verify_instruments(monitor, symbols, 3)
     key(1)
     first = arrive(1)
     write('gold', 35)
@@ -204,6 +225,7 @@ def tour(monitor, symbols, out, frame_break, advance, read, write, expect,
     advance(13)
     expect('panel', 6)
     expect('song',3)
+    verify_instruments(monitor, symbols, 3)
     key(1)
     advance(13)
     expect('panel', 0)

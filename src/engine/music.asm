@@ -1,6 +1,7 @@
-; The title and town share a single voice. In the dungeon there are
-; three two-voice scores. Voice 1 carries the pulse melody,
-; voice 2 the triangle bass. Reserve voice 3 for short priority envelopes.
+; SID voice 1 carries the melody. Voice 2 plays bass on floors 1..15
+; and drums on floor 16. The title, town and victory use voice 1 alone.
+; Voice 3 stays available for effects.
+; Each score chooses both instruments once at entry, before the first tick.
 music_loops: !byte 4
 music_clock: !byte 1
 music_index: !byte 255
@@ -14,14 +15,6 @@ sound_init:
     jsr sound_pause
     lda music_volume
     jsr set_volume
-    lda #$24
-    sta $d405
-    sta $d40c
-    lda #$68
-    sta $d406
-    sta $d40d
-    lda #5
-    sta $d403
     lda #$05
     sta $d413
     lda #$43
@@ -43,17 +36,19 @@ audio_tick:
     jmp audio_events
 +
     lda song
-    cmp #3
-    bne +
-    jmp town_tick
+    cmp #TOWN_SONG
+    bcc +
+    jmp solo_tick
 +
     dec music_clock
     beq music_next
+music_release:
     lda music_clock
     cmp #3
     beq +
     jmp audio_events
 +
+lead_gate_off:
     lda #$40
     sta $d404
     jmp audio_events
@@ -131,12 +126,14 @@ lead_read:
     sta $d400
     lda note_hi,y
     sta $d401
+lead_gate_on:
     lda #$41
     sta $d404
 music_bass:
     txa
     and #3
     bne audio_events
+bass_gate_off:
     lda #$10
     sta $d40b
     txa
@@ -151,6 +148,7 @@ bass_read:
     lda note_lo,y
     ror
     sta $d407
+bass_gate_on:
     lda #$11
     sta $d40b
 audio_events:
@@ -216,15 +214,26 @@ fx_len: !byte 0,5,7,12,19,28
 ; 128 steps in four phrases. A negative note leaves a space for bass.
 ; Start with the original motif, answer higher, break into shorter calls,
 ; then return to the opening figure and settle on the low tonic.
+; Only Original's lead uses the second half of the pitch tables.
+; Translate at assembly time to keep rests and the bass indices intact.
+!macro original_lead .notes {
+    !for .i,0,len(.notes)-1 {
+        !if .notes[.i] < 0 {
+            !byte $ff
+        } else {
+            !byte .notes[.i]+11
+        }
+    }
+}
 melody:
-    !byte 3,6,8,10,9,6,8,6,2,5,7,9,8,5,7,5
-    !byte 1,4,6,8,10,8,6,4,0,3,5,7,9,7,5,3
-    !byte 6,8,10,8,9,8,6,-1,5,7,9,10,9,7,5,7
-    !byte 4,6,8,9,10,9,8,6,5,-1,7,8,9,7,5,-1
-    !byte 1,4,6,-1,8,6,4,-1,2,5,7,9,-1,7,5,2
-    !byte 3,6,8,-1,10,8,6,3,0,3,5,-1,7,5,3,-1
-    !byte 3,6,8,10,9,8,6,8,2,5,7,9,8,7,5,-1
-    !byte 1,4,6,8,6,4,5,3,0,3,5,7,6,5,3,-1
+    +original_lead [3,6,8,10,9,6,8,6,2,5,7,9,8,5,7,5]
+    +original_lead [1,4,6,8,10,8,6,4,0,3,5,7,9,7,5,3]
+    +original_lead [6,8,10,8,9,8,6,-1,5,7,9,10,9,7,5,7]
+    +original_lead [4,6,8,9,10,9,8,6,5,-1,7,8,9,7,5,-1]
+    +original_lead [1,4,6,-1,8,6,4,-1,2,5,7,9,-1,7,5,2]
+    +original_lead [3,6,8,-1,10,8,6,3,0,3,5,-1,7,5,3,-1]
+    +original_lead [3,6,8,10,9,8,6,8,2,5,7,9,8,7,5,-1]
+    +original_lead [1,4,6,8,6,4,5,3,0,3,5,7,6,5,3,-1]
 bass:
     !byte 3,3,2,2,1,1,0,0,3,6,2,5,1,4,0,2
     !byte 1,4,2,5,3,6,0,3,3,3,2,2,1,0,0,3
@@ -254,10 +263,30 @@ march:
     !byte 0,0,0,3,1,1,2,2,0,0,0,3,2,2,1,1
     !byte 3,3,5,5,4,4,6,6,5,5,4,4,3,3,2,0
 !if march-bells != 160 | *-march != 160 { !error "Score length" }
+; Keep the dungeon and bass tuning in slots 0..10. Divide the same
+; SID words by four for Original, rounding half steps to the even
+; register value used in the approved VICE recording.
 !if PAL {
-note_lo: !byte 133,179,220,181,6,209,103,184,107,13,163
-note_hi: !byte 6,7,8,9,11,12,15,17,19,22,25
+    !set dungeon_pitch = [$0685,$07b3,$08dc,$09b5,$0b06,$0cd1,$0f67,$11b8,$136b,$160d,$19a3]
 } else {
-note_lo: !byte 72,105,137,90,158,90,210,18,180,60,180
-note_hi: !byte 6,7,8,9,10,12,14,17,18,21,24
+    !set dungeon_pitch = [$0648,$0769,$0889,$095a,$0a9e,$0c5a,$0ed2,$1112,$12b4,$153c,$18b4]
 }
+!for i,0,10 {
+    !set pitch = dungeon_pitch[i]
+    !set dungeon_pitch = dungeon_pitch + [(pitch+1+((pitch>>2)&1))>>2]
+}
+note_lo: !for i,0,21 { !byte <dungeon_pitch[i] }
+note_hi: !for i,0,21 { !byte >dungeon_pitch[i] }
+
+; SID instrument parameters by score. The title and shop use column 0.
+; The original pulse/triangle pair keeps its previous envelope values.
+; Bell Tower pairs a struck triangle with a quiet narrow pulse. Ember
+; March uses a slower sawtooth attack over short square-wave bass notes.
+;                Original  Bell Tower  Ember March
+lead_wave:  !byte $40,     $10,        $20
+lead_ad:    !byte $24,     $05,        $54
+lead_sr:    !byte $68,     $39,        $75
+bass_wave:  !byte $10,     $40,        $40
+bass_width: !byte $00,     $03,        $08
+bass_ad:    !byte $24,     $65,        $15
+bass_sr:    !byte $68,     $25,        $34

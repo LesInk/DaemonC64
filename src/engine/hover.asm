@@ -221,4 +221,3 @@ named_elite:
     bne -
 elite_name_done:
     rts
-hover_end:

@@ -62,7 +62,7 @@ to cover NTSC and PAL.
 | `python tools/stress.py --tier dungeon --play --build-only` | Assemble the playable PRG without starting VICE |
 | `python tools/stress.py --tier dungeon --check-play` | Stock-speed combat, controls, exploration and frame timing |
 | `python tools/stress.py --tier dungeon --check-depths` | Floor tour, tactics, portals, fire and victory |
-| `python tools/stress.py --tier dungeon --check-balance` | Full-health Cindermaw trials against staged characters |
+| `python tools/stress.py --tier dungeon --check-balance` | Full-health Daemon trials against staged characters |
 | `python tools/stress.py --tier dungeon --check-builds` | Five builds at six levels in the final arena |
 | `python tools/stress.py --tier dungeon --check-campaign` | [Progression](docs/balance.md#from-the-first-floor-to-the-final-fight) with staged kills on 15 live floors, XP and gear carryover, then a live arena fight |
 | `python tools/stress.py --tier dungeon --check-campaign 48 --restock` | Sample field supplies and pay for refills before the arena. Use `--field-supplies` to skip the shop |

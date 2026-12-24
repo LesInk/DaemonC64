@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 STAGE = ROOT / "build" / "installer"
 sys.path.insert(0, str(ROOT / "tools"))
-from cavern_art import CINDERMAW
+from cavern_art import DAEMON
 
 
 def inno_compiler():
@@ -51,7 +51,7 @@ def make_icon(stage):
     # Reassemble the game's sixteen 8x8 glyphs in screen order. Integer
     # scaling keeps the C64 pixels crisp at the larger Windows icon sizes.
     image = Image.new("RGBA", (32, 32), "#200f18")
-    for index, tile in enumerate(CINDERMAW):
+    for index, tile in enumerate(DAEMON):
         for row, bits in enumerate(tile):
             for column in range(8):
                 if bits & (128 >> column):

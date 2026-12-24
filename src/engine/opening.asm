@@ -214,8 +214,8 @@ validation_image:
     !source "src/engine/validate-save.asm"
     !if * > engine_init+256 { !error "Save checks overflow boot overlay" }
 }
-    !if engine_init+256 > engine_reset { !error "Save checks overlap engine reset" }
-    !if * > $8c00 { !error "Opening code overlaps title colors" }
+    !if engine_init+256 > battle_lead { !error "Save checks overlap battle melody" }
+    !if * > engine_reset { !error "Opening code overlaps game startup" }
     ; Native high-resolution artwork. Each cell has eight bitmap bytes
     ; and one screen byte selecting a foreground/background color pair.
     * = $8c00

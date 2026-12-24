@@ -318,6 +318,8 @@ def report_game_space(symbols, out):
     padding, so it cannot tell us how much room the next feature has.
     """
     boundaries = (
+        ('battle_lead_end', 'engine_script'),
+        ('drum_end', 'test_loop'),
         ('adventure_end', 'a_copy_strip'),
         ('resident_end', 'HUD_SCREEN'),
         ('hover_end', 'PAN_BASE'),
@@ -331,6 +333,7 @@ def report_game_space(symbols, out):
         ('panel_keys_end', 'hud_target'),
         ('options_end', 'A_SAVED'),
         ('tips_end', 'aim_x'),
+        ('score_end', 'vectors_start'),
     )
     gaps = {}
     for end, next_region in boundaries:

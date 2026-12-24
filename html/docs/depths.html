@@ -180,9 +180,10 @@ widths and chance of extra links. They keep the center lanes and spawn
 pads clear. <a href="../../src/engine/tactics.asm">Tactics</a> use the existing turn
 budget, movement checks and shared 16-slot projectile pool.</p>
 <h2 id="floor-16">Floor 16</h2>
-<p><img src="../../docs/images/final-arena.png" alt="Cindermaw in the arena with fire on the ground and a cyan portal beside the knight" /></p>
-<p>The Lair has twelve guards and a stationary 4x4 demon. <strong>Kill the two
-3x3 giants first.</strong> While either lives, the blue core protects Cindermaw.
+<p><img src="../../docs/images/final-arena.png" alt="Daemon in the arena with fire on the ground and a cyan portal beside the knight" /></p>
+<p>A fast <a href="cavern-combat.html#music">battle theme</a> starts as you enter the Lair.
+Daemon is a stationary 4x4 demon with twelve guards. <strong>Kill the two
+3x3 giants first.</strong> While either lives, the blue core protects Daemon.
 A flashing yellow and white core warns of a strike. Hover over the demon
 to see the objective, then his HP and phase.</p>
 <ol>
@@ -194,21 +195,21 @@ a second. The eruption deals 12 damage or leaves a temporary flame.</li>
 <li><strong>Enraged</strong> attacks faster and adds an eight-way burst. Use the longer
 pause after a burst to attack or drink.</li>
 </ol>
-<p><img src="../../docs/images/inferno.png" alt="Cindermaw in the second phase with a ground fire warning above the arena" /></p>
-<p>Each phase has 160 HP. Cindermaw takes a quarter of physical shot
+<p><img src="../../docs/images/inferno.png" alt="Daemon in the second phase with a ground fire warning above the arena" /></p>
+<p>Each phase has 160 HP. Daemon takes a quarter of physical shot
 damage and half of fire or arcane damage, rounding up per hit.
 Right-click melee deals the full amount. The core turns blue for one second between
 phases. Adjacent attacks deal 16 physical damage. The fire rings burn
 for three seconds and deal 6 fire damage every half second at most.
 These numbers are before defenses on Normal. Winning the third phase
-ends the game. The <a href="release-0.05.html">victory panel</a> shows your level and gold. Press
-Return or click NEW GAME to start again.</p>
+ends the game. A slower victory melody plays once while the panel
+shows your level and gold. Press Return or click NEW GAME to start again.</p>
 <p>A voluntary portal trip freezes the fight. Defeat resets all three phases
 and all twelve guards on return. On floors 1 through 15 the dungeon
 persists after defeat. All living enemies recover full HP when you descend
 from the shop. Slain enemies stay dead.</p>
 <p><a href="../../src/engine/finale.asm">The arena</a> reserves actor 255. Its sixteen solid
-tiles route damage to the <a href="../../src/engine/cindermaw.asm">phase logic</a>.
+tiles route damage to the <a href="../../src/engine/daemon.asm">phase logic</a>.
 Other floors use that slot for an ordinary monster.</p>
 <h2 id="repeat-the-tour">Repeat the tour</h2>
 <p>Run both commands from the repository root with ACME and VICE 3.8.</p>
@@ -226,8 +227,10 @@ It tests each elite ability on all three body sizes, including protected
 hits, loot under a trail, spread directions and the explosion warning.
 The finale check exercises arrival, fire, the heavy shot, T, shop rarity rolls, return,
 expiry under the knight, defeat, seal protection, all three phases,
-a radial burst, victory and a new game. Captures and
-results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
+a radial burst, victory and a new game. It checks the lead and drum
+triggers over a full battle loop, the switch to town and back, and
+the end of the victory theme.
+Captures and results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
@@ -243,16 +246,16 @@ results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">7,335</td>
-<td style="text-align:right">13,725</td>
-<td style="text-align:right">15,005</td>
-<td style="text-align:right">12.23%</td>
+<td style="text-align:right">9,795</td>
+<td style="text-align:right">13,687</td>
+<td style="text-align:right">14,967</td>
+<td style="text-align:right">12.45%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">7,280</td>
+<td style="text-align:right">9,330</td>
 <td style="text-align:right">13,728</td>
 <td style="text-align:right">15,008</td>
 <td style="text-align:right">23.65%</td>

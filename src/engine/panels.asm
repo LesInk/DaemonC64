@@ -814,4 +814,3 @@ quick_equip:
 quick_done:
     rts
     !source "src/engine/load-game.asm"
-panels_end:

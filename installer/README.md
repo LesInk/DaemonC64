@@ -46,7 +46,7 @@ python installer/build.py
 Use `--acme` and `--iscc` for custom executable paths. The script also
 recognizes a portable compiler at `build\installer\tools\Inno Setup 7\ISCC.exe`.
 It assembles the current NTSC game without development shortcuts, turns
-the game's Cindermaw glyphs into the Windows icon, compiles the launcher
+the game's Daemon glyphs into the Windows icon, compiles the launcher
 with the static C++ runtime and runs ISCC. Find the installer in
 `build\installer\`. Only distribute the setup EXE. It contains the game,
 launcher and private configuration. The VICE archive stays on SourceForge.

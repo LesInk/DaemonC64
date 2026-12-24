@@ -29,6 +29,42 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     expect('game_started',0)
     expect('mana',100)
     picture('level-16')
+    # Run a complete arena loop while movement is paused. The clock
+    # must land on the same frame of the same attack at either rate.
+    expect('song',4)
+    index, clock = read('music_index'), read('music_clock')
+    lead = read('music_rest'), read('music_loops')
+    start_frame = read('step_count',2)
+    # Match the two gate writes against the packed score, including
+    # sixteenth-note drum fills during notes held across several steps.
+    hits=plane('battle_hits',64)
+    lead_data=plane('battle_lead',symbols['battle_lead_end']-symbols['battle_lead'])
+    lead_steps=set()
+    step=0
+    for code in lead_data:
+        lead_steps.add(step)
+        step+=1+(code>>4)
+    if step!=256 or not any(hits):
+        raise AssertionError('Missing percussion or incomplete battle melody')
+    for offset in range(1,257):
+        step=(index+offset)&255
+        advance(read('music_clock')-1)
+        if (hits[step//4]>>(2*(step%4)))&3:
+            until('drum_strike')
+        if step in lead_steps:
+            until('special_lead_strike')
+        advance()
+        expect('music_index',step)
+    # The tour usually began partway through the first step. Finish
+    # at that same offset after the last attack, including on PAL.
+    advance(plane('battle_frames',16)[index&15]-clock)
+    expect('step_count',(start_frame+48*half)&65535,2)
+    expect('song',4)
+    expect('music_index',index)
+    expect('music_rest',lead[0])
+    expect('music_loops',lead[1])
+    expect('music_clock',clock)
+    expect('game_started',0)
     write('walk_tap',2)
     advance()
     expect('game_started',1)
@@ -78,6 +114,7 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
         raise AssertionError('Deep shop did not apply the final floor rarity weights')
     expect('seed',saved_seed,2)
     expect('panel',6)
+    expect('song',3)
     expect('portal_trip',1)
     expect('a_x',6)
     expect('a_y',6)
@@ -96,6 +133,7 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     key(1)
     advance(28)
     expect('panel',0)
+    expect('song',4)
     expect('game_started',0)
     expect('portal_live',0)
     at_boss()
@@ -156,6 +194,7 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     write(symbols['enemy_hp']+49,0)
     write(symbols['enemy_hp']+255,2)
     defeat()
+    expect('song',3)
     if plane('stock',11)!=offers:
         raise AssertionError('A second town visit rerolled stock')
     key(1)
@@ -184,7 +223,7 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     for actor in (49,153):
         strike(255,4)
         if boss_hp()!=160:
-            raise AssertionError('A living giant failed to protect Cindermaw')
+            raise AssertionError('A living giant failed to protect Daemon')
         strike(actor,3)
         if plane('enemy_hp',256)[actor]:
             raise AssertionError('A direct hit missed the giant')
@@ -224,14 +263,24 @@ def showdown(monitor, symbols, out, advance, read, write, expect, plane,
     advance(28)
     expect('victory',1)
     expect('panel',8)
+    expect('song',5)
+    if read('music_index') > 1:
+        raise AssertionError('Victory did not start a fresh score')
     play=read('a_play',2)
     key(8)
     advance(10)
     expect('a_play',play,2)
     expect('depth',16)
     picture('victory')
+    advance(32*half)
+    expect('music_index',31)
+    advance(2*half)
+    expect('music_index',31)
+    expect('song',5)
+    expect('a_play',play,2)
     button(15,13)
     expect('panel',6)
+    expect('song',3)
     expect('victory',0)
     expect('char_level',1)
     expect('unspent',0)

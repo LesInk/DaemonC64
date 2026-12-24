@@ -30,7 +30,7 @@ Each generated floor has 255 monsters and a distinct combination of three
 tactics. Floor 16 has twelve guards and a stationary 4x4 red demon.
 Defeating the demon ends the game immediately.
 The table below describes the first floor. Each floor after the first adds
-1, 2 or 3 HP by size, including the guards on floor 16. Cindermaw has <a href="depths.html#floor-16">three 160 HP phases</a>.
+1, 2 or 3 HP by size, including the guards on floor 16. Daemon has <a href="depths.html#floor-16">three 160 HP phases</a>.
 From floors 4 through 15, eight <a href="depths.html#elite-monsters">elites</a> have twice their
 normal health and one of four special abilities.
 See the <a href="balance.html">balance review</a> for the damage progression.</p>
@@ -158,6 +158,61 @@ can be muted separately from combat effects. With smooth scrolling off,
 the game prepares the destination and publishes only the last camera
 position. Restart keeps these preferences but clears the run and returns
 to town. The next descent creates a fresh dungeon.</p>
+<h2 id="music">Music</h2>
+<p>The title and shop share a single pulse voice. Returning to town
+restarts that theme. Opening the equipment sheet leaves it playing.</p>
+<p>Floors 1 through 15 draw from a shuffled group of three tracks, with
+no consecutive repeats. If you stay on one floor, the track plays for
+about 111 seconds on NTSC or 112 seconds on PAL. The next track starts
+after a ten-second rest.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Dungeon track</th>
+<th>Lead</th>
+<th>Bass</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original</td>
+<td>Pulse, two octaves lower than the original recording</td>
+<td>Triangle</td>
+</tr>
+<tr>
+<td>The Bell Tower</td>
+<td>Triangle with a quick attack and a ringing tail</td>
+<td>Quiet narrow pulse</td>
+</tr>
+<tr>
+<td>Ember March</td>
+<td>Sawtooth with a slower, brass-like attack</td>
+<td>Short square-wave pulses</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="../../src/engine/music.asm">instrument settings</a> control how each
+note starts and fades. <a href="../../src/engine/instruments.asm">Instrument selection</a>
+runs once per track change, including the return to town.</p>
+<p><strong>Floor 16</strong> plays <strong>Daemon Battle</strong>, a 24-second loop at about 160 BPM.
+The lead on SID voice 1 plays one octave lower than the original
+recording. It holds notes across kick, snare and hi-hat fills on
+voice 2. Voice 3 stays available for combat effects.
+Returning to town restores the shop theme. Re-entering the arena
+restarts the battle music, including after defeat.</p>
+<p><strong>Victory</strong> switches to a slower 16-second melody on voice 1. It plays
+once, releases the last note and stays silent until you start a new game.</p>
+<p>The <a href="../../src/art/finale.siddata">finale data</a> combines transcriptions of
+original Sound recordings. The <a href="../../src/engine/solo.asm">lead routine</a>
+reads 71 bytes. The low four bits select pitch slots 1 through 16
+by adding one to the stored value. The high four bits count extra
+steps to hold that note. The <a href="../../src/engine/battle.asm">drum routine</a>
+reads the next 64 bytes, four events per byte, for 145 hits across
+256 steps. A zero lets the previous hit decay.</p>
+<p>The next 32 bytes index victory pitches at half-second intervals.
+A value of <code>$ff</code> extends the previous note. Two 30-byte tuning tables
+follow, one for NTSC and one for PAL. Each build combines the seven
+town pitches with the 15 pitches from the matching table.</p>
 <h2 id="frame-scheduling-and-memory">Frame scheduling and memory</h2>
 <ul>
 <li><code>anchors.asm</code> runs input, the HUD, movement, combat and a final dirty-cell
@@ -179,7 +234,7 @@ half a second. Both still fire their normal volleys.</li>
 <li>The shared 16-shot pool alternates two groups of eight. Seven effect
 sprites rotate through visible shots. Sprite zero is the crosshair.
 Players fire directional arrows. Enemies use round bullets, small
-flames and a larger fireball for Cindermaw's attack.
+flames and a larger fireball for Daemon's attack.
 Each missile normally updates every other tick at 1/256-cell precision.
 The CIA timer can defer a cast or the rest of a missile group when a
 busy frame needs the remaining time to publish the playfield. The
@@ -191,20 +246,16 @@ slots. Holding fire retries without spending mana on rejected casts.</li>
 move up the liquid. A cast updates its slot immediately and the regular
 pass refreshes one of the six cooldown bars per tick. The high-resolution
 HUD reuses sprites 6 and 7 for the yellow diamond and cyan viewport below
-the playfield. <code>music.asm</code> uses two SID voices for the score and a third
-for effects. Player damage takes priority over monster hits and shots.
-The title and shop share a short SID theme. The title loop clocks
-it before the normal frame loop starts. Returning to town restarts
-the theme. Opening the equipment sheet leaves it playing.
-Each dungeon arrival draws from a shuffled set of the original
-score, The Bell Tower and Ember March. The game plays all three
-before reshuffling and avoids a repeat across sets. A long stay
-on a single floor also advances through this playlist.
-Each plays a 128-step phrase four times, about 111 seconds NTSC
-or 112 seconds PAL. A fade and ten seconds of rest separate tracks.
+the playfield. <code>music.asm</code> reserves SID voice 3 for effects.
+Player damage takes priority over monster hits and shots.
+The title loop clocks the SID before the normal frame loop starts.
+Each <a href="#music">track on floors 1 through 15</a> plays a 128-step phrase four times,
+fading in at the start and out at the end.
 Effects temporarily restore the shared SID master volume. The main
 loop services the music once per video frame, including in the shop,
-the map and camera transitions. Dungeon notes last 13 NTSC or 11 PAL frames.</li>
+the map and camera transitions. Regular dungeon steps last 13 NTSC or
+11 PAL frames. The arena uses five or six NTSC frames and four or five
+PAL frames per step. Each group of 16 steps lasts about 1.5 seconds.</li>
 <li><code>explore.asm</code> keeps 32 by 32 terrain and discovery masks at $7e00 and
 $7e80. A map sample covers four by four cells. <a href="../../src/engine/atlas.asm">Atlas</a>
 scans two live world rows per tick for the two impassable wall codes.
@@ -288,6 +339,9 @@ including items clipped at either edge, both directions on each axis, the longes
 sweeps and direct jumps. It checks that the header and HUD stay fixed
 and verifies both the free space below enemy RAM and the large free block
 before the HUD matrix. The automated run mutes host audio.
+The <a href="depths.html#repeat-the-tour">floor tour</a> checks each lead and drum
+trigger over a full battle loop. It also verifies that the victory
+melody stops at the last step.
 The <a href="balance.html#full-health-trials-after-tuning">balance trials</a> cover
 the final fight and progression through the campaign at accelerated
 emulator speed. Check sound balance and physical pointer feel in the
@@ -307,19 +361,19 @@ interactive build.</p>
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">11,017</td>
-<td style="text-align:right">14,015</td>
-<td style="text-align:right">15,295</td>
-<td style="text-align:right">10.53%</td>
+<td style="text-align:right">11,290</td>
+<td style="text-align:right">14,052</td>
+<td style="text-align:right">15,332</td>
+<td style="text-align:right">10.31%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">9,873</td>
-<td style="text-align:right">13,992</td>
-<td style="text-align:right">15,272</td>
-<td style="text-align:right">22.30%</td>
+<td style="text-align:right">10,137</td>
+<td style="text-align:right">14,032</td>
+<td style="text-align:right">15,312</td>
+<td style="text-align:right">22.10%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

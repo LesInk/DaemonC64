@@ -378,4 +378,3 @@ relic_names:
 status_copy:
     !scr " saved cinder05 "," drive 8 error  "," load failed    "
     !if * != status_copy+48 { !error "Drive status width" }
-tips_end:

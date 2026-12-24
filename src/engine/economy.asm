@@ -8,7 +8,7 @@ tip_side: !byte 0
 item_step: !byte 0
 dropped_gear: !byte 0
 
-; Scale durability by footprint. Only the player sentinel and Cindermaw
+; Scale durability by footprint. Only the player sentinel and Daemon
 ; bypass this curve. The boss has its own health and attack profile.
 spawn_health:
     lda spawn_hp,y

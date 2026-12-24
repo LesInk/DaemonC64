@@ -15,7 +15,7 @@ Each generated floor has 255 monsters and a distinct combination of three
 tactics. Floor 16 has twelve guards and a stationary 4x4 red demon.
 Defeating the demon ends the game immediately.
 The table below describes the first floor. Each floor after the first adds
-1, 2 or 3 HP by size, including the guards on floor 16. Cindermaw has [three 160 HP phases](depths.md#floor-16).
+1, 2 or 3 HP by size, including the guards on floor 16. Daemon has [three 160 HP phases](depths.md#floor-16).
 From floors 4 through 15, eight [elites](depths.md#elite-monsters) have twice their
 normal health and one of four special abilities.
 See the [balance review](balance.md) for the damage progression.
@@ -133,6 +133,49 @@ the game prepares the destination and publishes only the last camera
 position. Restart keeps these preferences but clears the run and returns
 to town. The next descent creates a fresh dungeon.
 
+## Music
+
+The title and shop share a single pulse voice. Returning to town
+restarts that theme. Opening the equipment sheet leaves it playing.
+
+Floors 1 through 15 draw from a shuffled group of three tracks, with
+no consecutive repeats. If you stay on one floor, the track plays for
+about 111 seconds on NTSC or 112 seconds on PAL. The next track starts
+after a ten-second rest.
+
+| Dungeon track | Lead | Bass |
+| --- | --- | --- |
+| Original | Pulse, two octaves lower than the original recording | Triangle |
+| The Bell Tower | Triangle with a quick attack and a ringing tail | Quiet narrow pulse |
+| Ember March | Sawtooth with a slower, brass-like attack | Short square-wave pulses |
+
+The [instrument settings](../src/engine/music.asm) control how each
+note starts and fades. [Instrument selection](../src/engine/instruments.asm)
+runs once per track change, including the return to town.
+
+**Floor 16** plays **Daemon Battle**, a 24-second loop at about 160 BPM.
+The lead on SID voice 1 plays one octave lower than the original
+recording. It holds notes across kick, snare and hi-hat fills on
+voice 2. Voice 3 stays available for combat effects.
+Returning to town restores the shop theme. Re-entering the arena
+restarts the battle music, including after defeat.
+
+**Victory** switches to a slower 16-second melody on voice 1. It plays
+once, releases the last note and stays silent until you start a new game.
+
+The [finale data](../src/art/finale.siddata) combines transcriptions of
+original Sound recordings. The [lead routine](../src/engine/solo.asm)
+reads 71 bytes. The low four bits select pitch slots 1 through 16
+by adding one to the stored value. The high four bits count extra
+steps to hold that note. The [drum routine](../src/engine/battle.asm)
+reads the next 64 bytes, four events per byte, for 145 hits across
+256 steps. A zero lets the previous hit decay.
+
+The next 32 bytes index victory pitches at half-second intervals.
+A value of `$ff` extends the previous note. Two 30-byte tuning tables
+follow, one for NTSC and one for PAL. Each build combines the seven
+town pitches with the 15 pitches from the matching table.
+
 ## Frame scheduling and memory
 
 - `anchors.asm` runs input, the HUD, movement, combat and a final dirty-cell
@@ -154,7 +197,7 @@ to town. The next descent creates a fresh dungeon.
 - The shared 16-shot pool alternates two groups of eight. Seven effect
   sprites rotate through visible shots. Sprite zero is the crosshair.
   Players fire directional arrows. Enemies use round bullets, small
-  flames and a larger fireball for Cindermaw's attack.
+  flames and a larger fireball for Daemon's attack.
   Each missile normally updates every other tick at 1/256-cell precision.
   The CIA timer can defer a cast or the rest of a missile group when a
   busy frame needs the remaining time to publish the playfield. The
@@ -166,20 +209,16 @@ to town. The next descent creates a fresh dungeon.
   move up the liquid. A cast updates its slot immediately and the regular
   pass refreshes one of the six cooldown bars per tick. The high-resolution
   HUD reuses sprites 6 and 7 for the yellow diamond and cyan viewport below
-  the playfield. `music.asm` uses two SID voices for the score and a third
-  for effects. Player damage takes priority over monster hits and shots.
-  The title and shop share a short SID theme. The title loop clocks
-  it before the normal frame loop starts. Returning to town restarts
-  the theme. Opening the equipment sheet leaves it playing.
-  Each dungeon arrival draws from a shuffled set of the original
-  score, The Bell Tower and Ember March. The game plays all three
-  before reshuffling and avoids a repeat across sets. A long stay
-  on a single floor also advances through this playlist.
-  Each plays a 128-step phrase four times, about 111 seconds NTSC
-  or 112 seconds PAL. A fade and ten seconds of rest separate tracks.
+  the playfield. `music.asm` reserves SID voice 3 for effects.
+  Player damage takes priority over monster hits and shots.
+  The title loop clocks the SID before the normal frame loop starts.
+  Each [track on floors 1 through 15](#music) plays a 128-step phrase four times,
+  fading in at the start and out at the end.
   Effects temporarily restore the shared SID master volume. The main
   loop services the music once per video frame, including in the shop,
-  the map and camera transitions. Dungeon notes last 13 NTSC or 11 PAL frames.
+  the map and camera transitions. Regular dungeon steps last 13 NTSC or
+  11 PAL frames. The arena uses five or six NTSC frames and four or five
+  PAL frames per step. Each group of 16 steps lasts about 1.5 seconds.
 - `explore.asm` keeps 32 by 32 terrain and discovery masks at $7e00 and
   $7e80. A map sample covers four by four cells. [Atlas](../src/engine/atlas.asm)
   scans two live world rows per tick for the two impassable wall codes.
@@ -271,6 +310,9 @@ including items clipped at either edge, both directions on each axis, the longes
 sweeps and direct jumps. It checks that the header and HUD stay fixed
 and verifies both the free space below enemy RAM and the large free block
 before the HUD matrix. The automated run mutes host audio.
+The [floor tour](depths.md#repeat-the-tour) checks each lead and drum
+trigger over a full battle loop. It also verifies that the victory
+melody stops at the last step.
 The [balance trials](balance.md#full-health-trials-after-tuning) cover
 the final fight and progression through the campaign at accelerated
 emulator speed. Check sound balance and physical pointer feel in the
@@ -278,8 +320,8 @@ interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 11,017 | 14,015 | 15,295 | 10.53% | 0 | 0 |
-| PAL | 9,873 | 13,992 | 15,272 | 22.30% | 0 | 0 |
+| NTSC | 11,290 | 14,052 | 15,332 | 10.31% | 0 | 0 |
+| PAL | 10,137 | 14,032 | 15,312 | 22.10% | 0 | 0 |
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

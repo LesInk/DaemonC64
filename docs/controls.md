@@ -30,7 +30,7 @@ or quit with **Alt+Q**. A real C64 has no emulator to close.
 | Normal (default) | Standard | Standard | 10% |
 | Nightmare | +25% | +50% | 25% |
 
-The game rounds each adjustment down to whole points. Cindermaw keeps
+The game rounds each adjustment down to whole points. Daemon keeps
 160 HP per phase. His guards use the selected difficulty.
 
 **Start in town** with 20 gold. Hover over an item to see its level and
@@ -157,7 +157,7 @@ Spend five points and click **OK**.
 Cancel, Esc or closing with **C** or **Space** discards this draft and saves the
 points for later. See [leveling up](equipment.md#leveling-up).
 
-Defeat [Cindermaw on floor 16](depths.md#floor-16) to win. On the
+Defeat [Daemon on floor 16](depths.md#floor-16) to win. On the
 victory screen, click **NEW GAME** or press **Return** to start over.
 
 ### Equipment
@@ -197,7 +197,7 @@ either member of a pair locks both until the bar clears.
 | 6 | Nova | Eight directions. Struck monsters skip two turns. | 24 | 10 | 128 |
 
 Damage in the table is before gear bonuses. Bolt and Twin are physical,
-Fan is fire, and Cross, Frost and Nova are arcane. Cindermaw's attack
+Fan is fire, and Cross, Frost and Nova are arcane. Daemon's attack
 clock is independent of regular monster turns. His scales let through
 a quarter of physical shot damage and half of spell damage. Right-click
 melee bypasses the scales. Break the two seals before attacking him.

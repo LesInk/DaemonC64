@@ -57,4 +57,4 @@ select_song:
     sta lead_read+2
     adc #0
     sta bass_read+2
-    rts
+    jmp set_instruments       ; X still identifies the chosen dungeon score

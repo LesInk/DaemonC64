@@ -146,7 +146,7 @@ store_missile:
 spell_art: !byte $33,$34,$34,$33
 hostile_art: !byte $cd,$ce,$ce,$cf
 
-!source "src/engine/cindermaw.asm"
+!source "src/engine/daemon.asm"
 
 ; Ignite one bare cell per tick. Two staggered rings leave lanes to
 ; dodge the heavy bolt. Extinguish in order after three active seconds.
@@ -338,7 +338,7 @@ win_row:
     bcc -
     rts
 win_lines: !byte -1,-1,-1,0,-1,1,2,-1,-1,4,5,-1,6,3,7,-1,-1,-1
-win_text: !scr " *  victory!  * ","   cindermaw    ","   has fallen   "," ( new game )   "
+win_text: !scr " *  victory!  * ","     daemon     ","   has fallen   "," ( new game )   "
     !scr "    level 00    "," gold           "
     !byte 75
     !fill 14,76

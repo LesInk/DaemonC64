@@ -1,6 +1,8 @@
 """Frame-by-frame VICE checks against the ordinary interactive walk.prg."""
 import struct
 
+from depth_reference import verify_instruments
+
 
 def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=False,
            balance=False, builds=False, campaign=False, campaign_seed=0x4213, field_supplies=False, save=None, restock=False):
@@ -53,6 +55,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     splash_frame()
     monitor.screenshot(out/'title.png')
     expect('song',3)
+    verify_instruments(monitor, symbols, 3)
     if read('music_index')==255:
         raise AssertionError('No SID tick on the title')
     if gear:
@@ -549,6 +552,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     monitor.screenshot(out/'town.png')
     # Every shop frame drives the same note divider, including transactions.
     expect('song',3)
+    verify_instruments(monitor, symbols, 3)
     divider=half
     for _ in range(divider*3):
         before=read('music_clock')
@@ -1488,6 +1492,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         track=read('song')
         if track==previous or track>=3:
             raise AssertionError(f'Dungeon playlist repeated {track}')
+        verify_instruments(monitor, symbols, track)
         previous=track
         score=('melody','bells','march')[track]
         for label,off in (('lead_read',0),('bass_read',128)):

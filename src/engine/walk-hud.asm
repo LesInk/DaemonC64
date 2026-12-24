@@ -184,7 +184,8 @@ mana_text:
     +hud_label : !scr "mana        / 100"
     +hud_label : !scr "dungeon map"
 boss_text:
-    +hud_label : !scr "cindermaw hp 000 p1"
+    +hud_label : !scr "daemon hp "
+boss_digits: !scr "000 p1"
     +hud_label : !scr "knight"
 species_text:
     +hud_label : !scr "goblin  "

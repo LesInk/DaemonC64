@@ -32,6 +32,12 @@ BENCHMARK = 1
     jmp boot
 !source "src/engine/blockout.asm"
 
+!if WALK {
+    ; Boot and engine_reset finish before the first dungeon can be
+    ; generated. Keep their one-time setup together in the world buffer.
+    drum_start = *
+    * = boot_setup
+}
 boot:
     jsr engine_init
 !if WALK { jsr opening }
@@ -73,6 +79,15 @@ next_scenario:
     lda #1
     sta running
     cli
+!if WALK {
+    jmp test_loop
+    !if * > $8c00 { !error "Game startup overlaps title colors" }
+    * = drum_start
+    !source "src/engine/battle.asm"
+drum_end:
+    !if * > $0e4e { !error "Drum player overlaps the frame loop" }
+    * = $0e4e
+}
 test_loop:
     lda pending
     beq test_loop

@@ -345,6 +345,7 @@ a_gameplay:
     inc $01
     lda victory
     beq +
+    jsr victory_theme          ; I/O is visible again, just once per win
     lda #8
     jmp panel_open
 +

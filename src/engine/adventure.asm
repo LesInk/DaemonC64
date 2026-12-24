@@ -242,9 +242,15 @@ gear_color:
 ; The shop and title share a looping theme, independent of the dungeon
 ; playlist. Fitting a weapon or opening options never restarts the tune.
 town_theme:
-    jsr reset_song
-    lda #3
+    lda #TOWN_SONG
+    bne solo_theme
+victory_theme:
+    lda #WIN_SONG
+solo_theme:
     sta song
+    jsr reset_song
+    ldx #0                    ; restore the pulse after either variant
+    jsr set_instruments
     lda #11
     sta music_volume
     ldx music_on
@@ -267,6 +273,12 @@ reset_song:
     sta music_index
     rts
 dungeon_score:
+    lda depth
+    cmp #DEPTH_COUNT
+    bne +
+    lda #BATTLE_SONG
+    bne solo_theme
++
     jsr reset_song
     jmp next_song
 

@@ -198,6 +198,16 @@ guard_init:
 }
     rts
 
+!if WALK {
+    ; The playable game calls engine_reset only once. Run it in the
+    ; future world buffer, leaving its old space for the battle melody.
+    ; The save validator at $0810 and the IRQ below keep their addresses.
+battle_lead:
+    !binary "src/art/finale.siddata",71
+battle_lead_end:
+    !if * > $0971 { !error "Battle melody overlaps the frame loop" }
+    * = $8600
+}
 engine_reset:
 !if COMPOSITE {
     jsr c_restore_compressed_hud
@@ -274,6 +284,10 @@ reset_actors:
     sta $d01a
     rts
 
+!if WALK {
+    boot_setup = *
+    * = $0971
+}
 ; Deterministic inputs belong to the harness, not to the engine.
 !if BENCHMARK {
 engine_script:

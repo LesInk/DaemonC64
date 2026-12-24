@@ -33,7 +33,7 @@ assert len(ATTACKS)==16
 
 # A furnace demon with crescent horns, a ribbed chest and massive forearms.
 # Only the left half is drawn here. Mirror it around the center of the face.
-CINDERMAW = picture(tuple(row+row[::-1] for row in (
+DAEMON = picture(tuple(row+row[::-1] for row in (
     '.....#..........','....##....#.....','....##....##..#.', '....###...#####.',
     '....####.#######','.....###########','..#...###..#####', '..##...######..#',
     '..####..##...###','...####.####..##','.#..####.#.#####', '.#######.##.#.#.',
@@ -144,7 +144,7 @@ def prepare(out):
             g=(196+4*i+q)*8
             font[g:g+8]=bytes(row[q&1] for row in rows[(q//2)*8:(q//2+1)*8])
     font[240*8:]=b''.join(map(bytes,ATTACKS))
-    for code,tile in zip(BOSS_CODES,CINDERMAW):
+    for code,tile in zip(BOSS_CODES,DAEMON):
         font[code*8:code*8+8]=bytes(tile)
     assert len(font)==2048
     (out/'cavern.bin').write_bytes(font)

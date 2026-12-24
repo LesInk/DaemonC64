@@ -22,11 +22,13 @@ run. At the title, use **F5** to load and **Esc** for the main menu.
 In town, **SELL ALL** asks before selling your bag contents. With both sheets
 open, right-click a bag item to equip it. Click the flashing boxed **+** beside
 the XP bar to spend points. See the [controls guide](docs/controls.md) for details.
+The [music](docs/cavern-combat.md#music) now includes a fast loop for
+Daemon's arena and a slower victory theme when he falls.
 
 A single-player dungeon crawler for the Commodore 64, written in 6510 assembly.
 Press **Return** or click at the title. Start with 20 gold in the town shop, choose your equipment, and click **DESCEND**.
 The campaign has 15 generated floors and a final arena.
-Take the dark-blue stairs down, then defeat Cindermaw on floor 16 to win.
+Take the dark-blue stairs down, then defeat Daemon on floor 16 to win.
 Light-blue stairs go back up. Each arrival pauses combat until your first step.
 
 Collect [equipment and treasure](docs/equipment.md) in seven rarities.

@@ -31,33 +31,6 @@ ui_labels:
     !scr " atk 0  def 0 "," gold         ", "   sell all   "
     !scr "  descend >>  "," scroll  00g  "," hp 00  mp 00 "
     !scr " drop on map  ","              "
-; Transcribed from the 16-second original Sound recording. The first
-; 32 bytes index the seven captured pitches every half second. $ff
-; holds a note. Choose only the register table for this VIC standard.
-town_steps:
-    !binary "src/art/town.siddata",32
-town_pitch:
-    !if PAL { !binary "src/art/town.siddata",14,46 } else { !binary "src/art/town.siddata",14,32 }
-town_tick:
-    dec music_clock
-    bne +
-    lda #HALF_SECOND
-    sta music_clock
-    inc music_index
-    lda music_index
-    and #31
-    tax
-    ldy town_steps,x
-    bmi +
-    lda #$40
-    sta $d404
-    lda town_pitch,y
-    sta $d400
-    lda town_pitch+7,y
-    sta $d401
-    lda #$41
-    sta $d404
-+
-    jmp audio_events
+    !source "src/engine/solo.asm"
 panel_data_end:
 !if * > $d000 { !error "Panel data overflow" }

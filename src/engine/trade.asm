@@ -173,4 +173,3 @@ sell_bag:
 !source "src/engine/elite-attacks.asm"
 !source "src/engine/shield.asm"
 !source "src/engine/blast.asm"
-trade_end:

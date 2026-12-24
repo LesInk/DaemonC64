@@ -7,7 +7,7 @@ one needing its own animation, collision rule and AI.
 
 ## Resident game
 
-The current NTSC and PAL builds each have **358 bytes free** across 13 regions.
+The current NTSC and PAL builds each have **147 bytes free** across 16 regions.
 The largest block is **68 bytes at `$dfbc-$dfff`**. ACME checks each
 boundary. The gameplay tests also fill the gaps after `resident_end` and
 `depth_end` with a known value and verify both at the end of the run.
@@ -23,24 +23,40 @@ cannot tell us how much room remains for gameplay.
 
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
-| adventure_end | $1fe4 | $2000 | 28 |
-| resident_end | $42f3 | $42f8 | 5 |
-| hover_end | $5fdf | $6000 | 33 |
-| panels_end | $6fdc | $7000 | 36 |
+| battle_lead_end | $096a | $0971 | 7 |
+| drum_end | $0e4e | $0e4e | 0 |
+| adventure_end | $1ffb | $2000 | 5 |
+| resident_end | $42f5 | $42f8 | 3 |
+| hover_end | $5ff5 | $6000 | 11 |
+| panels_end | $6ff2 | $7000 | 14 |
 | effects_end | $7400 | $7400 | 0 |
-| music_end | $77a4 | $77c0 | 28 |
-| depth_end | $ccc1 | $cd00 | 63 |
-| panel_data_end | $cff9 | $d000 | 7 |
+| music_end | $77ba | $77c0 | 6 |
+| depth_end | $ccfb | $cd00 | 5 |
+| panel_data_end | $d000 | $d000 | 0 |
 | combat_end | $dfbc | $e000 | 68 |
-| trade_end | $e8db | $e900 | 37 |
-| panel_keys_end | $eee7 | $ef00 | 25 |
-| options_end | $f3ff | $f400 | 1 |
-| tips_end | $fce5 | $fd00 | 27 |
-| **Total** | | | **358** |
+| trade_end | $e8fb | $e900 | 5 |
+| panel_keys_end | $eefd | $ef00 | 3 |
+| options_end | $f3fc | $f400 | 4 |
+| tips_end | $fcf5 | $fd00 | 11 |
+| score_end | $fff5 | $fffa | 5 |
+| **Total** | | | **147** |
 
-The title menu uses part of the future dungeon at `$9000-$9bff`
-during startup. The first floor can overwrite it. The changes since
-v0.05 use 727 of the 1,085 bytes that were free in that release.
+The playable game runs its one-time reset and startup routines at
+`$8600` in the future dungeon buffer. The title menu also uses
+`$9000-$9bff`. The first dungeon can overwrite both areas. Restarting
+a campaign goes through `init_campaign`, which stays resident.
+
+Moving those routines freed 172 bytes for the new [battle theme](cavern-combat.md#music).
+The melody occupies 71 bytes at `$0923`. The [drum routine](../src/engine/battle.asm)
+uses 94 bytes at `$0df0`. Both fit without shifting the raster interrupt
+or the frame loop. The drum pattern, victory sequence and drum settings
+occupy `$ff8c-$fff4`, leaving five bytes before the vectors.
+
+Lowering the two leads costs 32 bytes. Original uses 22 bytes for
+eleven additional pitch words so the bass and other dungeon tracks
+can keep their tuning. Daemon Battle needs five more pitch words
+(10 bytes) in the table it shares with town and victory. The complete
+game fits in one 63,478-byte PRG for either video standard.
 
 After setup, the [save validator](../src/engine/validate-save.asm) reuses
 `$0810-$090f` in the retired initialization code. This keeps F5 and
@@ -83,7 +99,7 @@ use another 2,194 bytes in these regions. Full rarity colors and the
 new camera layout use a further 495 bytes.
 
 - A loop clears the black playfield edges at startup. Another stamps
-  Cindermaw one column at a time. Together they recovered 135 bytes.
+  Daemon one column at a time. Together they recovered 135 bytes.
   Moving the damage and shop tables into the space before the copy
   routine leaves a larger continuous block for gameplay code.
 - The HUD stores each skill name once. Messages omit trailing spaces,
@@ -144,7 +160,7 @@ fit at $cf00 because the icons now live permanently in the game font.
 | --- | --- |
 | 0-63 | Empty floor and panel alphabet |
 | 64-83 | Item icons and frames |
-| 84-96 | Cindermaw, first 13 cells |
+| 84-96 | Daemon, first 13 cells |
 | 97-127 | World artwork, including seven stair quadrants and two map symbols |
 | 128-135 | Arms of the character outline |
 | 136 | Lower-right down stair quadrant |
@@ -154,9 +170,9 @@ fit at $cf00 because the icons now live permanently in the game font.
 | 168-183 | Live 2x2 gate and three animation frames |
 | 184-193 | Head, shoulders, torso and feet of the character outline |
 | 194 | Dotted empty slots |
-| 195 | Cindermaw, cell 14 |
+| 195 | Daemon, cell 14 |
 | 196-235 | Ten 2x2 equipment icons |
-| 236-237 | Cindermaw, cells 15 and 16 |
+| 236-237 | Daemon, cells 15 and 16 |
 | 238 | Animated fire |
 | 239 | Spare |
 | 240-255 | Attack poses |
@@ -181,7 +197,7 @@ collision rules, camera and AI.
 | Room layout | Several hundred bytes | Door rules and navigability tests |
 
 Most new routines would need to share code or span multiple free regions.
-Only 94 of the free bytes sit behind I/O, so anything there must tolerate
+Of the free bytes, 68 sit behind I/O, so anything there must tolerate
 bank switching. The playfield uses 256 character codes, seven effect
 sprites, one pointer and sixteen logical missiles. Retest timings after
 changing any of these limits.

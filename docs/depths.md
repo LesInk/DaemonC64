@@ -92,10 +92,11 @@ budget, movement checks and shared 16-slot projectile pool.
 
 ## Floor 16
 
-![Cindermaw in the arena with fire on the ground and a cyan portal beside the knight](images/final-arena.png)
+![Daemon in the arena with fire on the ground and a cyan portal beside the knight](images/final-arena.png)
 
-The Lair has twelve guards and a stationary 4x4 demon. **Kill the two
-3x3 giants first.** While either lives, the blue core protects Cindermaw.
+A fast [battle theme](cavern-combat.md#music) starts as you enter the Lair.
+Daemon is a stationary 4x4 demon with twelve guards. **Kill the two
+3x3 giants first.** While either lives, the blue core protects Daemon.
 A flashing yellow and white core warns of a strike. Hover over the demon
 to see the objective, then his HP and phase.
 
@@ -107,16 +108,16 @@ to see the objective, then his HP and phase.
 3. **Enraged** attacks faster and adds an eight-way burst. Use the longer
    pause after a burst to attack or drink.
 
-![Cindermaw in the second phase with a ground fire warning above the arena](images/inferno.png)
+![Daemon in the second phase with a ground fire warning above the arena](images/inferno.png)
 
-Each phase has 160 HP. Cindermaw takes a quarter of physical shot
+Each phase has 160 HP. Daemon takes a quarter of physical shot
 damage and half of fire or arcane damage, rounding up per hit.
 Right-click melee deals the full amount. The core turns blue for one second between
 phases. Adjacent attacks deal 16 physical damage. The fire rings burn
 for three seconds and deal 6 fire damage every half second at most.
 These numbers are before defenses on Normal. Winning the third phase
-ends the game. The [victory panel](release-0.05.md) shows your level and gold. Press
-Return or click NEW GAME to start again.
+ends the game. A slower victory melody plays once while the panel
+shows your level and gold. Press Return or click NEW GAME to start again.
 
 A voluntary portal trip freezes the fight. Defeat resets all three phases
 and all twelve guards on return. On floors 1 through 15 the dungeon
@@ -124,7 +125,7 @@ persists after defeat. All living enemies recover full HP when you descend
 from the shop. Slain enemies stay dead.
 
 [The arena](../src/engine/finale.asm) reserves actor 255. Its sixteen solid
-tiles route damage to the [phase logic](../src/engine/cindermaw.asm).
+tiles route damage to the [phase logic](../src/engine/daemon.asm).
 Other floors use that slot for an ordinary monster.
 
 ## Repeat the tour
@@ -147,13 +148,15 @@ It tests each elite ability on all three body sizes, including protected
 hits, loot under a trail, spread directions and the explosion warning.
 The finale check exercises arrival, fire, the heavy shot, T, shop rarity rolls, return,
 expiry under the knight, defeat, seal protection, all three phases,
-a radial burst, victory and a new game. Captures and
-results go to `build/depth-check/<model>/`.
+a radial burst, victory and a new game. It checks the lead and drum
+triggers over a full battle loop, the switch to town and back, and
+the end of the victory theme.
+Captures and results go to `build/depth-check/<model>/`.
 
 | VICE 3.8 tour | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 7,335 | 13,725 | 15,005 | 12.23% | 0 | 0 |
-| PAL | 7,280 | 13,728 | 15,008 | 23.65% | 0 | 0 |
+| NTSC | 9,795 | 13,687 | 14,967 | 12.45% | 0 | 0 |
+| PAL | 9,330 | 13,728 | 15,008 | 23.65% | 0 | 0 |
 
 The second command runs the [normal gameplay checks](cavern-combat.md)
 at 100% speed. Both check emulated cycles. Different seeds and encounters

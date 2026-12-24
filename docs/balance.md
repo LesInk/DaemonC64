@@ -53,7 +53,7 @@ measurements below remain available as the baseline.
   Nova. Right-click strikes an adjacent monster even at full mana.
   Frost suppresses ground damage and eruptions for a second. Existing
   flame tiles remain visible until expiry.
-- [Cindermaw](depths.md#floor-16) has three 160 HP phases. Kill both
+- [Daemon](depths.md#floor-16) has three 160 HP phases. Kill both
   giants to break the shield. The core flashes before attacks and turns
   blue between phases. Each windup uses a shared half-second cue.
   Eruptions check the knight's earlier position. The boss takes one
@@ -248,7 +248,7 @@ the guards matter. Prioritize progression, encounter design and balance
 before expanding content. Reward exploration without requiring a full clear.
 A good build should feel powerful, and the final victory should still take skill.
 
-### Full-health Cindermaw trials before tuning
+### Full-health Daemon trials before tuning
 
 These were controlled VICE 3.8 experiments with staged attributes and gear.
 Each started on floor 16 with 160 boss HP and 12 living guards. The knight
@@ -437,7 +437,7 @@ shortcuts for development. In Normal, death sends the player to town,
 costs 10% of carried gold and preserves equipment, inventory, XP and
 permanent attributes. Return at the current floor entrance. **Every
 surviving monster heals to full on this return, even offscreen.** Ordinary
-kills stay dead. Cindermaw and his entire guard reset after defeat.
+kills stay dead. Daemon and his entire guard reset after defeat.
 A voluntary shopping trip preserves the live fight.
 
 | Original proposal | Casual | Normal | Nightmare |
@@ -453,7 +453,7 @@ elite count and town return on all difficulties. The 6510 can use
 shifts to adjust monster HP by a quarter and incoming damage by a
 quarter or a half. The gold penalties follow the original proposal.
 
-## Cindermaw
+## Daemon
 
 Aim for 30-60 seconds of active combat for a normally equipped level
 20-24 knight. Use three 160 HP phases, 480 effective HP, with a one-byte
@@ -519,4 +519,4 @@ At review time the game had 4,302 free bytes. The largest block was 1,973.
 These are estimates. Check the assembled layout, CPU and raster timing,
 especially for new boss and elite logic. Build the test suite alongside
 each stage. First tune combat, armor, resistance and XP. Then adjust the
-economy, skills, Cindermaw and defeat. Add elites as space and timing allow.
+economy, skills, Daemon and defeat. Add elites as space and timing allow.

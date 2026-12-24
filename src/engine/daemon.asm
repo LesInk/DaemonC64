@@ -72,7 +72,7 @@ boss_hint:
 +
     lda boss_phase
     ora #48
-    sta boss_text+18
+    sta boss_digits+5
     lda enemy_hp+BOSS_ID
     ldx #48
     cmp #100
@@ -80,10 +80,10 @@ boss_hint:
     sbc #100
     inx
 +
-    stx boss_text+13
+    stx boss_digits
     jsr two_digits
-    stx boss_text+14
-    sta boss_text+15
+    stx boss_digits+1
+    sta boss_digits+2
     lda #10
     jmp hud_message
 
