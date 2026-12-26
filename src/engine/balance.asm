@@ -1,6 +1,5 @@
 ; Floor bands run 1-4, 5-8, 9-12 and 13-16. Handlers run with
 ; I/O hidden. Damage arrays are indexed by the current band.
-harm_band: !byte 0
 physical_small: !byte 1,2,3,4
 physical_med:   !byte 2,3,5,7
 physical_large: !byte 5,7,10,13
@@ -107,7 +106,6 @@ set_control:
     sta enemy_phase,x
 +
     rts
-stock_depth: !byte 0
 prepare_shop:
     lda depth
     asl
@@ -129,6 +127,6 @@ prepare_shop:
     cmp stock_depth
     beq +
     sta stock_depth
-    jsr roll_stock
+    jmp roll_stock
 +
     rts

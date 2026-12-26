@@ -67,8 +67,10 @@ keeps the active floor in RAM and follows different rules.
 
 ## Character and campaign
 
-The [field list](../src/engine/save-game.asm) defines the order used by
-the [packer](../src/engine/pack-game.asm) and [reader](../src/engine/load-game.asm).
+The 23 bytes from floor through stock depth occupy consecutive bytes at
+`$02-$18` in [zero page](../src/engine/zero-page.asm). The
+[packer](../src/engine/pack-game.asm) copies them in the same order in
+both directions. Their offsets in the version 1 file are unchanged.
 
 | File offset | Field | Example bytes | Decoded value |
 | --- | --- | --- | --- |

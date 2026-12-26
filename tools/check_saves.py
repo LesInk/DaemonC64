@@ -33,12 +33,24 @@ def check(model, root, options):
             raise RuntimeError(name)
         return drive / 'cinder05'
 
+    def check_record(data):
+        if len(data) != 1282:
+            raise ValueError('Wrong record size')
+        # Fixed v1 bytes for the seeded write fixture in walk_reference.
+        # A round trip alone cannot detect the writer and reader moving
+        # the same two fields together and breaking older saves.
+        expected = bytes.fromhex(
+            'c5 01 01 02 02 04 13 42 ef ff 01 03 01 0a 2b 00 '
+            '02 0e 0d 0c 0c 14 64 01 01')
+        if data[0x40d:0x426] != expected:
+            raise ValueError('Save version or campaign field layout changed')
+
     data = run('create', 'write').read_bytes()
-    if len(data) != 1282:
-        raise ValueError('Wrong record size')
+    check_record(data)
     bad = bytearray(data)
     bad[320] ^= 1
     data = run('overwrite', 'write', bad).read_bytes()
+    check_record(data)
     run('restore', 'read', data)
     run('damaged', 'reject', bad)
     run('short', 'reject', data[:850])

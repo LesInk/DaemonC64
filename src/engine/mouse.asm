@@ -1,18 +1,9 @@
 ; 1351 proportional mode on control port 1. Coordinates are relative to
 ; the complete visible 320 by 200 screen, including both fixed bands.
-mouse_x: !word 160
-mouse_y: !byte 88
 mouse_msb: !byte 0
 mouse_pot: !byte 0,0
 mouse_ready: !byte 0
-mouse_right: !byte 0
 right_previous: !byte 0
-mouse_down: !byte 0
-mouse_click: !byte 0
-mouse_target: !byte 0
-mouse_cell_x: !byte 0
-health: !byte 20
-mana: !byte 100
 mana_cost: !byte 5,8,10,16,18,24
 !if PAL { HALF_SECOND = 25 } else { HALF_SECOND = 30 }
 mana_clock: !byte HALF_SECOND
@@ -277,9 +268,7 @@ mouse_finish:
     lda mouse_right
     sta last_right
     jmp hud_hover
-mouse_fire: !byte 0
 last_right: !byte 0
-in_field: !byte 0
 
 mouse_hit:
     lda #0
@@ -481,7 +470,6 @@ assist_found:
     pla
     rts
 identify_x: !byte 0
-mouse_cell_y: !byte 0
 assist_index: !byte 0
 assist_x: !byte 0
 assist_y: !byte 0

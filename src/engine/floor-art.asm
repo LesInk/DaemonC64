@@ -198,8 +198,8 @@ art_plane: !byte 0
 cover_plane: !byte 0,0,0,1,2,3,0,0,1,0,1,2,3,4,5,6,8,0,0,0,0,0,0,0,0,7
 tile_offset: !byte 0,0,0,0,1,1,0,0,0,0,0,0,1,1,1,2,2,0,0,0,0,0,0,0,0,2
 
-; Resolve gear while its world coordinates are still available. The
-; ordinary queue keeps tile IDs for attack poses, flashes and portals.
+; Resolve gear while its world coordinates are still available. Store
+; the rarity ink and return the glyph for the same queue as actor art.
 queue_gear:
     stx queue_slot
     jsr floor_art

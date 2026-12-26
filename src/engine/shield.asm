@@ -1,7 +1,6 @@
 ; An equipped shield charges one physical block in 16 half-second
 ; pulses. No stacking. Removing it discards the charge. The counter
 ; advances on the existing power clock, so pauses cost no time.
-shield_clock: !byte 0
 check_shield:
     lda pack+6
     bne block_done

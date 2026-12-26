@@ -2,8 +2,6 @@
 ; With one sheet exposed a_restore_row fills the uncovered half here.
 ; A full overlay skips the dungeon read entirely. Every visible cell
 ; gets its final value once, even on a buy, sale or equipment change.
-row_chars: !fill 33,0
-row_inks: !fill 33,0
 stage_row:
     lda dstptr
     sta+1 screen_row
@@ -16,10 +14,9 @@ stage_row:
     sta dstptr
     lda #>row_chars
     sta dstptr+1
+    sta map_a+1               ; both staging rows are on page $57
     lda #<row_inks
     sta map_a
-    lda #>row_inks
-    sta map_a+1
     ldx row_index
     rts
 publish_row:
@@ -99,7 +96,6 @@ outfit_slots:
 ; Town always retains both halves. C can switch to the character
 ; sheet without relinquishing the suspended world or a portal trip.
 fitting_title: !scr "shop   c counter   shift sell   1-6 pick"
-fitting: !byte 0
 shift_right: !byte 0
 back_to_shop:
     lda #0

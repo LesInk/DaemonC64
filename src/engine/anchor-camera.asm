@@ -2,15 +2,15 @@
 ; Each pan reads the frozen world, including creatures that moved off screen.
 ; The original anchor tour pans diagonally. The dungeon pans along the
 ; corridor axis at four pixels per frame. Both use one frozen-row kernel.
+!if WALK = 0 {
 a_min_x: !byte 0
 a_min_y: !byte 0
 a_len: !byte 0
 a_progress: !byte 0
-!if WALK = 0 {
 a_strip_x: !byte 0
 }
 a_strip_y: !byte 0
-a_prep_row: !byte 0
+!if WALK = 0 { a_prep_row: !byte 0 }
 !if WALK {
 PAN_BASE = $6000
 } else {
@@ -95,7 +95,7 @@ a_next_door:
 !if DUNGEON {
 a_pan_width: !byte 0
 a_pan_height: !byte 0
-a_vertical_pan: !byte 0
+!if WALK = 0 { a_vertical_pan: !byte 0 }
 }
 a_start_pan:
     sta a_target

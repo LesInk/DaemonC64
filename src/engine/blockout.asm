@@ -291,7 +291,7 @@ reset_actors:
 ; Deterministic inputs belong to the harness, not to the engine.
 !if BENCHMARK {
 engine_script:
-!if WALK { rts } else {
+!if WALK = 0 {
 !if GRID {
 !if SIZED {
 !if ANCHORS { rts }
@@ -444,7 +444,7 @@ script_up:
 }
 engine_step:
 !if ANCHORS {
-    jmp a_step
+    !if WALK = 0 { jmp a_step }
 } else {
     inc step_count
     bne +
@@ -800,7 +800,6 @@ first_selection:
     sta selected_skill
 skill_done:
     rts
-}
 skill_color:
     sta paint_color
     txa
@@ -816,11 +815,12 @@ skill_cell:
     sta HUD_SCREEN+1*40,x
     sta HUD_SCREEN+2*40,x
     sta HUD_SCREEN+3*40,x
-!if WALK = 0 { sta HUD_SCREEN+4*40,x }
+    sta HUD_SCREEN+4*40,x
     inx
     dey
     bpl skill_cell
     rts
+}
 
 !if WALK = 0 {
 minimap_step:
@@ -1451,8 +1451,10 @@ sum_state: !word 0
 max_ui_age: !byte 0
 frames_elapsed: !word 0
 completed: !word 0
+!if WALK = 0 {
 camera_x: !byte 64
 camera_y: !byte 128
+}
 front: !byte 0
 step_count: !word 0
 hud_updates: !word 0
@@ -1479,8 +1481,10 @@ split_stage: !byte 0
 irq_lines: !byte 40
 fine_front: !byte 0
 fine_back: !byte 0
+!if WALK = 0 {
 coarse_x: !byte 0
 coarse_y: !byte 0
+}
 !if WALK = 0 {
 camera_speed: !byte 1
 world_origin_x: !byte 0
@@ -1501,9 +1505,9 @@ ui_age: !fill 8,0
 selected_skill: !byte $ff
 next_skill: !byte 0
 }
+!if WALK = 0 {
 paint_color: !byte 0
 color_offset: !byte 0
-!if WALK = 0 {
 map_previous: !word 0
 map_pixel_x: !byte 0
 world_y: !byte 0

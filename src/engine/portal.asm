@@ -2,7 +2,6 @@
 ; regeneration or player repositioning is needed in either direction.
 FIRE_TILE = 60
 PORTAL_TILE = 61
-scrolls: !byte 2
 scroll_held: !byte 0
 scroll_edge: !byte 0
 skip_step: !byte 0
@@ -42,10 +41,11 @@ arrival_step:
     bne arrival_done
     ldx #3
 -
-    txa
-    clc
-    adc #PORTAL_TILE
+    ; Arrival overlays go straight to the prepared glyph/ink queue.
+    lda a_single+PORTAL_TILE,x
     sta $0280,x
+    lda a_tint+PORTAL_TILE,x
+    sta $02c0,x
     dex
     bpl -
     ldy #64

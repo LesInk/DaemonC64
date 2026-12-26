@@ -2,7 +2,6 @@
 ; Resolve ownership from the targeted tile, then check the entire
 ; monster rectangle, including its far edge on larger creatures.
 melee_flag: !byte 0
-damage: !byte 0
 impact_y: !byte 0
 try_melee:
     lda mouse_target

@@ -247,18 +247,18 @@ Captures and results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <tr>
 <td>NTSC</td>
 <td style="text-align:right">9,795</td>
-<td style="text-align:right">13,687</td>
-<td style="text-align:right">14,967</td>
-<td style="text-align:right">12.45%</td>
+<td style="text-align:right">12,906</td>
+<td style="text-align:right">14,186</td>
+<td style="text-align:right">17.02%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
 <td style="text-align:right">9,330</td>
-<td style="text-align:right">13,728</td>
-<td style="text-align:right">15,008</td>
-<td style="text-align:right">23.65%</td>
+<td style="text-align:right">12,912</td>
+<td style="text-align:right">14,192</td>
+<td style="text-align:right">27.80%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
@@ -267,6 +267,46 @@ Captures and results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <p>The second command runs the <a href="cavern-combat.html">normal gameplay checks</a>
 at 100% speed. Both check emulated cycles. Different seeds and encounters
 can produce different peaks.</p>
+<h3 id="measuring-work-at-checkpoints">Measuring work at checkpoints</h3>
+<p>Run <code>python tools/stress.py --tier dungeon --check-depths --model both --profile-work</code>
+to write <code>work.json</code> and a <code>work_profile</code> summary in each model's
+<code>results.json</code>. VICE reads the CIA timer result at existing
+<code>finish_work</code> stops. No profiling code is added to the game.
+The samples include warm-up and omit stretches without stops.
+Use the full frame counts and peaks above to judge timing safety.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>VICE 3.8</th>
+<th style="text-align:right">Samples</th>
+<th style="text-align:right">Mean cycles at <code>9d15c8c</code></th>
+<th style="text-align:right">Optimized mean</th>
+<th style="text-align:right">Reduction</th>
+<th style="text-align:right">95th percentile before</th>
+<th style="text-align:right">95th percentile after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NTSC</td>
+<td style="text-align:right">4,555</td>
+<td style="text-align:right">4,225.3</td>
+<td style="text-align:right">4,024.4</td>
+<td style="text-align:right">4.76%</td>
+<td style="text-align:right">11,201</td>
+<td style="text-align:right">10,279</td>
+</tr>
+<tr>
+<td>PAL</td>
+<td style="text-align:right">4,090</td>
+<td style="text-align:right">4,436.9</td>
+<td style="text-align:right">4,217.1</td>
+<td style="text-align:right">4.96%</td>
+<td style="text-align:right">11,347</td>
+<td style="text-align:right">10,447</td>
+</tr>
+</tbody>
+</table></div>
 </main>
 </body>
 </html>

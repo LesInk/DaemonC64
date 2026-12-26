@@ -153,27 +153,15 @@ a_allowed:
     sta a_x,x
     lda a_newy
     sta a_y,x
-!if WALK {
-    lda a_n
-    cpx #0
-    bne +
-    lda #0
-+
-    sta a_art_index
-    asl
-    asl
-    asl
-    clc
-    adc a_art_index
-} else {
+!if WALK = 0 {
     lda a_shape,x
     asl
     asl
     asl
     clc
     adc a_shape,x
-}
     sta a_art_index
+}
     lda a_n
     cmp #2
     beq a_two
@@ -213,7 +201,6 @@ a_allowed:
         lsr
         lsr
         tax
-        stx saved_slot
     }
     !if pass = 0 {
         lda $f800+(row*.n+col-4)*32,x
@@ -221,10 +208,10 @@ a_allowed:
     } else {
         lda (srcptr),y
         sta $f800+(row*.n+col-4)*32,x
-        ldx a_art_index
-        lda a_art+row*.n+col,x
+        ; Only the 3x3 shape reaches the compact planes. Keep X
+        ; on the underlay slot throughout the last five cells.
+        lda a_art+27+row*.n+col
         sta (srcptr),y
-        ldx saved_slot
     }
     !if row*.n+col = 8 { ldx a_actor }
 } else {
@@ -234,6 +221,12 @@ a_allowed:
 } else {
     lda (srcptr),y
     sta A_SAVED+(row*.n+col)*(CREATURE_COUNT+1),x
+!if WALK & (.n != 2) {
+    ; The 1x1 and 3x3 footprints each use one fixed world-ID row.
+    ; Floor-specific artwork is still selected through the live font.
+    lda a_art+9*.n+row*.n+col
+    sta (srcptr),y
+} else {
     ldx a_art_index
     lda a_art+row*.n+col,x
     sta (srcptr),y
@@ -243,9 +236,18 @@ a_allowed:
 }
 }
 }
-    jmp a_dirty
+}
+    !if (WALK = 0) | (.n != 1) { jmp a_dirty }
 }
 a_two:
+!if WALK {
+    ; Hero and medium enemy are the only shapes sharing a size.
+    txa
+    beq +
+    lda #18
++
+    sta a_art_index
+}
     +a_stamp 2
 a_three:
     +a_stamp 3
@@ -318,24 +320,31 @@ a_dirty_cell:
     bcs +
     adc dstptr
     sta $0200,x
-!if WALK {
-    ; The high bit of a world byte now belongs to gear. Store the
-    ; transient red flash in the unused high bit of the screen address.
-    lda red_bit
-    and #128
-    ora dstptr+1
-} else {
     lda dstptr+1
-}
     adc #0
     sta $0240,x
     lda (srcptr),y
 !if WALK {
+    ; Resolve both outputs before waiting for the bottom border.
+    ; The world high bit denotes gear, the pose bits only affect actors.
     bpl ordinary_cell
     jsr queue_gear
     jmp store_cell
 ordinary_cell:
+    sty a_edge                ; the collision probe has finished
     ora red_bit
+    bpl queue_pose
+    and #127
+    tay
+    lda #2                    ; red damage flash
+    bne queue_ink
+queue_pose:
+    tay
+    lda a_tint,y
+queue_ink:
+    sta $02c0,x
+    lda a_single,y
+    ldy a_edge
 store_cell:
 }
     sta $0280,x
@@ -358,32 +367,29 @@ a_done:
 a_flush:
     ldx #0
     ldy #0
+!if WALK {
+    ; Screen and color RAM share the low byte. The screen high
+    ; byte never exceeds $47. CPX clears carry on every repeat.
+    clc
+-
+    lda $0200,x
+    sta dstptr
+    sta map_a
+    lda $0240,x
+    sta dstptr+1
+    adc #$94
+    sta map_a+1
+    lda $0280,x
+    sta (dstptr),y
+    lda $02c0,x
+    sta (map_a),y
+} else {
 -
     lda $0200,x
     sta dstptr
     lda $0240,x
-!if WALK {
-    bpl +
-    and #127
-    sta dstptr+1
-    lda $0280,x
-    and #127
-    tay
-    lda a_single,y
-    sta g_tmp
-    lda #2
-    bne flush_color
-+
-}
     sta dstptr+1
     ldy $0280,x
-!if WALK {
-    bpl ordinary_flush
-    sty g_tmp
-    lda $02c0,x
-    jmp flush_color
-ordinary_flush:
-}
     lda a_single,y
     sta g_tmp
     lda a_tint,y
@@ -398,11 +404,8 @@ flush_color:
     sta dstptr+1
     pla
     sta (dstptr),y
+}
     inx
     cpx a_queue
     bne -
     rts
-
-!if WALK {
-red_bit: !byte 0
-}

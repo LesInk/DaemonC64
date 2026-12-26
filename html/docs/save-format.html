@@ -159,8 +159,10 @@ by monsters disappear. Floor 16 has no history record. The entire final
 encounter starts over. A live <a href="controls.html#town-scrolls">town portal</a>
 keeps the active floor in RAM and follows different rules.</p>
 <h2 id="character-and-campaign">Character and campaign</h2>
-<p>The <a href="../../src/engine/save-game.asm">field list</a> defines the order used by
-the <a href="../../src/engine/pack-game.asm">packer</a> and <a href="../../src/engine/load-game.asm">reader</a>.</p>
+<p>The 23 bytes from floor through stock depth occupy consecutive bytes at
+<code>$02-$18</code> in <a href="../../src/engine/zero-page.asm">zero page</a>. The
+<a href="../../src/engine/pack-game.asm">packer</a> copies them in the same order in
+both directions. Their offsets in the version 1 file are unchanged.</p>
 <div class="wrap"><table>
 <thead>
 <tr>

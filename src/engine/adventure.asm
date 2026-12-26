@@ -74,16 +74,7 @@ new_adventure:
     sta potions
     sta potions+1
     jsr potion_digits
-    jsr game_select
-    ldx #5
--
-    txa
-    pha
-    jsr skill_draw
-    pla
-    tax
-    dex
-    bpl -
+    jsr redraw_belt
     jsr clear_discovery
     jmp visit_town
 clear_discovery:
@@ -307,14 +298,11 @@ restore_boot:
     jsr xp_meter
     jsr prepare_shop
     jsr stamp_depth
+redraw_belt:
     jsr game_select
     ldx #5
 -
-    txa
-    pha
     jsr skill_draw
-    pla
-    tax
     dex
     bpl -
     rts

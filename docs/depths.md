@@ -155,9 +155,23 @@ Captures and results go to `build/depth-check/<model>/`.
 
 | VICE 3.8 tour | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 9,795 | 13,687 | 14,967 | 12.45% | 0 | 0 |
-| PAL | 9,330 | 13,728 | 15,008 | 23.65% | 0 | 0 |
+| NTSC | 9,795 | 12,906 | 14,186 | 17.02% | 0 | 0 |
+| PAL | 9,330 | 12,912 | 14,192 | 27.80% | 0 | 0 |
 
 The second command runs the [normal gameplay checks](cavern-combat.md)
 at 100% speed. Both check emulated cycles. Different seeds and encounters
 can produce different peaks.
+
+### Measuring work at checkpoints
+
+Run `python tools/stress.py --tier dungeon --check-depths --model both --profile-work`
+to write `work.json` and a `work_profile` summary in each model's
+`results.json`. VICE reads the CIA timer result at existing
+`finish_work` stops. No profiling code is added to the game.
+The samples include warm-up and omit stretches without stops.
+Use the full frame counts and peaks above to judge timing safety.
+
+| VICE 3.8 | Samples | Mean cycles at `9d15c8c` | Optimized mean | Reduction | 95th percentile before | 95th percentile after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| NTSC | 4,555 | 4,225.3 | 4,024.4 | 4.76% | 11,201 | 10,279 |
+| PAL | 4,090 | 4,436.9 | 4,217.1 | 4.96% | 11,347 | 10,447 |

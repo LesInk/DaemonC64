@@ -109,7 +109,6 @@ menu_resume:
     jmp panel_open
 menu_done:
     rts
-difficulty: !byte 1
 menu_toggle:
     lda music_on
     cpx #3

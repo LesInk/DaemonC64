@@ -1,16 +1,14 @@
 ; Discovery uses a 32x32 mask and an immutable wall bitmap at $7e00.
 ; Reveal one row per frozen preparation frame. The live map is the AND
 ; of terrain with discovery. Never expose the rest of the destination.
-map_mode: !byte 0                  ; 0 play, 4 building, 3 opening, 1 open, 2 closing
 map_line: !byte 0
 map_mx: !byte 0
 map_my: !byte 0
 map_vx: !byte 0
 map_vy: !byte 0
-map_col: !byte 0
-map_limit: !byte 0
-map_row: !byte 0
-map_index: !byte 0
+; A 32-cell window covers eight map pixels, or nine when unaligned.
+; Index by the number of leading bits to leave alone in the first byte.
+map_mask: !for i,0,8 { !byte $ff >> i }
 map_init:
     lda a_target
     jsr set_view
@@ -35,14 +33,13 @@ map_reveal_slice:
     rts
 +
     sta map_row
-    ldx #0
-    lda a_anchor_y,x
+    lda a_anchor_y
     lsr
     lsr
     clc
     adc map_row
     sta map_row
-    lda a_anchor_y,x
+    lda a_anchor_y
     clc
     adc #17
     lsr
@@ -51,37 +48,36 @@ map_reveal_slice:
     bcs +
     rts
 +
-    lda a_anchor_x,x
-    lsr
-    lsr
-    sta map_col
-    lda a_anchor_x,x
-    clc
-    adc #31
-    lsr
-    lsr
-    sta map_limit
     lda map_row
     asl
     asl
     sta map_index
-reveal_bits:
-    lda map_col
-    and #7
-    tay
-    lda map_col
+    lda a_anchor_x
+    lsr
+    lsr
+    sta map_col
     lsr
     lsr
     lsr
     ora map_index
     tax
-    lda map_known,x
-    ora pixel_bits,y
+    ; Left edges run from 0 through 95, so X always has a neighbor
+    ; in the same four-byte row. An exact byte boundary adds no bits.
+    lda map_col
+    and #7
+    tay
+    lda map_mask,y
+    ora map_known,x
     sta map_known,x
-    inc map_col
-    lda map_limit
-    cmp map_col
-    bcs reveal_bits
+    lda a_anchor_x
+    and #3
+    beq +
+    iny
++
+    lda map_mask,y
+    eor #255
+    ora map_known+1,x
+    sta map_known+1,x
     ldy map_row
     lda bitmap_row_lo+4,y
     clc

@@ -1,11 +1,8 @@
 ; Gear has a zero-based level byte alongside each packed tier/type.
 ; Panel selection leaves both bytes at the origin until a legal swap.
-levels: !fill 27,0
 bag_levels = levels+11
-gear_level: !byte 0
 tip_level: !byte 0
 tip_side: !byte 0
-item_step: !byte 0
 dropped_gear: !byte 0
 
 ; Scale durability by footprint. Only the player sentinel and Daemon
@@ -24,7 +21,6 @@ spawn_health:
     ldy a_size,x
     jsr challenge_hp
     ldy a_size,x
-    rts
 spawn_ready:
     rts
 
@@ -68,7 +64,6 @@ shop_item:
 
 ; Roll once per floor. Visiting the fitting screen must neither
 ; reroll a quote nor consume random numbers from a suspended floor.
-stock: !fill 11,0
 stock_index: !byte 0
 roll_stock:
     lda seed
@@ -153,7 +148,6 @@ buy_price:
     rts
 
 ; A/Y = low/high. XP and gold share the same right-aligned formatter.
-digits4: !fill 4,0
 decimal_lo: !byte <1000,100,10
 decimal_hi: !byte >1000,0,0
 decimal_work: !word 0

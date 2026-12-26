@@ -1,6 +1,5 @@
 ; mouse_identify leaves the actual tile in ground_hover. A near miss
 ; can inspect neighbours for aim assist, so gate on the final target.
-ground_hover = $06cb
 floor_hint:
     lda mouse_target
     cmp #15

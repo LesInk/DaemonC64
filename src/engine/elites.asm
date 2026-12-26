@@ -1,7 +1,6 @@
 ; The actor table is interleaved by size. Choosing a residue modulo 32
 ; yields eight evenly scheduled elites with no extra per-monster RAM.
 ; Alternate between small, medium and large squads. $ff disables them.
-elite_slot: !byte 255
 elite_schedule:
     !byte 255,255,255,24,26,25,24,26,25,24,26,25,24,26,25,255
 elite_test:

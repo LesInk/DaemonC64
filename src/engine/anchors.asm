@@ -20,7 +20,14 @@ a_art_index = $33
 a_rows = $34
 a_columns = $35
 a_first = $36
+!if WALK {
+; Scratch for the current projectile and the scheduler. Neither value
+; crosses a frame. Scripted builds use the second row pointer here.
+bolt_index = $38
+turns_left = $39
+} else {
 a_second = $38
+}
 a_pair = $3a
 a_strip = $3c
 !if WALK {
@@ -38,11 +45,11 @@ gen_row = $4d
 gen_roll = $4e
 gen_id = $4f
 gen_bits = $50
-gen_byte = $51
+hit_used = $51               ; reset at the beginning of combat_step
 gen_tile = $52
 gen_batch = $53
 placed_tile = $54
-saved_slot = $55
+a_cursor = $55               ; set to ID 1 at campaign start
 
 ; Scripted targets declare their own scratch in grid-data.asm.
 g_tmp = $ca
@@ -101,13 +108,15 @@ c_apply_live_patch:
 
 ; A pan advances the camera clock. The tour updates each effect per tick.
 ; Play mode alternates shot groups and schedules monsters within a budget.
-a_play: !word 0
+!if WALK = 0 { a_play: !word 0 }
 a_frozen: !word 0
 a_transitions: !word 0
+!if WALK = 0 {
 a_anchor: !byte 0
 a_target: !byte 0
 a_mode: !byte 0
-!if WALK = 0 { a_path: !byte 0 }
+a_path: !byte 0
+}
 !if DUNGEON {
 !if WALK = 0 { a_leg_step: !byte 0 }
 A_SAVED = $f400
@@ -115,10 +124,12 @@ A_SAVED = $f400
 A_SAVED = $c800
 }
 a_fault: !byte 0
+!if WALK = 0 {
 a_cursor: !byte 1
-!if WALK = 0 { a_next: !byte 0 }
+a_next: !byte 0
 a_queue: !byte 0
-!if WALK = 0 { a_probe: !byte 0 }
+a_probe: !byte 0
+}
 a_tick: !byte 0
 grid_reset:
 !if DUNGEON & (WALK = 0) { jsr a_room_number }
@@ -350,7 +361,6 @@ a_gameplay:
     jmp panel_open
 +
     jsr game_present
-    jmp a_publish
 } else {
     ldx a_tick
     lda a_count,x

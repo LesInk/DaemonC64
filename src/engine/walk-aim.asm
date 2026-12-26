@@ -1,21 +1,8 @@
 ; Each missile uses world coordinates in units of 1/256 of a character.
 ; A signed 8-bit velocity moves at most 3.5 pixels per update. The missile
 ; keeps its trajectory across camera changes and never skips a wall cell.
-aim_x: !byte 0
-aim_y: !byte 0
 aim_valid: !byte 0
-aim_dx: !byte 0
-aim_dy: !byte 0
-aim_sign_x: !byte 0
-aim_sign_y: !byte 0
-aim_major: !byte 0
-aim_minor: !byte 0
-aim_speed: !byte 0
-aim_vx: !byte 0
-aim_vy: !byte 0
-aim_octant: !byte 0
 aim_vertical: !byte 0
-aim_ratio: !byte 0
 player_aim:
     lda a_x
     sec
@@ -255,6 +242,3 @@ fixed_x: !byte 112,79,0,-79,-112,-79,0,79
 fixed_y: !byte 0,79,112,79,0,-79,-112,-79
 cone_x: !byte 64,45,0,-45,-64,-45,0,45
 cone_y: !byte 0,45,64,45,0,-45,-64,-45
-spread: !byte 0
-shooter: !byte 0
-cast_type: !byte 0

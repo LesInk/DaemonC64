@@ -52,6 +52,7 @@ drum_tail:
 panel_keys_end:
     !if * > $ef00 { !error "Panel key overflow" }
     * = $ef00
+hud_start:
     !source "src/engine/walk-hud.asm"
     !source "src/engine/options.asm"
     !if * > $f400 { !error "Walk HUD overlaps actor underlays" }
@@ -67,6 +68,7 @@ battle_frames:
 tips_end:
     !if * > $fd00 { !error "Inspection overlaps aim" }
     * = $fd00
+aim_start:
     !source "src/engine/walk-aim.asm"
     !source "src/engine/gold.asm"
     ; The first 71 bytes of the asset are the lead at battle_lead.
@@ -110,6 +112,10 @@ a_turns_hi: !fill 101,0
     * = $5700
 held_sprite: !fill 64,0
     !source "src/engine/belt.asm"
+    ; Stage a complete panel row in the slack between cursor sprites.
+    ; No indexed read can cross a page during the publish loop.
+row_chars: !fill 33,0
+row_inks: !fill 33,0
     !if * > $57c0 { !error "Belt overflow" }
     ; The last 64 bytes before the generator hold sprite zero. Both
     ; the text and bitmap matrices use the same bank-relative pointer.
@@ -203,6 +209,7 @@ world_end:
 combat_end:
     !if * > $e000 { !error "Combat overlaps movement" }
     * = $7400
+music_start:
     !source "src/engine/music.asm"
 music_end:
     !if * > HUD_BITMAP { !error "SID overlaps bitmap" }

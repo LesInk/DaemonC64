@@ -1,8 +1,6 @@
 ; The first line is the normal header. Only while inspecting a piece
 ; of gear, borrow one playfield row for stats and a second for powers or prices.
 ; Never replace world cells. Movement can continue below the overlay.
-tip = $06c4
-tip_rows = $06c5
 tip_color = $06c6
 tip_new = $06c7
 tip_stat = $06c8

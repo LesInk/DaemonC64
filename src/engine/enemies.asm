@@ -1,13 +1,5 @@
 ; AI runs on scheduled turns. Use rectangle separation for melee so all
 ; eight cells around a corner count and large monsters reach with any edge.
-ai_x: !byte 0
-ai_y: !byte 0
-ai_dx: !byte 0
-ai_dy: !byte 0
-ai_range: !byte 0
-ai_dir: !byte 0
-ai_alt: !byte 0
-ai_actor: !byte 0
 
 enemy_turn:
     lda enemy_phase,x
@@ -303,8 +295,6 @@ expire_pose:
     bne pose_done
     jmp repaint_actor
 pose_done:
-    rts
-
 ; A short grace interval prevents overlapping hits in a single frame.
 ; Priority 3 preempts shooting or monster-hit sounds on the next SID tick.
 no_harm:

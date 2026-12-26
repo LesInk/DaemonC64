@@ -14,13 +14,20 @@ shot_color = $0610
 flash_ring = $0620
 skill_delay = $0630
 pose_ring = $0640
-gold: !byte 0,0,0
-potions: !byte 2,2
+
+; Use the final 52 bytes of the page already cleared by game_init.
+; The hover scratch ends at $06cb. Keep the 27 pack levels together
+; in save-file order and leave the $0700 power descriptions intact.
+ground_hover = $06cb
+levels = ground_hover+1
+stock = levels+27
+draft = stock+11
+digits4 = draft+4
+box_cells = digits4+4
+    !if box_cells+4 > $0700 { !error "Campaign state overlaps power text" }
 skill_max: !byte HALF_SECOND*2/5,16,24,HALF_SECOND*6,64,128
 skill_shift: !byte 0,0,1,4,2,3
 skill_damage: !byte 4,6,10,7,8,10
-hud_cursor: !byte 0
-invincible: !byte 0
 shot_cursor: !byte 0
 game_init:
     lda #0
@@ -70,23 +77,11 @@ clear_gutters:
 +
     dex
     bne clear_gutters
-    jsr sound_init
-    jsr game_select
-    jsr potion_digits
-    ldx #5
--
-    txa
-    pha
-    jsr skill_draw
-    pla
-    tax
-    dex
-    bpl -
-    rts
+    ; new_adventure paints the belt after the campaign is reset.
+    jmp sound_init
 
 ; Give the player time to focus VICE before monsters start attacking.
 ; Menus and hover text already work while waiting at the entrance.
-game_started: !byte 0
 game_ui:
     jsr mouse_ui
     lda map_mode
@@ -163,48 +158,22 @@ game_live:
     ldy #1
     jsr restore_stat
 +
+    ; Usually neither key is down. Preserve Q then E order if both
+    ; edges arrived together, even when one of the two drinks fails.
     lda action_keys
+    and #$60
+    beq drinks_done
     and #32
     beq +
-    lda potions
-    beq bad_health
-    lda health
-    cmp max_hp
-    bcc use_health
-bad_health:
-    jsr deny
-    jmp +
-use_health:
-    adc heal_size
-    cmp max_hp
-    bcc game_heal
-    lda max_hp
-game_heal:
-    sta health
-    dec potions
-    jsr potion_digits
+    ldx #0
+    jsr drink_potion
 +
     lda action_keys
     and #64
-    beq +
-    lda potions+1
-    beq bad_mana
-    lda mana
-    cmp max_mp
-    bcc use_mana
-bad_mana:
-    jsr deny
-    jmp +
-use_mana:
-    adc mana_size
-    cmp max_mp
-    bcc game_drink
-    lda max_mp
-game_drink:
-    sta mana
-    dec potions+1
-    jsr potion_digits
-+
+    beq drinks_done
+    ldx #1
+    jsr drink_potion
+drinks_done:
     lda swing_delay
     beq +
     dec swing_delay
@@ -298,6 +267,24 @@ collect_next:
     rts
 collect_plane: !byte >A_SAVED
 
+; HP and MP are consecutive pairs in all four tables.
+drink_potion:
+    lda potions,x
+    beq drink_error
+    lda health,x
+    cmp max_hp,x
+    bcs drink_error
+    adc heal_size,x
+    cmp max_hp,x
+    bcc +
+    lda max_hp,x
++
+    sta health,x
+    dec potions,x
+    bpl potion_digits          ; remaining count is 0..3
+drink_error:
+    jmp deny
+
 ; Row one, columns 5 and 32. Neither count shares a minimap border cell.
 potion_digits:
     ldx potions
@@ -351,12 +338,10 @@ game_select:
     bne -
 selected_icon:
     ldx walk_power
-    jmp skill_draw
 
 ; One belt slot per frame. Six different timers run every simulation tick.
 ; The 16-pixel timer occupies two bitmap lines just above each box.
 skill_draw:
-    stx belt_slot
     lda skill_delay,x
     beq skill_ready
     sec
@@ -376,28 +361,41 @@ skill_draw:
     lda #$b0
     bne skill_paint
 skill_ready:
-    sta belt_left
-    sta belt_right
+    ; Only this routine paints a live button. A ready button with
+    ; the right ink already has an empty bar. Cooldowns use $b0.
     lda #$f0
     cpx walk_power
-    bne skill_paint
+    bne +
     lda #$70
++
+    ldy belt_cell,x
+    cmp HUD_SCREEN+40,y
+    beq skill_done
+    ldy #0
+    sty belt_left
+    sty belt_right
 skill_paint:
-    jsr skill_color
-    ldx belt_slot
-    lda belt_col,x
-    tax
+    ; X stays on the selected skill. Use its screen column directly
+    ; for the nine color cells and its bitmap offset for both timer rows.
+    ldy belt_cell,x
+!for row,1,3 {
+!for col,0,2 {
+    sta HUD_SCREEN+row*40+col,y
+}
+}
+    ldy belt_col,x
     lda belt_left
-    sta HUD_BITMAP+6,x
-    sta HUD_BITMAP+7,x
+    sta HUD_BITMAP+6,y
+    sta HUD_BITMAP+7,y
     lda belt_right
-    sta HUD_BITMAP+14,x
-    sta HUD_BITMAP+15,x
+    sta HUD_BITMAP+14,y
+    sta HUD_BITMAP+15,y
+skill_done:
     rts
 belt_left: !byte 0
 belt_right: !byte 0
-belt_slot: !byte 0
-belt_col: !byte 56,80,104,128,152,176
+belt_cell: !for i,0,5 { !byte 7+3*i }
+belt_col:  !for i,0,5 { !byte 8*(7+3*i) }
 timer_left: !byte 128,192,224,240,248,252,254,255,255,255,255,255,255,255,255,255
 timer_right: !byte 0,0,0,0,0,0,0,0,128,192,224,240,248,252,254,255
 
@@ -445,7 +443,6 @@ magnitude:
     rts
 
 ; Player color wins over dirty-cell publication while taking a hit.
-player_flash: !byte 0
 player_tint:
     ldx player_flash
     beq tint_done

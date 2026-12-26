@@ -2,18 +2,12 @@
 ; as the scripted knight. Only the input, camera triggers and powers change.
 walk_move: !byte 0
 walk_last: !byte 0
-walk_tap: !byte 0
-walk_keys: !byte 0
 walk_held: !byte 0
-walk_pick: !byte 0
-walk_cast: !byte 0
-walk_power: !byte 0
 map_sample: !byte 0
 
 ; Scan CIA1 outside the tight camera copy loop. Keep a tap until the
 ; next player turn. Power keys only select. Port B stays input. Between scans
 ; drive only the two SID paddle selector lines, selecting control port 1.
-queued_drinks: !byte 0
 pan_drink:
     lda #$ff
     sta $dc02
@@ -180,12 +174,8 @@ walk_save:
     stx walk_move
     rts
 
-action_keys: !byte 0
-held_keys: !byte 0
-walk_auto: !byte 0
 dest_x: !byte 0
 dest_y: !byte 0
-walk_retry: !byte 0
 
 walk_step:
     ; The wake step has already moved the knight. On the following

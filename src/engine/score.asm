@@ -1,6 +1,5 @@
 ; Patch the two absolute indexed reads only between scores. A normal
 ; music tick costs the same regardless of the track or screen mode.
-song: !byte 0
 lead_lo: !byte <melody,<bells,<march
 lead_hi: !byte >melody,>bells,>march
 ; Draw a permutation of all three tracks. Select a fresh direction

@@ -1,9 +1,6 @@
 ; On-machine generator. Each call does a bounded part of the work so SID,
 ; input and the split IRQ remain live. Temporary values live in the pan
 ; scratch area. Generation never overlaps a camera move or the atlas.
-generating: !byte 0
-seed: !word 1
-gen_n: !byte 0
 axis: !byte 6,16,26,36,48,60,70,80,90,100,112,122
 random:
     ; Galois LFSR. Fold the high byte into the result so consecutive
@@ -131,16 +128,17 @@ clear_world:
     lda gen_n
     clc
     adc #$80
-    sta dstptr+1
+    ; The generator owns the world while the playfield is blank.
+    ; Patch one page per pass and save a cycle on each of 16,384 cells.
+    sta clear_page+2
     ldy #0
-    sty dstptr
     ldx #3
     lda #1
--
-    sta (dstptr),y
+clear_page:
+    sta $8000,y
     iny
-    bne -
-    inc dstptr+1
+    bne clear_page
+    inc clear_page+2
     inc gen_n
     lda gen_n
     cmp #64
@@ -156,7 +154,7 @@ clear_world:
 +
     lda #1
     dex
-    bne -
+    bne clear_page
     rts
 gen_stage:
     inc generating
@@ -609,17 +607,18 @@ spawn_row:
     sta dstptr
     lda cache_hi,x
     sta dstptr+1
-    ldy #0
--
     stx gen_tile
     ldx gen_id
+    ldy #0
+-
     lda a_art,x
     sta (dstptr),y
-    ldx gen_tile
-    inc gen_id
+    inx
     iny
     cpy gw
     bcc -
+    stx gen_id
+    ldx gen_tile
     inx
     dec gh
     bne spawn_row

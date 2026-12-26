@@ -298,5 +298,5 @@ See [combat and timing](cavern-combat.md) for the normal-speed suite.
 
 | VICE 3.8 gear check | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 3,447 | 13,572 | 14,852 | 13.12% | 0 | 0 |
-| PAL | 3,272 | 13,563 | 14,843 | 24.49% | 0 | 0 |
+| NTSC | 3,548 | 12,817 | 14,097 | 17.54% | 0 | 0 |
+| PAL | 3,373 | 12,805 | 14,085 | 28.34% | 0 | 0 |

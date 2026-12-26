@@ -26,6 +26,7 @@
 !ifndef STARVE_FX { STARVE_FX = 0 }
 !ifndef GRID_PROFILE { GRID_PROFILE = 0 }
 BENCHMARK = 1
+!if WALK { !source "src/engine/zero-page.asm" }
 * = $0801
 !byte $0c,$08,$0a,$00,$9e,$32,$30,$36,$31,$00,$00,$00
 * = $080d
@@ -40,7 +41,15 @@ BENCHMARK = 1
 }
 boot:
     jsr engine_init
-!if WALK { jsr opening }
+!if WALK {
+    +init_zp zp_image_02, depth, zp_size_02
+    +init_zp zp_image_3f, seed, zp_size_3f
+    +init_zp zp_image_61, mouse_x, zp_size_61
+    jsr opening
+    ; Title F5 may use KERNAL scratch above $bf. Initialize it last.
+    +init_zp zp_image_c0, ai_x, zp_size_c0
+    +init_zp zp_image_cd, cast_type, zp_size_cd
+}
 !if WALK = 0 {
     lda #START_SCENARIO
     sta scenario
@@ -81,7 +90,7 @@ next_scenario:
     cli
 !if WALK {
     jmp test_loop
-    !if * > $8c00 { !error "Game startup overlaps title colors" }
+    !if * > zp_image_02 { !error "Game startup overlaps initial state" }
     * = drum_start
     !source "src/engine/battle.asm"
 drum_end:
@@ -101,8 +110,12 @@ c_wait_previous_publication:
     lda ready
     bne c_wait_previous_publication
 }
+!if WALK {
+    jsr a_step                ; interactive input needs no scripted turn
+} else {
     jsr engine_script
     jsr engine_step
+}
 !if FORCE_OVERLOAD {
     ; Deliberately exceed a frame, validating the external failure gate.
 !if FORCE_OVERLOAD = 2 {

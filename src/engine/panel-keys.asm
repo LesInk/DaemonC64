@@ -74,7 +74,5 @@ space_release:
     and panel_last
     sta panel_keys
     rts
-panel_keys: !byte 0
-panel_last: !byte 0
 c_sample: !byte 0
 space_held: !byte 0

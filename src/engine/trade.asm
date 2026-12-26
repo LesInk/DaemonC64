@@ -77,7 +77,6 @@ can_pay_word:
     lda gold+2
     sbc #0
     rts
-shop_price: !word 0
 trade_error:
     jmp deny
 sell_item:

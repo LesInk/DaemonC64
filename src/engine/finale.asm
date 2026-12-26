@@ -5,8 +5,6 @@ BOSS_X = 17
 BOSS_Y = 7
 BOSS_ID = 255
 BOSS_HP = 160
-victory: !byte 0
-blast_clock: !byte 0
 fire_clock: !byte 0
 fire_wave: !byte 0
 reset_floor_events:

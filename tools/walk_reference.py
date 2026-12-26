@@ -1,4 +1,5 @@
 """Frame-by-frame VICE checks against the ordinary interactive walk.prg."""
+import json
 import struct
 
 from depth_reference import verify_instruments
@@ -137,14 +138,13 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     # Make accidental writes into extension space visible. Use the current
     # link boundaries so adding code or data shortens the guard automatically.
     guards = {}
-    for start, end in [('depth_end', 'enemy_phase'), ('resident_end', 'HUD_SCREEN')]:
-        free = symbols[start]
-        length = symbols[end] - free
-        if length < 0:
-            raise AssertionError(f'{start} overlaps {end}')
-        if length:
-            guards[free] = bytes([0xa5]) * length
-            write(free, guards[free])
+    gaps = json.loads((out / 'memory.json').read_text())['gaps']
+    for label, gap in gaps.items():
+        if gap['bytes']:
+            free = symbols[label]
+            guards[free] = bytes([0xa5]) * gap['bytes']
+            # A named destination selects RAM even in the I/O window.
+            write(label, guards[free])
     if monitor.resource_int('JoyPort1Device') != 3:
         raise AssertionError('Expected 1351 on control port 1')
 
@@ -1393,6 +1393,13 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         tx,ty=target
         dx,dy=abs(tx-sx),abs(ty-sy)
         length=2*(dx+dy)
+        # Mark one previously discovered cell in every byte. Independently
+        # project the 32x18 destination into the 32x32 discovery bitmap.
+        known = bytearray([0x08] * 128)
+        write('map_known', bytes(known))
+        for y in range(ty, ty+18):
+            for x in range(tx, tx+32):
+                known[(y//4)*4 + x//32] |= 0x80 >> ((x//4) % 8)
         write('smooth',smooth)
         for name,value in dict(a_min_y=min(sy,ty),a_min_x=min(sx,tx),
                                a_vertical_pan=int(dy!=0),a_pan_height=18+dy,
@@ -1402,6 +1409,8 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             write(name,value)
         advance((18+dy+1)//2)
         expect('a_mode',2)
+        if plane('map_known',128) != known:
+            raise AssertionError(f'Incorrect discovery mask at {target=} {smooth=}')
         checkpoint=monitor.command(0x12,struct.pack('<HHBBBBB',addr,addr,1,1,4,0,0))
         next_top()
         for i in (range(length+1) if smooth else (0,length)):
@@ -1446,7 +1455,9 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     # path which must prime its own addresses without an edge frame.
     # Muting music on the long pans makes the copy start earlier, the
     # worst case for tearing when a band catches up to the raster.
-    for start,target in [((0,0),(0,7)), ((20,0),(32,0)), ((0,27),(0,39))]:
+    # The rightmost views reveal nine map pixels through column 31.
+    for start,target in [((0,0),(0,7)), ((20,0),(32,0)), ((0,27),(0,39)),
+                         ((93,0),(95,0))]:
         write('coarse_x',start[0])
         write('coarse_y',start[1])
         write('a_anchor',centers.index(start))

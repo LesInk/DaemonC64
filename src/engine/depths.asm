@@ -1,15 +1,10 @@
 ; One generated floor is resident. The shop suspends the first floor.
 ; Both stair tiles and keyboard edges feed the same transition here.
 DEPTH_COUNT = 16
-depth: !byte 1
 ascending: !byte 0
-stair_cmd: !byte 0
-travel_edge: !byte 0
 travel_held: !byte 0
-campaign: !word 1
 family: !byte 0,0,0
 tactic: !byte 0,1,2
-room_style: !byte 0
 
 ; PA5 selects the C64 + and - keys. Reject PB0 grounded outside
 ; this row by the mouse. The released sample also rejects PB3 noise.

@@ -57,8 +57,6 @@ skip_turn:
     bne next_turn
 turns_done:
     rts
-turns_left: !byte 0
-hit_used: !byte 0
 
 try_cast:
     ldx walk_cast
@@ -81,20 +79,17 @@ cast_space:
     ; Don't replace existing missiles, including those from enemies.
     ; Wait for enough slots to emit the complete chosen formation.
     sta mana_after
+    ; Count down the free slots needed without pushing the accumulator
+    ; for every occupied slot. A partial formation still costs no mana.
+    lda walk_count,x
+    sta g_tmp
     ldy #15
-    lda #0
 -
-    pha
     lda shot_life,y
     bne +
-    pla
-    clc
-    adc #1
-    cmp walk_count,x
-    bcs cast_ready
-    pha
+    dec g_tmp
+    beq cast_ready
 +
-    pla
     dey
     bpl -
 cast_done:
@@ -145,17 +140,16 @@ request_sound:
 ; logical slot so that an eighth visible missile is never starved by the
 ; seven hardware sprites available behind the crosshair.
 missiles:
-    lda #8
-    sta bolts_left
     lda #0
     sta shown
     lda a_play
     and #15
+    sta first_bolt
     tax
 bolt_loop:
-    stx bolt_index
     lda shot_life,x
     beq bolt_skip
+    stx bolt_index
     ; Leave time for a collision, its dirty cells and the lower border.
     ; The starting slot rotates, so deferred missiles get another turn.
     jsr sample_budget
@@ -165,16 +159,19 @@ bolt_loop:
 +
     jsr advance_bolt
     lda victory
-    beq bolt_skip
-    rts
+    bne bolts_done
+    ldx bolt_index
 bolt_skip:
-    lda bolt_index
-    clc
-    adc #2
+    ; Eight advances by two return to the first slot, including wrap.
+    ; Empty slots never spill X to RAM or touch the stack.
+    inx
+    inx
+    txa
     and #15
     tax
-    dec bolts_left
+    cpx first_bolt
     bne bolt_loop
+bolts_done:
     rts
 
 !macro integrate .frac,.whole,.velocity {
@@ -319,8 +316,7 @@ bolt_show:
     lsr
     lsr
     lsr
-    clc
-    adc g_tmp
+    ora g_tmp                ; top three fractional bits fill the low three zeros
     cmp #14
     bcc bolt_end
     cmp #132
@@ -343,8 +339,7 @@ bolt_show:
     lsr
     lsr
     lsr
-    clc
-    adc g_tmp
+    ora g_tmp                ; top three fractional bits fill the low three zeros
     cmp #6
     bcc bolt_end
     cmp #250
@@ -378,8 +373,7 @@ damage_school: !byte PHYSICAL,PHYSICAL,FIRE,ARCANE,ARCANE,ARCANE,PHYSICAL,FIRE,F
 incoming_type: !byte 0
 outgoing_type: !byte 0
 shown: !byte 0
-bolts_left: !byte 0
-bolt_index: !byte 0
+first_bolt: !byte 0
 
 ; The list indexed by top row turns an impact into a stable monster ID.
 ; Every enemy tile, even the transparent tile between a dragon's legs,

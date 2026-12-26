@@ -2,15 +2,7 @@
 ; and drums on floor 16. The title, town and victory use voice 1 alone.
 ; Voice 3 stays available for effects.
 ; Each score chooses both instruments once at entry, before the first tick.
-music_loops: !byte 4
-music_clock: !byte 1
-music_index: !byte 255
-music_rest: !byte 0             ; number of half seconds remaining
-music_volume: !byte 1
 fx_tone: !byte 0
-fx_pending: !byte 0
-fx_time: !byte 0
-fx_priority: !byte 0
 sound_init:
     jsr sound_pause
     lda music_volume

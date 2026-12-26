@@ -84,7 +84,6 @@ return_from_death:
     sta a_anchor
     sta a_queue
     sta a_actor
-    sta a_art_index
     sta heal_id
     lda depth
     cmp #DEPTH_COUNT

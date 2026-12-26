@@ -3,7 +3,6 @@
 ; TL 128+4*type+level[1:0]   TR 208+2*rank+level[4]
 ; BL 168+4*type+level[3:2]   BR 224+2*rank+level[4]
 ; Type is zero-based here. The duplicated bit keeps both rows symmetric.
-box_cells: !fill 4,0
 box_base: !byte 0
 box_pair: !byte 0
 box_tile: !byte 0

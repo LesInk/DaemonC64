@@ -1,6 +1,5 @@
 ; Select the trait before dispatch. Only Burning needs a snapshot
 ; of its position. Keep this off the movement path for ordinary actors.
-turn_trait: !byte 255
 volley_size: !byte 0
 trail_x: !byte 0
 trail_y: !byte 0

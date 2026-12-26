@@ -28,12 +28,9 @@ pack_game:
     sta SAVE_META+67,x
     dex
     bpl -
-    ; Share the field address tables between the two transfer directions.
-    ldy #0
-    ldx #len(fields)-1
+    ldx #SAVE_FIELDS-1
 -
-    jsr field_address
-    lda (srcptr),y
+    lda depth,x
     sta SAVE_META+13,x
     dex
     bpl -
@@ -73,20 +70,10 @@ unpack_game:
     sta levels,x
     dex
     bpl -
-    ldy #0
-    ldx #len(fields)-1
+    ldx #SAVE_FIELDS-1
 -
-    jsr field_address
     lda SAVE_META+13,x
-    sta (srcptr),y
+    sta depth,x
     dex
     bpl -
     rts
-field_address:
-    lda field_lo,x
-    sta srcptr
-    lda field_hi,x
-    sta srcptr+1
-    rts
-field_lo: !for i,0,len(fields)-1 { !byte <fields[i] }
-field_hi: !for i,0,len(fields)-1 { !byte >fields[i] }

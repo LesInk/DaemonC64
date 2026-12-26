@@ -1,6 +1,4 @@
 ; Permanent hover text yields only to brief priority events.
-hud_target: !byte 0
-hud_time: !byte 0
 hud_value: !byte 255
 hud_empty:
     lda hud_time

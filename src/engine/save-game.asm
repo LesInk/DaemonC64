@@ -8,8 +8,7 @@ restore_seed: !byte 0
 SAVE_BASE = $6300
 SAVE_META = $6700
 SAVE_CHECK = $67fe
-!set fields = [depth,difficulty,walk_power,scrolls,campaign,campaign+1,gold,gold+1,gold+2,potions,potions+1,char_level,xp,xp+1,unspent,permanent,permanent+1,permanent+2,permanent+3,health,mana,town_ready,stock_depth]
-; Both directions share the same field order and scratch layout.
+; The 23 scalar bytes match the contiguous block at depth in zero-page.asm.
 disk_pause:
     sei
     lda #0

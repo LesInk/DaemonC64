@@ -216,7 +216,9 @@ town pitches with the 15 pitches from the matching table.</p>
 <h2 id="frame-scheduling-and-memory">Frame scheduling and memory</h2>
 <ul>
 <li><code>anchors.asm</code> runs input, the HUD, movement, combat and a final dirty-cell
-flush. The knight can move every eight active frames, or four with Stride. Pans freeze
+flush. Each queued cell holds the final glyph and ink. During the bottom
+border the CPU copies both without decoding the tile again. The knight
+can move every eight active frames, or four with Stride. Pans freeze
 combat and preserve shots. The tight copy loop samples the mouse and
 buffers Q/E. Hold movement or fire through the pan to resume.
 The keyboard scanner checks that the shared PB4 line is released
@@ -244,7 +246,8 @@ A straight Bolt travels up to 15.75 cells. Formations wait for enough
 slots. Holding fire retries without spending mana on rejected casts.</li>
 <li><code>walk-hud.asm</code> changes one bitmap row per bulb per tick. Color bands
 move up the liquid. A cast updates its slot immediately and the regular
-pass refreshes one of the six cooldown bars per tick. The high-resolution
+pass checks one of the six cooldown bars per tick. A ready button
+with the correct color skips the redraw. The high-resolution
 HUD reuses sprites 6 and 7 for the yellow diamond and cyan viewport below
 the playfield. <code>music.asm</code> reserves SID voice 3 for effects.
 Player damage takes priority over monster hits and shots.
@@ -301,12 +304,14 @@ Preparation resolves each world row into separate character and color
 rows. This lets a sword of any rarity use the same four glyphs. A full
 copy reads both planes directly. The two loads take the same number of
 cycles as the previous character load and indexed palette lookup.</p>
-<p>The code runs in RAM. Preparation and light vertical frames select
-the source pages. Each full copy updates the low address bytes in
-seven groups of rows that share offsets. The
+<p>The main loop patches the source addresses during preparation and on
+the lighter vertical frames. Each full copy sets X to the horizontal
+offset plus ten and Y to ten at the start of each band. Both count
+down, which lets the source move while the destination stays fixed.
+This removes 108 operand writes from each full copy. The
 <a href="../../src/engine/pan-rows.asm">row tables</a> keep each indexed read inside
-one page. Only the main loop patches the operands. The scripted
-anchor and dungeon tours retain their original copy code.</p>
+one page. The scripted anchor and dungeon tours retain their original
+copy code.</p>
 <p>During a vertical pan, every second frame needs a full 18-row copy. On the other
 frames the camera can prepare the extra bottom row. When moving up,
 the code waits for the current bottom row to be fetched before reusing
@@ -334,11 +339,13 @@ range, capacity, regeneration, attack poses, fire trails, a complete score, trac
 damage, gold, potions, enemy patterns, a crowded fight, both camera axes,
 map discovery and restoration. A separate fixture mixes 55 terrain, actor
 and supply IDs with 2x2 equipment at different levels and rarities.
-It checks every visible playfield pixel in 142 frames per model,
-including items clipped at either edge, both directions on each axis, the longest 12-cell
-sweeps and direct jumps. It checks that the header and HUD stay fixed
-and verifies both the free space below enemy RAM and the large free block
-before the HUD matrix. The automated run mutes host audio.
+It checks every visible playfield pixel in 156 frames per model,
+including items clipped at either edge, both directions on each axis,
+the longest 12-cell sweeps and direct jumps. At the eastern edge it
+checks both partial bytes of the minimap against the visible world
+cells. It also checks that the header and HUD stay fixed and that
+every <a href="capacity.html">measured memory gap</a> retains its guard bytes.
+The automated run mutes host audio.
 The <a href="depths.html#repeat-the-tour">floor tour</a> checks each lead and drum
 trigger over a full battle loop. It also verifies that the victory
 melody stops at the last step.
@@ -361,24 +368,28 @@ interactive build.</p>
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">11,290</td>
-<td style="text-align:right">14,052</td>
-<td style="text-align:right">15,332</td>
-<td style="text-align:right">10.31%</td>
+<td style="text-align:right">11,358</td>
+<td style="text-align:right">13,642</td>
+<td style="text-align:right">14,922</td>
+<td style="text-align:right">12.71%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">10,137</td>
-<td style="text-align:right">14,032</td>
-<td style="text-align:right">15,312</td>
-<td style="text-align:right">22.10%</td>
+<td style="text-align:right">10,205</td>
+<td style="text-align:right">13,627</td>
+<td style="text-align:right">14,907</td>
+<td style="text-align:right">24.16%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 </tbody>
 </table></div>
+<p>For comparison, running the same expanded camera checks against
+<code>9d15c8c</code> took a peak of 14,057 cycles on NTSC (10.28% reserve) and
+13,988 on PAL (22.32%). The new peaks save 415 and 361 cycles
+respectively. The game still runs at one tick per video frame.</p>
 <p>The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the
 listed scenarios. They cannot establish a bound for every possible input

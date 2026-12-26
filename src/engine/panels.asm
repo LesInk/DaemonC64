@@ -502,7 +502,6 @@ shop_bottom:
     lda shop_labels-13,x
     jmp ui_label
 shop_labels: !byte 7,8,5,6,10
-ui_index: !byte 0
 character_grid:
     cpx #12
     bcs +

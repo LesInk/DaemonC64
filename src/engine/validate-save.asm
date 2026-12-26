@@ -10,7 +10,7 @@ check_save:
     lda SAVE_META+12
     cmp #1
     bne invalid_save
-    ldx #len(fields)-1
+    ldx #SAVE_FIELDS-1
 -
     lda SAVE_META+13,x
     cmp save_lower,x
@@ -86,7 +86,7 @@ check_type:
     rts
 save_lower: !byte 1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,4,4,4,4,1,0,0,1
 save_upper: !byte 16,2,5,4,255,255,255,255,255,4,4,32,255,255,31,96,96,96,96,255,255,1,16
-!if * != save_upper+len(fields) { !error "Update save limits" }
+!if * != save_upper+SAVE_FIELDS { !error "Update save limits" }
 
 ; Two running sums cover the entire record except their stored values.
 ; Reading a file never executes the two address bytes in its PRG header.

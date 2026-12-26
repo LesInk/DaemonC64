@@ -30,6 +30,8 @@ class Monitor:
     def __init__(self, sock, deadline):
         self.sock, self.deadline, self.request = sock, deadline, 0
         self.last_notice = time.monotonic()
+        self.work_probe = None
+        self.work_cycles = []
         sock.settimeout(1)
 
     def exact(self, count):
@@ -90,7 +92,13 @@ class Monitor:
         while True:
             kind, _, data = self.receive()
             if kind == 0x62:
-                return struct.unpack_from('<H', data)[0]
+                pc = struct.unpack_from('<H', data)[0]
+                if self.work_probe and pc == self.work_probe[0]:
+                    # VICE is already stopped here. Read the completed CIA
+                    # measurement without putting profiler code in the PRG.
+                    raw = self.memory(self.work_probe[1], 2, 1)
+                    self.work_cycles.append(int.from_bytes(raw, 'little'))
+                return pc
 
     def screenshot(self, path):
         data = self.command(0x84, b'\x01\x00')
@@ -324,15 +332,15 @@ def report_game_space(symbols, out):
         ('resident_end', 'HUD_SCREEN'),
         ('hover_end', 'PAN_BASE'),
         ('panels_end', 'grid_fx_pointer'),
-        ('effects_end', 'music_loops'),
+        ('effects_end', 'music_start'),
         ('music_end', 'HUD_BITMAP'),
         ('depth_end', 'enemy_phase'),
         ('panel_data_end', 'combat_step'),
         ('combat_end', 'a_move_region'),
         ('trade_end', 'a_single'),
-        ('panel_keys_end', 'hud_target'),
+        ('panel_keys_end', 'hud_start'),
         ('options_end', 'A_SAVED'),
-        ('tips_end', 'aim_x'),
+        ('tips_end', 'aim_start'),
         ('score_end', 'vectors_start'),
     )
     gaps = {}
@@ -503,9 +511,20 @@ def run_model(args, model, out):
             raise RuntimeError('Unexpected VICE speed/initial-warp/autostart-warp settings')
         if args.check_play:
             from walk_reference import verify
+            if args.profile_work:
+                monitor.work_probe = symbols['finish_work'], symbols['last_cycles']
             result = verify(monitor, symbols, model, out, PERIOD[model], tail_allowance, args.check_depths,
                             args.check_gear, args.check_balance, args.check_builds, args.check_campaign,
                             args.campaign_seed, args.field_supplies, args.check_save, args.restock)
+            if args.profile_work:
+                samples = monitor.work_cycles
+                if not samples:
+                    raise AssertionError('No frame timer samples at finish_work')
+                (out / 'work.json').write_text(json.dumps(samples) + '\n')
+                n = len(samples)
+                result['work_profile'] = dict(samples=n, total=sum(samples),
+                                              mean=round(sum(samples)/n, 1),
+                                              p95=sorted(samples)[(95*n-1)//100])
             report['scenarios'].append(result)
             report['frames'] = result['frames']
             report['pass'] = True
@@ -773,6 +792,8 @@ def main():
     parser.add_argument('--check-balance', action='store_true', help='stage full-health boss fights in accelerated VICE')
     parser.add_argument('--check-gear', action='store_true', help='exercise gear, drops and powers in accelerated VICE')
     parser.add_argument('--check-depths', action='store_true', help='tour all floors and test monster tactics in accelerated VICE')
+    parser.add_argument('--profile-work', action='store_true',
+                        help='sample the CIA timer at playable test checkpoints into work.json')
     parser.add_argument('--check-play', action='store_true', help='run automated combat, 1351, exploration and timing checks on the playable PRG')
     parser.add_argument('--save-dir', type=Path, help='drive 8 directory for interactive play (default .local/saves)')
     parser.add_argument('--play', action='store_true', help='interactive dungeon with WASD and 1-6, no timed finish')
@@ -809,6 +830,8 @@ def main():
             parser.error('--check-play runs the playable build automatically. Omit --play and --build-only.')
         args.play = True
         args.output = args.output or ROOT / 'build' / 'walk-check'
+    if args.profile_work and not args.check_play:
+        parser.error('--profile-work requires a playable --check-* test')
     if args.save_dir and (not args.play or args.check_play or args.build_only):
         parser.error('--save-dir requires interactive play')
     if args.dev and (not args.play or args.check_play):

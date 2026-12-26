@@ -1,12 +1,6 @@
 ; Level and permanent attributes belong to the campaign, not the floor.
 ; Keep the four proposed values isolated from both the committed values
 ; and the derived combat ratings until the player confirms all five.
-char_level: !byte 1
-xp: !word 0
-unspent: !byte 0
-permanent: !fill 4,4
-draft: !fill 4,0
-draft_left: !byte 0
 stat_limit: !byte 0
 old_sheet: !byte 0
 ; Rows indexed by floor 1..16. Keep roughly the same total campaign
@@ -43,8 +37,6 @@ reset_progress:
 xp_targets:
     !word 54,62,71,82,94,109,125,144,165,190,218,251,289,332,382,439,505,581,668,769,884,1016,1169,1344,1546,1778,2044,2351,2704,3109,3575
     !word 0
-xp_target: !word 0
-xp_scaled: !word 0
 xp_segments: !byte 0
 gain_xp:
     lda char_level
