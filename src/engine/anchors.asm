@@ -16,7 +16,7 @@ a_top = $2f
 a_actor = $30
 a_n = $31
 a_edge = $32
-a_art_index = $33
+!if WALK = 0 { a_art_index = $33 }
 a_rows = $34
 a_columns = $35
 a_first = $36
@@ -32,6 +32,7 @@ a_pair = $3a
 a_strip = $3c
 !if WALK {
 a_strip_x = $3e
+terrain_class = $0380         ; see attack_tables in tools/cavern_art.py
 
 ; Floor generation shares coordinates with item placement and loot.
 gx = $46
@@ -130,7 +131,7 @@ a_next: !byte 0
 a_queue: !byte 0
 a_probe: !byte 0
 }
-a_tick: !byte 0
+!if WALK = 0 { a_tick: !byte 0 }
 grid_reset:
 !if DUNGEON & (WALK = 0) { jsr a_room_number }
     lda #7
@@ -204,12 +205,11 @@ a_restore_row:
     sta srcptr+1
     ldx row_index
     lda screen_lo,x
-    sec
-    sbc #1
+!if WALK = 0 { sec : sbc #1 }
     sta dstptr
     sta map_a
     lda screen_hi,x
-    sbc #0
+!if WALK = 0 { sbc #0 }
     sta dstptr+1
     clc
     adc #$94
@@ -287,10 +287,12 @@ input_done:
     bne +
     inc step_count+1
 +
+!if WALK = 0 {
     inc render_count
     bne +
     inc render_count+1
 +
+}
 !if WALK {
     lda generating
     beq +
@@ -325,11 +327,9 @@ a_gameplay:
 !if WALK = 0 {
     lda #255
     sta grid_fx_enable
-}
     lda a_play
     and #31
     sta a_tick
-!if WALK = 0 {
     inc a_play
     bne +
     inc a_play+1
@@ -522,6 +522,13 @@ entrance_coin:
 +
     sta $8203
     rts
+    !source "src/engine/inspect.asm"
+    ; Round cumulative frame counts so each 16-step group lasts
+    ; 1.5 seconds and the full 256-step loop lasts 24 seconds.
+battle_frames:
+    !for i,1,16 {
+        !byte (i*3*HALF_SECOND/16)-((i-1)*3*HALF_SECOND/16)
+    }
 resident_end:
     !if * > HUD_SCREEN { !error "Game code overlaps HUD matrix" }
 } else {

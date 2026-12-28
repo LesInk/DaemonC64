@@ -28,7 +28,6 @@ box_cells = digits4+4
 skill_max: !byte HALF_SECOND*2/5,16,24,HALF_SECOND*6,64,128
 skill_shift: !byte 0,0,1,4,2,3
 skill_damage: !byte 4,6,10,7,8,10
-shot_cursor: !byte 0
 game_init:
     lda #0
     tax
@@ -265,7 +264,6 @@ collect_next:
     lda on_stair
     sta stair_lock
     rts
-collect_plane: !byte >A_SAVED
 
 ; HP and MP are consecutive pairs in all four tables.
 drink_potion:
@@ -467,17 +465,16 @@ player_tint:
     sec
     sbc coarse_x
     tay
-    dey
     pla
     sta (dstptr),y
     iny
     sta (dstptr),y
-    pha
+    tax
     tya
     clc
     adc #40
     tay
-    pla
+    txa
     sta (dstptr),y
     dey
     sta (dstptr),y

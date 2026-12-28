@@ -1,6 +1,5 @@
 ; Interactive dungeon. The player has the same 2x2 collision and underlay
 ; as the scripted knight. Only the input, camera triggers and powers change.
-walk_move: !byte 0
 walk_last: !byte 0
 walk_held: !byte 0
 map_sample: !byte 0
@@ -185,13 +184,15 @@ walk_step:
     dec skip_step
     rts
 +
-    lda a_tick
-    ldx power+10
-    beq +
-    and #3
-+
+    ; a_play still holds the pre-combat tick. Stride halves the period.
+    lda a_play
     and #7
+    beq walk_ready
+    ldx power+10
+    beq walk_done
+    and #3
     bne walk_done
+walk_ready:
     ldx walk_tap
     bne walk_manual
     ldx walk_move

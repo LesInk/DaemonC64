@@ -233,12 +233,14 @@ reset_skill_colors:
     cpx #6
     bne reset_skill_colors
     lda #0
-    sta front
+!if WALK = 0 { sta front }
     sta fine_front
     sta step_count
     sta step_count+1
+!if WALK = 0 {
     sta hud_updates
     sta hud_updates+1
+}
     sta collisions
     sta collisions+1
 !if WALK = 0 {
@@ -1454,28 +1456,35 @@ completed: !word 0
 !if WALK = 0 {
 camera_x: !byte 64
 camera_y: !byte 128
-}
 front: !byte 0
 step_count: !word 0
 hud_updates: !word 0
 collisions: !word 0
+}
 min_frame_cycles: !word $ffff
 max_frame_cycles: !word 0
+!if WALK {
+; Gameplay publishes one render per step. Keep both monitor names
+; for that counter. The scripted benchmarks have a separate record.
+render_count = step_count
+} else {
 render_count: !word 0
 !word 0
 
+; The playable build puts these in the interrupt workspace in zero page.
 tick_valid: !byte 0
 tick_now: !word 0
 tick_previous: !word 0
 tick_interval: !word 0
 pending: !byte 0
+}
 ready: !byte 0
 running: !byte 0
 armed: !byte 0
-measuring: !byte 0
+!if WALK = 0 { measuring: !byte 0 }
 warm_count: !word 0
 last_cycles: !word 0
-start_timer: !fill 4,0
+!if WALK = 0 { start_timer: !fill 4,0 }
 end_timer: !fill 4,0
 split_stage: !byte 0
 irq_lines: !byte 40
@@ -1484,14 +1493,10 @@ fine_back: !byte 0
 !if WALK = 0 {
 coarse_x: !byte 0
 coarse_y: !byte 0
-}
-!if WALK = 0 {
 camera_speed: !byte 1
 world_origin_x: !byte 0
 world_origin_y: !byte 0
-}
 row_index: !byte 0
-!if WALK = 0 {
 glyph_phase: !byte 0
 glyph_pair: !byte 0
 glyph_row: !byte 0
@@ -1504,8 +1509,6 @@ ui_cursor: !byte 0
 ui_age: !fill 8,0
 selected_skill: !byte $ff
 next_skill: !byte 0
-}
-!if WALK = 0 {
 paint_color: !byte 0
 color_offset: !byte 0
 map_previous: !word 0
@@ -1513,10 +1516,8 @@ map_pixel_x: !byte 0
 world_y: !byte 0
 world_x: !byte 0
 tile_value: !byte 0
-}
 actor_x: !fill 8,0
 actor_y: !fill 8,0
-!if WALK = 0 {
 actor_vx: !fill 8,1
 actor_vy: !fill 8,1
 actor_start_x: !byte 100,75,125,150,175,200,225,245
@@ -1546,14 +1547,29 @@ subtitle: !scr "camera   0    64x64 dungeon             "
 title: !scr "daemonc64 blockout   64x64 tiles      00  "
 subtitle: !scr "scenario 0    frame-sync test            "
 }
+; Together the two 128-entry arrays occupy one whole page. Placing
+; the actor counters after them avoids a carry on rows 110..127.
+!if WALK {
+    !if * > $0c00 { !error "IRQ data crosses row-address page" }
+    * = $0c00
+}
 cache_lo: !for row,0,127 { !byte (row & 1)*128 }
 cache_hi: !for row,0,127 { !byte $80+(row >> 1) }
 !if WALK = 0 {
 tile_lo: !for row,0,63 { !byte <($c000+row*64) }
 tile_hi: !for row,0,63 { !byte >($c000+row*64) }
 }
-screen_lo: !for row,0,17 { !byte <($4400+(row+FIELD_ROW)*40+4) }
-screen_hi: !for row,0,17 { !byte >($4400+(row+FIELD_ROW)*40+4) }
+!if WALK {
+actor_x: !fill 8,0
+actor_y: !fill 8,0
+collisions: !word 0
+    ; Include the extra left column fetched during a fine scroll.
+    FIELD_COLUMN = 3
+} else {
+    FIELD_COLUMN = 4
+}
+screen_lo: !for row,0,17 { !byte <($4400+(row+FIELD_ROW)*40+FIELD_COLUMN) }
+screen_hi: !for row,0,17 { !byte >($4400+(row+FIELD_ROW)*40+FIELD_COLUMN) }
 !if WALK = 0 {
 hud_lo: !byte <$7cd8,<$7db0,<$7e38,<$7e50,<$7e68,<$7e80,<$7e98,<$7eb0
 hud_hi: !byte >$7cd8,>$7db0,>$7e38,>$7e50,>$7e68,>$7e80,>$7e98,>$7eb0

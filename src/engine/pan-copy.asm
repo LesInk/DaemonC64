@@ -30,12 +30,6 @@
 
 a_copy_strip:
 a_draw_strip:
-    ; X walks from offset+10 to offset within each eleven-cell group.
-    ; The camera supplies a fresh offset on every frame.
-    lda a_strip_x
-    clc
-    adc #10
-    sta a_strip_x
     +copy_band 0,2
     +copy_band 2,2
     +copy_band 4,2
@@ -65,43 +59,49 @@ strip_pointers:
     sta map_a+1
     rts
 
-; Set both halves of each source address on the preparation or edge
-; frame. The three groups each start 11 cells further along the strip.
-; Y advances 12 bytes per pair of source and destination instructions.
-; An indexed source never crosses a page, even on the longest sweep.
+; Patch the next copy on a preparation or edge frame. Y visits the
+; six load instructions in each row (three glyph/ink pairs). The row
+; tables share a page so a single set of 18 stores serves both planes.
+; No other movement or collision probe is active while the view pans.
 pan_pages:
     jsr strip_index
+    stx a_edge
+    txa
+    clc
+    adc #(a_strip_ink-a_strip_hi)
+    sta a_n
     ldy #0
     sty g_tmp
 patch_group:
 !for r,0,17 {
     lda a_strip_hi+r,x
     sta pan_loads[r*3]+1,y
-    lda a_strip_ink+r,x
-    sta pan_loads[r*3]+7,y
 }
-    ; The low bytes repeat every seven rows in each orientation.
+    ; The low bytes repeat every seven rows in either orientation.
     ; The largest possible sum is 198+22, so carry stays clear.
+    ldx a_edge
     clc
 !for slot,0,6 {
     lda a_strip_lo+slot,x
     adc g_tmp
 !for r,0,17 {
-    !if (r % 7) = slot {
-        sta pan_loads[r*3],y
-        sta pan_loads[r*3]+6,y
-    }
+    !if (r % 7) = slot { sta pan_loads[r*3],y }
 }
 }
     tya
-    adc #12
+    adc #6
     tay
     cpy #36
-    beq +
+    bcs patch_done
+    and #2                   ; set at offsets 6, 18 and 30 (ink)
+    beq patch_chars
+    ldx a_n
+    jmp patch_group
+patch_chars:
     lda g_tmp
-    adc #11                  ; CPY left carry clear
+    adc #11                  ; CPY left carry clear, X is the glyph index
     sta g_tmp
     jmp patch_group
-+
+patch_done:
     rts
 pan_copy_end:

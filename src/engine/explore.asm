@@ -1,7 +1,6 @@
 ; Discovery uses a 32x32 mask and an immutable wall bitmap at $7e00.
 ; Reveal one row per frozen preparation frame. The live map is the AND
 ; of terrain with discovery. Never expose the rest of the destination.
-map_line: !byte 0
 map_mx: !byte 0
 map_my: !byte 0
 map_vx: !byte 0
@@ -177,15 +176,10 @@ map_frame:
     jmp map_advance
 map_draw:
     lda screen_lo,x
-    sec
-    sbc #1
     sta dstptr
-    lda screen_hi,x
-    sbc #0
-    sta dstptr+1
-    lda dstptr
     sta srcptr
-    lda dstptr+1
+    lda screen_hi,x
+    sta dstptr+1
     clc
     adc #$94
     sta srcptr+1
@@ -340,7 +334,7 @@ map_marker:
     lda map_col
     lsr
     clc
-    adc #8
+    adc #9
     tay
     lda dstptr+1
     clc

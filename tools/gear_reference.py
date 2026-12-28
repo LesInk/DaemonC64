@@ -572,6 +572,44 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
                 expect('tip',144+index)
         picture('full-'+str(rank))
         sheet(0)
+    # Freeze the simulation in the inventory while both bulbs continue
+    # to animate. Check every byte against the geometry rather than the
+    # game's scale, address or art tables. Reverse a partially filled bulb
+    # before it settles, then hold both stable for two extra frames.
+    sheet(2)
+    hp, mp = plane('max_hp',2)
+    for resource, table in ((hp,'hp_scale'), (mp,'mp_scale')):
+        if plane(table,26) != bytes(resource*i//25 for i in range(26)):
+            raise AssertionError(f'Equipment failed to rebuild {table}')
+    def bulb_rows(health, mana, ticks, expected):
+        write('health',bytes((health,mana)))
+        advance(ticks)
+        if plane('orb_rows',2) != bytes(expected):
+            actual = tuple(plane('orb_rows',2))
+            raise AssertionError(f'Liquid levels at {health=} {mana=} {ticks=}: {actual} != {expected}')
+        bitmap = plane('HUD_BITMAP',1600)
+        for offset, rows in zip((8,224), expected):
+            for y in range(10,35):
+                start = 320*(y//8) + y%8 + offset
+                for col in range(4):
+                    ink = 0
+                    for bit in range(8):
+                        x = 8 + col*8 + bit
+                        r2 = (x-24)**2 + (y-22)**2
+                        liquid = y >= 35-rows and r2 < 169 and (x-19)**2+(y-16)**2 > 5
+                        if 196 <= r2 <= 256 or liquid:
+                            ink |= 128 >> bit
+                    if bitmap[start+col*8] != ink:
+                        raise AssertionError(f'Incorrect orb pixels at {offset=} {rows=} {y=} {col=}')
+    bulb_rows(0,0,25,(0,0))
+    bulb_rows(hp,mp,4,(4,4))
+    bulb_rows(0,mp,2,(2,6))
+    bulb_rows(hp,mp,25,(25,25))
+    half_hp, half_mp = hp//2, mp//2
+    middle = ((25*half_hp+hp-1)//hp, (25*half_mp+mp-1)//mp)
+    bulb_rows(half_hp,half_mp,27,middle)
+    sheet(0)
+
     # A unique sword heals on melee, while a defender with Stone can
     # absorb a goblin strike. The bow and spell paths use separate stats.
     arena(2,7)
@@ -665,27 +703,44 @@ def check_items(monitor, symbols, out, advance, read, write, expect, plane,
         expect('panel',0)
         expect('held',0)
 
-    for left in (True,False):
+    # Fire and right Shift share PB4. Start a click at two points in
+    # the frame, with and without Shift. When the button goes down
+    # mid-scan the previous clean right Shift reading must survive.
+    for modifier,mid_scan in ((None,False),(None,True),('left',False),
+                              ('right',False),('right',True)):
         arena()
+        write('game_started',1)
         write('skill_delay',bytes(6))
         cell(19,6)
         expect('mouse_target',0)
-        if not left:
+        if modifier=='right':
             key('shift',16)
-        write(0xdc01,239)
-        write(0xdc03,16)
-        if left:
+        if mid_scan:
+            key('shift',0,16)  # button starts after mouse_read, stays down
+        else:
+            write(0xdc01,239)
+            write(0xdc03,16)
+        if modifier=='left':
             key('left_shift',128,16)
         else:
             advance()
         write(0xdc03,0)
-        expect('mouse_fire',1)
-        expect('walk_auto',0)
-        if not any(plane('shot_life')):
-            raise AssertionError('Shift+click did not fire on empty ground')
-        advance(10)
-        expect('a_x',5)
-        expect('a_y',5)
+        expect('mouse_click',16)
+        expect('mouse_fire',int(modifier is not None))
+        expect('walk_auto',int(modifier is None))
+        if modifier is None:
+            expect('dest_x',19)
+            expect('dest_y',6)
+            advance(10)
+            expect('mana',100)
+            if read('a_x')<=5 or any(plane('shot_life')):
+                raise AssertionError('Ground click should walk without firing')
+        else:
+            if not any(plane('shot_life')):
+                raise AssertionError('Shift+click did not fire on empty ground')
+            advance(10)
+            expect('a_x',5)
+            expect('a_y',5)
 
     # Drive the real R/F keys, including cooldown, release and equipment.
     for upgraded in (False,True):

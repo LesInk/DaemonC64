@@ -8,8 +8,8 @@ a_min_y: !byte 0
 a_len: !byte 0
 a_progress: !byte 0
 a_strip_x: !byte 0
-}
 a_strip_y: !byte 0
+}
 !if WALK = 0 { a_prep_row: !byte 0 }
 !if WALK {
 PAN_BASE = $6000
@@ -94,8 +94,10 @@ a_next_door:
 }
 !if DUNGEON {
 a_pan_width: !byte 0
+!if WALK = 0 {
 a_pan_height: !byte 0
-!if WALK = 0 { a_vertical_pan: !byte 0 }
+a_vertical_pan: !byte 0
+}
 }
 a_start_pan:
     sta a_target
@@ -203,6 +205,14 @@ a_ready_pan:
     bne +
     inc a_mode
 !if WALK {
+    ; Vertical copies always start at strip column zero. Invalidate
+    ; the horizontal cache so the first step and every jump draw fully.
+    lda #10
+    ldx a_vertical_pan
+    bne ++
+    lda #$ff
+++
+    sta a_strip_x
     lda smooth
     beq a_jump
     lda a_vertical_pan
@@ -240,6 +250,48 @@ pan_jump_pages:
 
 a_scroll:
     inc a_progress
+!if WALK {
+    lda a_vertical_pan
+    bne a_vertical_offset
+    ; A horizontal half step often changes only D016. If the 33
+    ; columns already match, keep them and publish the new fine X.
+    ; Use the actual strip position so both directions and jumps work.
+    lda a_progress
+    ldy coarse_x
+    cpy a_min_x
+    beq +
+    lda a_len
+    sec
+    sbc a_progress
++
+    lsr
+    ldx #3
+    bcs +
+    ldx #7
++
+    stx fine_back
+    clc
+    adc #10                  ; copy_band counts down from column 10
+    cmp a_strip_x
+    beq a_painted
+    sta a_strip_x
+    bne a_aligned
+a_vertical_offset:
+    lda a_progress
+    ldy coarse_y
+    cpy a_min_y
+    beq +
+    lda a_len
+    sec
+    sbc a_progress
++
+    lsr
+    tax                      ; whole rows
+    lda #0
+    rol
+    asl                      ; four-pixel step selects VIC phase 2
+    sta s_phase_back
+} else {
 !if DUNGEON {
     lda #0
     sta a_strip_x
@@ -286,6 +338,7 @@ a_vertical_offset:
     lsr
     lsr
     sta a_strip_y
+}
 !if WALK {
     ; The main 18 rows only change every other vertical frame.
     ; Down: update the bottom edge on half steps, all rows on whole
@@ -294,7 +347,6 @@ a_vertical_offset:
     lda a_progress
     cmp a_len
     beq a_aligned
-    ldx a_strip_y
     lda coarse_y
     cmp a_min_y
     bne a_up
@@ -305,12 +357,6 @@ a_vertical_offset:
 a_up:
     lda s_phase_back
     bne a_aligned
-    ; The previous half-step is still fetching row 19 at line 207.
-    ; Only recycle that row after the HUD interrupt on this light frame.
--
-    lda $d012
-    cmp #212
-    bcc -
 a_pan_edge_row:
     txa
     clc
@@ -347,13 +393,21 @@ a_painted:
     rts
 a_arrive:
 !if WALK = 0 { inc a_probe }
+!if WALK {
+    lda a_target
+    sta a_anchor
+    lda a_anchor_x
+    sta coarse_x
+    lda a_anchor_y
+    sta coarse_y
+} else {
     ldx a_target
     stx a_anchor
-!if WALK { ldx #0 }
     lda a_anchor_x,x
     sta coarse_x
     lda a_anchor_y,x
     sta coarse_y
+}
 !if DUNGEON & (WALK = 0) { jsr a_room_number }
     lda #0
     sta a_mode
@@ -367,21 +421,10 @@ a_pan_done:
 ; A half step shows the top four pixels of row 19. On line 211
 ; the VIC fetches row 19 again, this time from the HUD matrix.
 a_bottom:
+    ; Patch the next copy before waiting for the beam. Downward steps
+    ; start 17 rows before the edge. Upward steps start 18 before it.
     txa
     pha
-    jsr strip_pointers
-    ldy #32
--
-    lda (dstptr),y
-    sta $4400+19*40+3,y
-    lda (map_a),y
-    sta $d800+19*40+3,y
-    dey
-    bpl -
-    ; On the next full copy a downward step starts 17 rows before
-    ; this edge. Upward starts 18 rows before it (including the first
-    ; preloaded edge). The final upward frame repeats the same copy.
-    pla
     sec
     sbc #17
     ldx coarse_y
@@ -391,7 +434,31 @@ a_bottom:
     sbc #1
 +
     tax
-    jmp pan_pages
+    jsr pan_pages
+    pla
+    tax
+    jsr strip_pointers
+    lda coarse_y
+    cmp a_min_y
+    beq +
+    lda a_progress
+    beq +                    ; the first upward edge is still hidden
+    ; The previous half-step is still fetching row 19 at line 207.
+    ; Only recycle that row after the HUD interrupt on this light frame.
+-
+    lda $d012
+    cmp #212
+    bcc -
++
+    ldy #32
+-
+    lda (dstptr),y
+    sta $4400+19*40+3,y
+    lda (map_a),y
+    sta $d800+19*40+3,y
+    dey
+    bpl -
+    rts
 }
 a_pack_row:
     lda a_prep_row

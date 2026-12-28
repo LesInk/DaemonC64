@@ -70,6 +70,23 @@ def attack_tables(single,tints):
     colors[41:44]=[7]*3
     codes[44:65]=BOSS_CODES+[238,168,169,170,171]
     colors[44:65]=[2]*16+[8]+[3]*4
+    # A left item half takes its ink from the right. Its unused tint
+    # entries $80..$c0 can therefore describe world IDs 0..64. Bits
+    # 0..4 select the HUD message. Bits 7/6 mean solid/player only.
+    # Bit 5 on a solid cell means an unambiguous enemy (legs 4/5
+    # still need a coordinate check because the knight shares them).
+    labels = [0,0,11,11,13,13,12,13,13] + [14]*8
+    labels += [15,0,0,0,0,17,0,0,14,0,20,21,22,0,0]
+    labels += [21,22,21,22,21,22,0,0,0] + [15]*3 + [14]*16 + [27] + [28]*4
+    assert len(labels) == 65
+    for tile, label in enumerate(labels):
+        if tile in (1, 31) or 2 <= tile <= 5:
+            label |= 0x80
+        elif 6 <= tile <= 16 or tile == 25 or 44 <= tile < 60:
+            label |= 0xa0
+        elif tile in (28, 32, 34, 36) or 60 <= tile <= 64:
+            label |= 0x40
+        colors[128+tile] = label
     # Each pair on the ground shares its type (left) and rarity (right).
     # The renderer takes the complete 16x16 art from the inventory font.
     for kind in range(10):

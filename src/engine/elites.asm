@@ -173,7 +173,6 @@ glow_off:
     bcs glow_done
     cmp #34
     bcs glow_done
-    dey
     lda a_size,x
     tax
     stx glow_row

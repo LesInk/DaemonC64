@@ -224,21 +224,23 @@ spawn_precise:
     sta shot_vy,x
     rts
 spawn_fixed:
+    ; Each Y vector trails its X vector by two octants. A cone uses
+    ; the same directions at lower speed. Select one pair of stores.
+    lda cast_type
+    cmp #8
+    bne +
+    tya
+    adc #9                   ; C is set, so skip the ten fast bytes
+    tay
++
     lda fixed_x,y
     sta shot_vx,x
     lda fixed_y,y
     sta shot_vy,x
-    lda cast_type
-    cmp #8
-    bne +
-    lda cone_x,y
-    sta shot_vx,x
-    lda cone_y,y
-    sta shot_vy,x
-+
     rts
 ranges: !byte 36,36,32,32,32,36,52,80,20,88
+fixed_y: !byte 0,79
 fixed_x: !byte 112,79,0,-79,-112,-79,0,79
-fixed_y: !byte 0,79,112,79,0,-79,-112,-79
-cone_x: !byte 64,45,0,-45,-64,-45,0,45
-cone_y: !byte 0,45,64,45,0,-45,-64,-45
+cone_y:  !byte 0,45
+cone_x:  !byte 64,45,0,-45,-64,-45,0,45
+    !if cone_x-fixed_x != 10 { !error "Projectile vectors moved" }

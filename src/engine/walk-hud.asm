@@ -234,11 +234,25 @@ orb_init:
     sbc #1
     bne -
     rts
+; A stable bulb costs a compare and a return until either its resource
+; or maximum changes. $ff is outside both ranges (20+2*31, 100+4*31).
+; While a row is moving, keep the cache invalid even if damage or
+; regeneration reverses it before the next update.
+orb_stable: !byte $ff,$ff
+orb_offset: !byte 8,224
 orb_step:
     ldx #1
+    jsr orb_next
+    ldx #0
 orb_next:
-    ldy orb_rows,x
     lda health,x
+    cmp orb_stable,x
+    bne +
+    rts
++
+    ldy orb_rows,x
+    ; Compare current resource with both ends of the row interval.
+    ; At zero the lower bound is implicit. The maximum is scale[25].
     cpx #0
     bne test_mana
     cmp hp_scale,y
@@ -251,60 +265,55 @@ test_mana:
     bcc orb_lower
 orb_raise:
     cpy #25
-    bcc +
-    jmp orb_skip
-+
-    ldy orb_rows,x
+    bcs orb_done
     inc orb_rows,x
-    jsr orb_address
-!for i,0,3 {
-    lda orb_full0+50*i,y
-    sty g_tmp
-    ldy #8*i
-    sta (dstptr),y
-    ldy g_tmp
-}
-    jmp orb_skip
+    lda #25                    ; full rows follow empty rows in each column
+    bne orb_paint
 orb_lower:
     cpy #0
-    beq orb_skip
+    beq orb_done
     cpx #0
     bne +
     cmp hp_scale-1,y
-    jmp orb_compare
+    bcc orb_drain
+    beq orb_drain
+    bcs orb_done
 +
     cmp mp_scale-1,y
-orb_compare:
     beq orb_drain
-    bcs orb_skip
+    bcc orb_drain
+orb_done:
+    sta orb_stable,x
+    rts
 orb_drain:
     dec orb_rows,x
-    ldy orb_rows,x
-    jsr orb_address
-!for i,0,3 {
-    lda orb_empty0+50*i,y
+    dey
+    lda #0
+orb_paint:
+    ; Use the same 40 bitmap scanline addresses as the minimap. The
+    ; reservoirs rise from scanline 34 to 10, at byte offsets 8 and 224.
     sty g_tmp
+    clc
+    adc g_tmp
+    pha
+    lda #$ff
+    sta orb_stable,x
+    lda #34
+    sec
+    sbc g_tmp
+    tay
+    lda bitmap_row_lo,y
+    clc
+    adc orb_offset,x
+    sta dstptr
+    lda bitmap_row_hi,y
+    adc #0
+    sta dstptr+1
+    pla
+    tax
+!for i,0,3 {
+    lda orb_empty0+50*i,x
     ldy #8*i
     sta (dstptr),y
-    ldy g_tmp
 }
-orb_skip:
-    dex
-    bmi +
-    jmp orb_next
-+
-    rts
-orb_address:
-    cpx #0
-    bne +
-    lda health_lo,y
-    sta dstptr
-    lda health_hi,y
-    sta dstptr+1
-    rts
-+
-    lda mana_lo,y
-    sta dstptr
-    lda mana_hi,y
-    sta dstptr+1
     rts

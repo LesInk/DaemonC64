@@ -77,7 +77,6 @@ elite_claw:
 claw_pose:
     lda #96
     jmp show_attack
-before_claw: !byte 0
 
 ; Use the cone's three-slot reservation and attack pose, with the
 ; regular fireball sprite. Keep closing between volleys. Frost and

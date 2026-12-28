@@ -587,14 +587,7 @@ spawn_actor:
     bne +
     ldy #0
 +
-    tya
-    asl
-    asl
-    asl
-    sta g_tmp
-    tya
-    clc
-    adc g_tmp
+    lda art_start,y
     sta gen_id
     lda a_size,x
     sta gw

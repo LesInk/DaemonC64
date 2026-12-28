@@ -4,10 +4,6 @@ FIRE_TILE = 60
 PORTAL_TILE = 61
 scroll_held: !byte 0
 scroll_edge: !byte 0
-skip_step: !byte 0
-return_glow: !byte 0
-portal_live: !byte 0
-portal_trip: !byte 0
 portal_age: !byte 0
 portal_col: !byte 0
 portal_row: !byte 0
@@ -20,10 +16,9 @@ portal_dy: !byte 0,2,0,-2
 arrival_step:
     lda #0
     sta a_queue
-    sta a_tick
     sta skip_step
     jsr portal_animate
-    jsr walk_step
+    jsr walk_ready             ; wake immediately, outside the normal cadence
     lda game_started
     beq +
     inc skip_step

@@ -7,8 +7,8 @@ one needing its own animation, collision rule and AI.
 
 ## Resident game
 
-The NTSC and PAL games each have **2,128 bytes free** across 16 measured
-regions. The largest block is **638 bytes at `$407a-$42f7`**. ACME checks
+The NTSC and PAL games each have **2,897 bytes free** across 15 measured
+regions. The largest block is **1,882 bytes at `$f8a0-$fff9`**. ACME checks
 the boundaries. The playable tests fill each nonempty gap with a known
 value and check it at the end of the run, including RAM behind I/O.
 
@@ -24,26 +24,71 @@ cannot tell us how much room remains for gameplay.
 | End label | First unused address | Next region | Bytes |
 | --- | ---: | ---: | ---: |
 | battle_lead_end | $096a | $0971 | 7 |
-| drum_end | $0e1c | $0e4e | 50 |
-| adventure_end | $1e6f | $2000 | 401 |
-| resident_end | $407a | $42f8 | 638 |
-| hover_end | $5fa6 | $6000 | 90 |
-| panels_end | $6f8b | $7000 | 117 |
+| drum_end | $0de6 | $0e4e | 104 |
+| adventure_end | $1f77 | $2000 | 137 |
+| resident_end | $42d3 | $42f8 | 37 |
+| hover_end | $5f9a | $6000 | 102 |
+| panels_end | $6fef | $7000 | 17 |
 | effects_end | $7400 | $7400 | 0 |
 | music_end | $778d | $77c0 | 51 |
-| depth_end | $ccb8 | $cd00 | 72 |
+| depth_end | $ccb5 | $cd00 | 75 |
 | panel_data_end | $cff7 | $d000 | 9 |
-| combat_end | $deef | $e000 | 273 |
-| trade_end | $e820 | $e900 | 224 |
-| panel_keys_end | $eee4 | $ef00 | 28 |
-| options_end | $f3d9 | $f400 | 39 |
-| tips_end | $fcda | $fd00 | 38 |
-| score_end | $ff9f | $fffa | 91 |
-| **Total** | | | **2,128** |
+| combat_end | $ded5 | $e000 | 299 |
+| trade_end | $e8b1 | $e900 | 79 |
+| panel_keys_end | $eef6 | $ef00 | 10 |
+| options_end | $f3a8 | $f400 | 88 |
+| underlays_end | $f8a0 | $fffa | 1882 |
+| **Total** | | | **2,897** |
 
-### Optimization results
+### Second optimization pass
 
-Compared with `9d15c8c`, the last build before this pass, the same 16
+| Playable build | Free RAM | Largest free block | PRG bytes |
+| --- | ---: | ---: | ---: |
+| Starting point `9d15c8c` | 147 | 68 | 63,478 |
+| `optimize1` at `0d127bb` | 2,128 | 638 | 63,392 |
+| `optimize2` | 2,897 | 1,882 | 60,329 |
+
+The second pass recovered **769 additional bytes**. Moving inspection,
+aiming, gold and music data into the smaller gaps joined the last two
+regions into a single block above the monster underlays. The highest
+initialized address fell to `$f3a7`, removing **3,063 bytes** from the
+file, including padding. The game still uses one PRG and generates its
+dungeon in RAM. The four full and five compact underlay planes occupy
+`$f400-$f89f`. Generation clears them before use.
+
+| Change | Free bytes after change | Gain |
+| --- | ---: | ---: |
+| Borrow serial workspace and simplify frame dispatch | 2,406 | 278 |
+| Reuse bitmap addresses and combine the orb drawing routines | 2,552 | 146 |
+| Compile actor tile IDs into movement and share collision checks | 2,657 | 105 |
+| Skip duplicate horizontal copies and share camera address patches | 2,798 | 141 |
+| Share rotated velocity data for projectiles | 2,818 | 20 |
+| Share hover data with collision flags and streamline mouse input | 2,885 | 67 |
+| Align world pointers and precompute the first screen column | 2,903 | 18 |
+| Distinguish a mouse click during the keyboard scan from right Shift | 2,897 | -6 |
+
+The [zero-page layout](../src/engine/zero-page.asm) initializes 192 bytes
+in six ranges from a boot image at `$8800-$88bf`. The game borrows
+`$90-$bf` after the title reader returns. Two 33-byte panel rows fit at
+`$574e-$578f`, followed by the 48-byte KERNAL backup at `$5790-$57bf`.
+The [disk routine](save-format.md#returning-to-play-after-saving) restores
+the ROM workspace before disk I/O and the current game state afterward.
+
+The [world table](../tools/cavern_art.py) uses the 65 tint bytes at
+`$0380-$03c0` for targeting and collision. Left-hand item cells always
+read their ink from the right half, so those tint indices are available.
+Bits 0-4 give the hover message. Bit 7 blocks movement, bit 6 reserves
+a tile for the player and bit 5 identifies an unambiguous enemy.
+The shared leg tiles still require a position check. The two 128-entry
+world row address tables share page `$0c` without indexed page crossings.
+
+The [scrolling kernel](../src/engine/pan-copy.asm) uses 1,008 bytes,
+including alignment. See the [frame measurements](cavern-combat.md#reproduce-the-checks)
+and [16-floor tour](depths.md#measuring-work-at-checkpoints) for cycle costs.
+
+### First optimization pass
+
+Compared with `9d15c8c`, the original 16
 regions gained **1,981 bytes**. The largest gap grew from 68 to 638 bytes.
 The PRG shrank by 86 bytes, from 63,478 to 63,392. Most of the recovered
 space is between fixed addresses inside the file.
@@ -56,22 +101,14 @@ space is between fixed addresses inside the file.
 | Actor drawing, generation, discovery and HUD | 1,973 | 107 |
 | Staging buffers, shared potion logic and idle HUD work | 2,128 | 155 |
 
-The [zero-page layout](../src/engine/zero-page.asm) puts 144 bytes of
-initialized state in five ranges. For example, a direct load that formerly
-needed three bytes and four cycles now uses two bytes and three cycles.
+The first pass put 144 bytes of initialized state in five zero-page
+ranges. A direct load that formerly needed three bytes and four cycles
+now uses two bytes and three cycles.
 Indexed instructions have different costs. IRQ code, indirect pointers,
 the processor port and the KERNAL serial workspace constrain the layout.
-The boot image at `$8800-$888f` supplies the initial values. The last
-two groups are copied after the title loader returns.
-
 Inventory levels, stock, pending stat edits and scratch data fit in
 `$06cc-$06fd`, inside a page already cleared at campaign startup.
-The panel renderer stages the glyph and color rows in `$5751-$5792`
-between the two cursor sprites. Both rows stay within one page.
-The [camera kernel](../src/engine/pan-copy.asm) now takes 1,151 bytes
-including alignment, down from 1,392. See the
-[frame measurements](cavern-combat.md#reproduce-the-checks) and
-[16-floor tour](depths.md#repeat-the-tour) for cycle costs.
+The first camera pass reduced the kernel from 1,392 to 1,151 bytes.
 
 ### Startup and resident music
 
@@ -82,8 +119,8 @@ a campaign goes through `init_campaign`, which stays resident.
 
 Moving those routines freed 172 bytes for the new [battle theme](cavern-combat.md#music).
 The melody occupies 71 bytes at `$0923`. The [drum routine](../src/engine/battle.asm)
-uses 88 bytes at `$0dc4`. The drum pattern, victory sequence and drum
-settings occupy `$ff36-$ff9e`, leaving 91 bytes before the vectors.
+uses 88 bytes at `$0d8e`. The drum pattern, victory sequence and drum
+settings occupy `$6f86-$6fee` alongside the shop and panel code.
 
 Lowering the two leads costs 32 bytes. Original uses 22 bytes for
 eleven additional pitch words so the bass and other dungeon tracks
@@ -180,7 +217,7 @@ five use 32 entries each because at most one 3x3 monster occurs per group
 of eight IDs. This releases 1,120 bytes for inspection routines.
 The game copies tints and power labels to $0300 and $0700 from the
 initial world area before generating the first floor. The regression
-guards the final 72 bytes below $cd00.
+guards the final 75 bytes below $cd00.
 
 The game removed a 2,048-byte half-step font and a 1,024-byte vertical
 pair table. The paused map now shares $6000 with the camera strip.
@@ -229,8 +266,9 @@ collision rules, camera and AI.
 | Additional ordinary floor | At least 69 bytes plus rules and tables | The current save record and campaign assume 15 ordinary floors |
 | Room layout | Several hundred bytes | Door rules and navigability tests |
 
-The 638-byte gap and the 401-byte gap can each fit a new routine.
-Of the free bytes, 273 sit behind I/O, so anything there must tolerate
+The 1,882-byte gap sits under KERNAL ROM. Keep disk transfer routines
+outside it because the ROM is visible during a transfer. Another 299
+bytes sit behind I/O, so anything there must tolerate
 bank switching. The playfield uses 256 character codes, seven effect
 sprites, one pointer and sixteen logical missiles. Retest timings after
 changing any of these limits.

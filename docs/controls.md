@@ -70,8 +70,8 @@ Survivors return to their original positions with full health.
 | --- | --- |
 | **W A S D** | Step north, west, south or east. Cancels automatic movement. |
 | **Left-click** a monster | Fire the selected power. Hold for repeated shots. If you lack the mana and the monster is adjacent, you swing for free. |
-| **Left-click** elsewhere in the playfield | Walk toward a cell when aim assistance finds no creature. The knight tries the other axis if blocked and stops if neither works. |
-| **Shift + left-click** in the playfield | Stop automatic walking and fire at the cursor even on empty ground. Hold for repeated shots. |
+| **Left-click** the ground | Walk toward the clicked cell. If a monster is one cell above, below, left or right of it, aim assist targets that monster and you fire instead. The knight tries the other axis if blocked and stops if neither works. |
+| **Shift + left-click** in the playfield | Hold Shift before clicking to stop walking and fire in place, even on empty ground. Keep the button down for repeated shots. |
 | **Right-click** | Strike an adjacent monster without spending mana. Hold to repeat. Click the ground to cancel movement, or right-click with a held item to return it. |
 | Move the mouse | Hover over a creature, item, stat, stair, power icon or bulb for details. |
 | **1** through **6** or click a power | Select a power without casting, including during a cooldown. |

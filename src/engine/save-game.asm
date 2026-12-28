@@ -38,11 +38,19 @@ disk_pause:
     beq +
     sta SAVE_META+34
 +
+    ; Keep live state in $6000. The title reader runs before the loan.
+    ; Interrupts stay disabled until disk_finish has restored game state.
+    ldx #zp_size_90-1
+-
+    lda serial_backup,x
+    sta serial_workspace,x
+    dex
+    bpl -
     lda #$36
     sta $01
     ; Restore the KERNAL vectors by copying only from ROM to page 3.
     ; RESTOR ($ff8a) also writes each byte back to $fd30-$fd4f. Those
-    ; writes go through ROM into player_aim and jam the next aimed shot.
+    ; writes go through ROM into the extension space above the underlays.
     ldx #32
 -
     lda $fd30-1,x

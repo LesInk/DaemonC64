@@ -28,6 +28,7 @@
     !if * > $f400 { !error "Dungeon navigation tables overflow" }
 !if WALK {
     !if * > $ef00 { !error "Walk tables overlap HUD routine" }
+    !if terrain_class != a_tint+128 { !error "Tile flags must occupy the unused left gear inks" }
     !source "src/engine/view.asm"
     !source "src/engine/atlas.asm"
     !source "src/engine/panel-keys.asm"
@@ -49,6 +50,7 @@ drum_tail:
     sta $d408
 +
     jmp audio_events
+    !source "src/engine/gold.asm"
 panel_keys_end:
     !if * > $ef00 { !error "Panel key overflow" }
     * = $ef00
@@ -56,33 +58,12 @@ hud_start:
     !source "src/engine/walk-hud.asm"
     !source "src/engine/options.asm"
     !if * > $f400 { !error "Walk HUD overlaps actor underlays" }
-    * = $f8a0
-    !source "src/engine/inspect.asm"
-    ; Store the arena timing table above the item inspection code.
-    ; Round cumulative frame counts so each 16-step group lasts
-    ; 1.5 seconds and the full 256-step loop lasts 24 seconds.
-battle_frames:
-    !for i,1,16 {
-        !byte (i*3*HALF_SECOND/16)-((i-1)*3*HALF_SECOND/16)
-    }
-tips_end:
-    !if * > $fd00 { !error "Inspection overlaps aim" }
-    * = $fd00
-aim_start:
-    !source "src/engine/walk-aim.asm"
-    !source "src/engine/gold.asm"
-    ; The first 71 bytes of the asset are the lead at battle_lead.
-    ; Each drum byte holds four events in time order, low bits first.
-battle_hits: !binary "src/art/finale.siddata",64,71
-win_steps:   !binary "src/art/finale.siddata",32,135
-    ; Short square kick, noise snare and brighter noise hi-hat.
-    ; Keep sustain at zero so each hit decays even over an empty step.
-drum_pitch: !byte $0a,$16,$40
-drum_ad:    !byte $04,$04,$02
-drum_wave:  !byte $41,$81,$81
-score_end:
+    ; The last initialized bytes now belong to the options menu.
+    ; Generation clears four full underlay planes and five compact
+    ; 32-byte planes. Leave all bytes after them free until the vectors.
+underlays_end = A_SAVED + 4*256 + 5*32
 vectors_start = $fffa
-    !if * > vectors_start { !error "Finale score overlaps vectors" }
+    !if underlays_end > vectors_start { !error "Underlays overlap vectors" }
 }
 !if WALK {
     * = $c000
@@ -116,6 +97,7 @@ held_sprite: !fill 64,0
     ; No indexed read can cross a page during the publish loop.
 row_chars: !fill 33,0
 row_inks: !fill 33,0
+serial_backup: !fill zp_size_90,0
     !if * > $57c0 { !error "Belt overflow" }
     ; The last 64 bytes before the generator hold sprite zero. Both
     ; the text and bitmap matrices use the same bank-relative pointer.
@@ -147,6 +129,15 @@ hover_end:
 solo_hi:
     !binary "src/art/town.siddata",7,39+14*PAL
     !binary "src/art/finale.siddata",15,182+30*PAL
+    ; The first 71 bytes of the asset are the lead at battle_lead.
+    ; Each drum byte holds four events in time order, low bits first.
+battle_hits: !binary "src/art/finale.siddata",64,71
+win_steps:   !binary "src/art/finale.siddata",32,135
+    ; Short square kick, noise snare and brighter noise hi-hat.
+    ; Keep sustain at zero so each hit decays even over an empty step.
+drum_pitch: !byte $0a,$16,$40
+drum_ad:    !byte $04,$04,$02
+drum_wave:  !byte $41,$81,$81
 panels_end:
     !if * > $7000 { !error "Panels overlap character stats" }
 } else {
@@ -236,6 +227,17 @@ map_known: !fill 128,0
     !if WALK {
         !source "src/engine/trade.asm"
 town_steps: !binary "src/art/town.siddata",32
+    ; The inventory and trade screens index the same words as inspect.
+    ; Keep every 8-byte word intact, including the ten equipment types.
+name_words:
+    !scr "common  ","uncommon","epic    ","rare    ","legendar","mythic  ","unique  "
+    !scr "sword   ","crossbow","ring    ","amulet  ","armor   ","shield  "
+    !scr "helmet  ","leggings","belt    ","shoes   "
+    !scr "mighty  ","wise    ","swift   ","stout   "
+    !scr "deftly  ","boldly  ","hotly   ","wildly  "
+    !scr "of/wit  ","of/aim  ","of/life ","of/fire "
+    !scr "maji's  "
+    !if * != name_words+30*8 { !error "Equipment name width" }
 trade_end:
     }
     !if * > $e900 { !error "Dungeon engine overlaps navigation" }

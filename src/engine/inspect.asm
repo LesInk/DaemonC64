@@ -361,14 +361,7 @@ name_part:
 part_space:
     iny
     rts
-name_words:
-    !scr "common  ","uncommon","epic    ","rare    ","legendar","mythic  ","unique  "
-    !scr "sword   ","crossbow","ring    ","amulet  ","armor   ","shield  "
-    !scr "helmet  ","leggings","belt    ","shoes   "
-    !scr "mighty  ","wise    ","swift   ","stout   "
-    !scr "deftly  ","boldly  ","hotly   ","wildly  "
-    !scr "of/wit  ","of/aim  ","of/life ","of/fire "
-    !scr "maji's  "
+; The 30 shared 8-byte name words live next to the trading code.
 relic_names:
     !scr "nyx's   ","sol's   ","echo's  ","ora's   ","titan's "
     !scr "rime's  ","veda's  ","aeon's  ","iris's  ","gale's  "

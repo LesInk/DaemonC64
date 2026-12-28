@@ -1,7 +1,7 @@
 ; 1351 proportional mode on control port 1. Coordinates are relative to
 ; the complete visible 320 by 200 screen, including both fixed bands.
 mouse_msb: !byte 0
-mouse_pot: !byte 0,0
+; Paddle samples are indexed in zero page. See zero-page.asm.
 mouse_ready: !byte 0
 right_previous: !byte 0
 mana_cost: !byte 5,8,10,16,18,24
@@ -44,15 +44,12 @@ mouse_delta:
     tay
     sec
     sbc mouse_pot,x
-    and #$7f
-    pha
-    tya
-    sta mouse_pot,x
-    pla
-    cmp #64
-    bcc +
-    ora #$80
-+
+    sty mouse_pot,x
+    ; Shift the wrapping seven-bit difference into the signed byte
+    ; range. Each CMP/ROR sign-extends while dividing by two.
+    asl
+    cmp #128
+    ror
     cmp #128
     ror
     rts
@@ -66,14 +63,14 @@ mouse_read:
     sta $dc02
     lda $dc01
     eor #$ff
-    pha
+    tay
     lsr
     lda #0
     ror
     ldx mouse_right
     stx right_previous
     sta mouse_right
-    pla
+    tya
     and #16
     tax
     eor mouse_down
@@ -84,6 +81,8 @@ mouse_read:
     jsr mouse_delta
     ldy mouse_ready
     beq mouse_first
+    tay
+    beq mouse_vertical
     ldy #0
     cmp #128
     bcc +
@@ -107,8 +106,10 @@ mouse_left:
     sta mouse_x
 mouse_store:
     sta mouse_x+1
+mouse_vertical:
     inx
     jsr mouse_delta
+    beq mouse_still
     ; Increasing POTY points up. The only negative results wrap to
     ; 225..255, while bottom overflow is limited to 200..231. Use the
     ; sign of the delta to disambiguate.
@@ -124,6 +125,7 @@ mouse_store:
     lda #199
 mouse_store_y:
     sta mouse_y
+mouse_still:
     rts
 mouse_first:
     inc mouse_ready
@@ -214,7 +216,7 @@ click_walk:
     sta walk_retry
     lda #1
     sta walk_auto
-    jmp mouse_finish
+    bne mouse_finish
 check_slot:
     cpx #1
     bcc mouse_finish
@@ -250,8 +252,6 @@ check_map:
     ora a_mode
     bne mouse_no_cast
     lda mouse_fire
-    beq mouse_finish
-    lda in_field
     beq mouse_finish
 click_field:
     lda in_field
@@ -402,12 +402,10 @@ mouse_field:
     sta walk_retry
 +
     jsr mouse_identify
-    cmp #0
     bne mouse_resolved
     ; Preserve precise aim on walls, items and direct hits. For a near
     ; miss only, search one visible cardinal neighbor in each direction.
-    ldy mouse_cell_x
-    lda (srcptr),y
+    lda ground_hover
     beq assist_empty
     cmp #30
     beq assist_empty
@@ -415,7 +413,6 @@ mouse_field:
 mouse_resolved:
     rts
 assist_empty:
-    stx mouse_cell_y
     lda #3
     sta assist_index
 assist_next:
@@ -469,10 +466,11 @@ assist_found:
     sta aim_y
     pla
     rts
-identify_x: !byte 0
-assist_index: !byte 0
-assist_x: !byte 0
-assist_y: !byte 0
+; The probe runs before any movement. Reuse that scratch during the
+; four-neighbor assist search, keeping the original click coordinates.
+assist_index = g_tmp
+assist_x = g_localx
+assist_y = g_localy
 assist_dx: !byte 1,-1,0,0
 assist_dy: !byte 0,0,1,-1
 
@@ -481,56 +479,42 @@ mouse_identify:
     sta srcptr
     lda cache_hi,x
     sta srcptr+1
-    sty identify_x
     lda (srcptr),y
     sta ground_hover
+    beq identify_done          ; most assist probes hit bare ground
     bmi mouse_gear
-    cmp #44
-    bcc mouse_small
-    cmp #FIRE_TILE
-    bcc mouse_boss
-    beq mouse_flame
-    lda #28
-    rts
-mouse_flame:
-    lda #27
-    rts
-mouse_boss:
-    lda #14
-    rts
-mouse_gear:
-    lda #26
-    rts
-mouse_small:
-    cmp #41
-    bcc +
-    lda #15
-    rts
-+
-    tay
-    ; The knight and skeleton share their two lower tiles. Check the
-    ; knight's actual rectangle before resolving the shared glyphs.
-    cpy #4
+    cmp #65
+    bcs mouse_gate
+    cmp #4
     bcc mouse_kind
-    cpy #6
+    cmp #6
     bcs mouse_kind
+    ; The knight and skeleton share two leg glyphs. Test the live
+    ; coordinates only for those two tiles. X still holds world Y.
     txa
     sec
     sbc a_y
     cmp #2
-    bcs mouse_kind
-    lda identify_x
+    bcs mouse_legs
+    tya
     sec
     sbc a_x
     cmp #2
-    bcs mouse_kind
-    ldy #2
-mouse_kind:
-    lda mouse_tiles,y
+    bcs mouse_legs
+    lda #11
     rts
-; Blank sword and dragon tiles are still inside their parent footprint.
-mouse_tiles:
-    !byte 0,0,11,11,13,13,12,13,13
-    !byte 14,14,14,14,14,14,14,14
-    !byte 15,0,0,0,0,17,0,0,14,0,20,21,22,0,0
-    !byte 21,22,21,22,21,22,0,0,0
+mouse_legs:
+    lda #13
+    rts
+mouse_kind:
+    tay
+    lda terrain_class,y
+    and #31
+identify_done:
+    rts
+mouse_gear:
+    lda #26
+    rts
+mouse_gate:
+    lda #28
+    rts

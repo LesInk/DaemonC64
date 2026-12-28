@@ -5,7 +5,6 @@ burn_x: !fill 128,0
 burn_y: !fill 128,0
 ember_count: !byte 0
 breath_slot: !byte 0
-chill: !byte 0
 burn_tick:
     and #127
     sta breath_slot

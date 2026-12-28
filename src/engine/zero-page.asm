@@ -5,7 +5,7 @@
 ; pointers are outside these ranges.
 ;
 ; $28..$3e movement, $46..$55 generation and combat, $56..$60 UI and loot,
-; $90..$bf KERNAL serial I/O, $ca..$cc cell scratch, $f7..$fe pointers.
+; $90..$bf borrowed KERNAL serial I/O, $ca..$cc cell scratch, $f7..$fe pointers.
 ; The disk bridge saves and restores zero page around in-game ROM calls.
 * = $8800
 
@@ -118,6 +118,61 @@ invincible: !byte 0
     !if * > $90 { !error "Zero page overlaps $90" }
 }
 zp_size_61 = *-zp_image_61
+
+; The IRQ and foreground can use the serial workspace after the title
+; closes. Preserve its contents in the final 48 bytes before the cursor.
+; disk_pause saves the live game first, borrows the KERNAL copy only for
+; the synchronous ROM call, then restores the entire live zero page.
+zp_image_90:
+!pseudopc $90 {
+serial_workspace:
+tick_valid: !byte 0
+tick_now: !word 0
+tick_previous: !word 0
+tick_interval: !word 0
+pending: !byte 0
+measuring: !byte 0
+step_count: !word 0
+row_index: !byte 0
+start_timer: !fill 4,0
+
+; Panel, camera and sprite state shared with the frame loop.
+mouse_pot: !byte 0,0
+rounds: !byte 0
+grid_fx_msb: !byte 0
+grid_fx_enable: !byte 0
+s_phase_back: !byte 0
+s_phase_front: !byte 0
+
+; Ordinary gameplay, travel and attack state. These have no ROM users.
+skip_step: !byte 0
+return_glow: !byte 0
+portal_live: !byte 0
+portal_trip: !byte 0
+collect_plane: !byte >A_SAVED
+shot_cursor: !byte 0
+boss_phase: !byte 1
+phase_rest: !byte 0
+attack_number: !byte 0
+eruption: !byte 0
+extra_rays: !byte 0
+ember_life: !byte 0
+must_generate: !byte 0
+a_pan_height: !byte 0
+incoming_type: !byte 0
+outgoing_type: !byte 0
+walk_move: !byte 0
+chill: !byte 0
+fire_clock: !byte 0
+before_claw: !byte 0
+blast_alert: !byte 0
+stair_lock: !byte 0
+ascending: !byte 0
+map_line: !byte 0
+recovery_phase: !byte 0
+    !if * != $c0 { !error "Serial workspace must occupy exactly $90-$bf" }
+}
+zp_size_90 = *-zp_image_90
 
 zp_image_c0:
 !pseudopc $c0 {

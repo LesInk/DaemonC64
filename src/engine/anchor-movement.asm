@@ -75,38 +75,23 @@ a_edge_probe_cell:
     ldy a_edge
     lda (srcptr),y
     beq a_open
+!if WALK {
+    ; The second half of the tint page has room for the 65 world
+    ; movement classes. Gear and pose IDs above them are passable.
+    cmp #65
+    bcs a_open
+    tay
+    lda terrain_class,y
+    bmi a_blocked
+    cmp #$40
+    bcc a_open
+    lda a_actor                ; reserve entrance, fire and portal for player
+    bne a_blocked
+} else {
     cmp #17
     bcc a_blocked
     cmp #25
     beq a_blocked
-!if WALK {
-    ; Keep the four entrance cells available for a return after death.
-    cmp #28
-    beq a_entry
-    cmp #31
-    beq a_blocked
-    cmp #32
-    bcc a_open
-    cmp #37
-    bcs +
-    and #1
-    bne a_open
-a_entry:
-    lda a_actor
-    bne a_blocked
-    beq a_open
-+
-    cmp #44
-    bcc a_open
-    cmp #65
-    bcs a_open
-    cmp #60
-    bcc a_blocked
-    ; Monsters cannot conceal a portal or carry an expired flame.
-    lda a_actor
-    bne a_blocked
-}
-!if WALK = 0 {
     cmp #27
     bne a_open
     lda a_actor
@@ -184,12 +169,25 @@ a_allowed:
 +
 }
 !for row,0,.n-1 {
+!if WALK & (row > 0) {
+    ; The next 128-cell row flips bit 7. Only odd rows cross pages.
+    ; Back up by the width of the last span without disturbing X.
+    lda srcptr
+    eor #$80
+    sta srcptr
+    bmi +
+    inc srcptr+1
++
+    dey
+    !if .n = 3 { dey }
+} else {
 !if pass = 0 { ldy a_oldy } else { ldy a_newy }
     lda cache_lo+row,y
     sta srcptr
     lda cache_hi+row,y
     sta srcptr+1
 !if pass = 0 { ldy a_oldx } else { ldy a_newx }
+}
 !for col,0,.n-1 {
 !if col { iny }
 !if WALK & (row*.n+col >= 4) {
@@ -210,7 +208,7 @@ a_allowed:
         sta $f800+(row*.n+col-4)*32,x
         ; Only the 3x3 shape reaches the compact planes. Keep X
         ; on the underlay slot throughout the last five cells.
-        lda a_art+27+row*.n+col
+        lda #actor_tiles[3][row*.n+col]
         sta (srcptr),y
     }
     !if row*.n+col = 8 { ldx a_actor }
@@ -221,10 +219,18 @@ a_allowed:
 } else {
     lda (srcptr),y
     sta A_SAVED+(row*.n+col)*(CREATURE_COUNT+1),x
-!if WALK & (.n != 2) {
-    ; The 1x1 and 3x3 footprints each use one fixed world-ID row.
-    ; Floor-specific artwork is still selected through the live font.
-    lda a_art+9*.n+row*.n+col
+!if WALK {
+    ; Emit immediate world IDs. X stays on the actor even for the
+    ; two medium shapes. Only cells that differ need a runtime test.
+    !if (.n = 2) {
+        !if actor_tiles[0][row*2+col] != actor_tiles[2][row*2+col] {
+            lda #actor_tiles[0][row*2+col]
+            cpx #0
+            beq +
+        }
+    }
+    lda #actor_tiles[.n][row*.n+col]
++
     sta (srcptr),y
 } else {
     ldx a_art_index
@@ -240,14 +246,6 @@ a_allowed:
     !if (WALK = 0) | (.n != 1) { jmp a_dirty }
 }
 a_two:
-!if WALK {
-    ; Hero and medium enemy are the only shapes sharing a size.
-    txa
-    beq +
-    lda #18
-+
-    sta a_art_index
-}
     +a_stamp 2
 a_three:
     +a_stamp 3
@@ -291,17 +289,24 @@ a_dirty_rect:
 +
     lda a_height
     sta a_rows
+!if WALK {
+    ; Compare the source column to an exclusive end. Every row in
+    ; the dirty rectangle has the same bounds, even when clipped.
+    lda a_left
+    clc
+    adc a_width
+    sta a_columns
+}
 a_dirty_row:
     ldx g_localy
 !if WALK { cpx tip_rows : bcc a_skip_row }
     cpx #18
     bcs a_skip_row
     lda screen_lo,x
-    sec
-    sbc #1
+!if WALK = 0 { sec : sbc #1 }
     sta dstptr
     lda screen_hi,x
-    sbc #0
+!if WALK = 0 { sbc #0 }
     sta dstptr+1
     ldx a_top
     lda cache_lo,x
@@ -309,8 +314,10 @@ a_dirty_row:
     lda cache_hi,x
     sta srcptr+1
     ldy a_left
+!if WALK = 0 {
     lda a_width
     sta a_columns
+}
     lda g_localx
     sta g_tmp
     ldx a_queue
@@ -352,7 +359,7 @@ store_cell:
 +
     iny
     inc g_tmp
-    dec a_columns
+!if WALK { cpy a_columns } else { dec a_columns }
     bne a_dirty_cell
     stx a_queue
 a_skip_row:

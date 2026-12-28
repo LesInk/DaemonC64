@@ -1,7 +1,6 @@
 ; One generated floor is resident. The shop suspends the first floor.
 ; Both stair tiles and keyboard edges feed the same transition here.
 DEPTH_COUNT = 16
-ascending: !byte 0
 travel_held: !byte 0
 family: !byte 0,0,0
 tactic: !byte 0,1,2

@@ -24,6 +24,9 @@ a_strip_ink:
     !byte $66,$66,$66,$66
 !for r,0,27 { !byte $64+r/7 }
     !byte $7f,$7f
+    ; X plus a row number may reach the last of 48 strip rows.
+    ; The offset from the high table to the ink table must fit in X.
+    !if (>a_strip_hi) != (>(a_strip_ink+47)) { !error "Strip page addressing changed" }
 strip_index:
     lda a_vertical_pan
     beq +

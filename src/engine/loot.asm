@@ -175,7 +175,6 @@ box_hidden:
     clc
     rts
 on_stair: !byte 0
-stair_lock: !byte 0
 
 ; Carry is set if all sixteen slots were occupied.
 bag_add:

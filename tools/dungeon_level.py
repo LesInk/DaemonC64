@@ -296,10 +296,6 @@ def orb_tables(table):
     # The 25 interior rows cover y=10..34. Both reservoirs have the same
     # pixel alignment, so the two shapes can share their empty/full bytes.
     ys=range(34,9,-1)
-    for name,offset in (('health',8),('mana',224)):
-        address=[0x77c0 + y//8*320 + y%8 + offset for y in ys]
-        table(name+'_lo',[a & 255 for a in address])
-        table(name+'_hi',[a >> 8 for a in address])
     for col in range(4):
         for full in (False,True):
             def pixel(x,y):
@@ -350,7 +346,17 @@ def generate(out, playable=False):
     table('a_single',single)
     if playable: lines.append('a_tint = $0300')
     else: table('a_tint',TINT)
-    table('a_art',[v for shape in shapes[:4] for v in shape+[0]*(9-len(shape))])
+    if playable:
+        # The movement kernel can bake in the actual world IDs, including
+        # the duplicate legs on the two medium shapes. Spawning needs a
+        # sequential copy, so emit precisely the occupied cells for it.
+        art = shapes[:4]
+        assert list(map(len, art)) == [4, 1, 4, 9]
+        lines.append('!set actor_tiles = ' + str(art))
+        table('art_start', [sum(map(len, art[:i])) for i in range(4)])
+        table('a_art', [v for shape in art for v in shape])
+    else:
+        table('a_art',[v for shape in shapes[:4] for v in shape+[0]*(9-len(shape))])
     if not playable:
         table('a_anchor_x',[x-16 for x,y in CENTERS])
         table('a_anchor_y',[y-9 for x,y in CENTERS])

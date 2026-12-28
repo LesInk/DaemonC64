@@ -46,7 +46,16 @@ boot:
     +init_zp zp_image_3f, seed, zp_size_3f
     +init_zp zp_image_61, mouse_x, zp_size_61
     jsr opening
-    ; Title F5 may use KERNAL scratch above $bf. Initialize it last.
+    ; F5 has finished with the ROM. Snapshot its serial workspace before
+    ; installing the live frame and gameplay variables in the same range.
+    ldx #zp_size_90-1
+-
+    lda serial_workspace,x
+    sta serial_backup,x
+    lda zp_image_90,x
+    sta serial_workspace,x
+    dex
+    bpl -
     +init_zp zp_image_c0, ai_x, zp_size_c0
     +init_zp zp_image_cd, cast_type, zp_size_cd
 }
@@ -407,10 +416,6 @@ elapsed_high: !byte 0
     !if WALK {
         * = $7000
 grid_fx_pointer: !fill 8,$40
-grid_fx_msb: !byte 0
-grid_fx_enable: !byte 0
-s_phase_back: !byte 0
-s_phase_front: !byte 0
         !source "src/engine/attributes.asm"
         !source "src/engine/status.asm"
         !if * > $7400 { !error "Stats overlap SID" }

@@ -290,13 +290,19 @@ monster sizes, then walks a goblin across a shield to check restoration.
 The suite checks shield timing and consumption, mitigation limits, the
 minimum elite loot tier, a natural mythic roll and a triple XP award
 that crosses two thresholds.
-It verifies shifted shots on empty ground, icon pixels, stat help,
+On empty ground it presses the mouse button before and during the right
+Shift scan. A plain click must move the knight without spending mana or
+firing. Holding either Shift key must fire in place. It also checks
+icon pixels, stat help,
 XP rollover through the level cap, the stat cap, refund limits, cancellation and
 applying permanent stats through the level-up screen.
+After equipping a complete set, the test checks both resource scales
+and every bitmap byte in the 25 liquid rows. It reverses a partial
+refill, fills both bulbs and holds them half full to test idle drawing.
 Screenshots and results go to `build/gear-check/<model>/`.
 See [combat and timing](cavern-combat.md) for the normal-speed suite.
 
 | VICE 3.8 gear check | Frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 3,548 | 12,817 | 14,097 | 17.54% | 0 | 0 |
-| PAL | 3,373 | 12,805 | 14,085 | 28.34% | 0 | 0 |
+| NTSC | 3,704 | 12,679 | 13,959 | 18.34% | 0 | 0 |
+| PAL | 3,529 | 12,673 | 13,953 | 29.01% | 0 | 0 |

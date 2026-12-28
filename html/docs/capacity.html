@@ -23,8 +23,8 @@ monsters and terrain styles are alternatives competing for the same space.
 A new skill using an existing shot pattern is considerably cheaper than
 one needing its own animation, collision rule and AI.</p>
 <h2 id="resident-game">Resident game</h2>
-<p>The NTSC and PAL games each have <strong>2,128 bytes free</strong> across 16 measured
-regions. The largest block is <strong>638 bytes at <code>$407a-$42f7</code></strong>. ACME checks
+<p>The NTSC and PAL games each have <strong>2,897 bytes free</strong> across 15 measured
+regions. The largest block is <strong>1,882 bytes at <code>$f8a0-$fff9</code></strong>. ACME checks
 the boundaries. The playable tests fill each nonempty gap with a known
 value and check it at the end of the run, including RAM behind I/O.</p>
 <p>Run <code>python tools/stress.py --tier dungeon --play --build-only --model both</code>
@@ -53,33 +53,33 @@ cannot tell us how much room remains for gameplay.</p>
 </tr>
 <tr>
 <td>drum_end</td>
-<td style="text-align:right">$0e1c</td>
+<td style="text-align:right">$0de6</td>
 <td style="text-align:right">$0e4e</td>
-<td style="text-align:right">50</td>
+<td style="text-align:right">104</td>
 </tr>
 <tr>
 <td>adventure_end</td>
-<td style="text-align:right">$1e6f</td>
+<td style="text-align:right">$1f77</td>
 <td style="text-align:right">$2000</td>
-<td style="text-align:right">401</td>
+<td style="text-align:right">137</td>
 </tr>
 <tr>
 <td>resident_end</td>
-<td style="text-align:right">$407a</td>
+<td style="text-align:right">$42d3</td>
 <td style="text-align:right">$42f8</td>
-<td style="text-align:right">638</td>
+<td style="text-align:right">37</td>
 </tr>
 <tr>
 <td>hover_end</td>
-<td style="text-align:right">$5fa6</td>
+<td style="text-align:right">$5f9a</td>
 <td style="text-align:right">$6000</td>
-<td style="text-align:right">90</td>
+<td style="text-align:right">102</td>
 </tr>
 <tr>
 <td>panels_end</td>
-<td style="text-align:right">$6f8b</td>
+<td style="text-align:right">$6fef</td>
 <td style="text-align:right">$7000</td>
-<td style="text-align:right">117</td>
+<td style="text-align:right">17</td>
 </tr>
 <tr>
 <td>effects_end</td>
@@ -95,9 +95,9 @@ cannot tell us how much room remains for gameplay.</p>
 </tr>
 <tr>
 <td>depth_end</td>
-<td style="text-align:right">$ccb8</td>
+<td style="text-align:right">$ccb5</td>
 <td style="text-align:right">$cd00</td>
-<td style="text-align:right">72</td>
+<td style="text-align:right">75</td>
 </tr>
 <tr>
 <td>panel_data_end</td>
@@ -107,50 +107,149 @@ cannot tell us how much room remains for gameplay.</p>
 </tr>
 <tr>
 <td>combat_end</td>
-<td style="text-align:right">$deef</td>
+<td style="text-align:right">$ded5</td>
 <td style="text-align:right">$e000</td>
-<td style="text-align:right">273</td>
+<td style="text-align:right">299</td>
 </tr>
 <tr>
 <td>trade_end</td>
-<td style="text-align:right">$e820</td>
+<td style="text-align:right">$e8b1</td>
 <td style="text-align:right">$e900</td>
-<td style="text-align:right">224</td>
+<td style="text-align:right">79</td>
 </tr>
 <tr>
 <td>panel_keys_end</td>
-<td style="text-align:right">$eee4</td>
+<td style="text-align:right">$eef6</td>
 <td style="text-align:right">$ef00</td>
-<td style="text-align:right">28</td>
+<td style="text-align:right">10</td>
 </tr>
 <tr>
 <td>options_end</td>
-<td style="text-align:right">$f3d9</td>
+<td style="text-align:right">$f3a8</td>
 <td style="text-align:right">$f400</td>
-<td style="text-align:right">39</td>
+<td style="text-align:right">88</td>
 </tr>
 <tr>
-<td>tips_end</td>
-<td style="text-align:right">$fcda</td>
-<td style="text-align:right">$fd00</td>
-<td style="text-align:right">38</td>
-</tr>
-<tr>
-<td>score_end</td>
-<td style="text-align:right">$ff9f</td>
+<td>underlays_end</td>
+<td style="text-align:right">$f8a0</td>
 <td style="text-align:right">$fffa</td>
-<td style="text-align:right">91</td>
+<td style="text-align:right">1882</td>
 </tr>
 <tr>
 <td><strong>Total</strong></td>
 <td style="text-align:right"></td>
 <td style="text-align:right"></td>
-<td style="text-align:right"><strong>2,128</strong></td>
+<td style="text-align:right"><strong>2,897</strong></td>
 </tr>
 </tbody>
 </table></div>
-<h3 id="optimization-results">Optimization results</h3>
-<p>Compared with <code>9d15c8c</code>, the last build before this pass, the same 16
+<h3 id="second-optimization-pass">Second optimization pass</h3>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Playable build</th>
+<th style="text-align:right">Free RAM</th>
+<th style="text-align:right">Largest free block</th>
+<th style="text-align:right">PRG bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Starting point <code>9d15c8c</code></td>
+<td style="text-align:right">147</td>
+<td style="text-align:right">68</td>
+<td style="text-align:right">63,478</td>
+</tr>
+<tr>
+<td><code>optimize1</code> at <code>0d127bb</code></td>
+<td style="text-align:right">2,128</td>
+<td style="text-align:right">638</td>
+<td style="text-align:right">63,392</td>
+</tr>
+<tr>
+<td><code>optimize2</code></td>
+<td style="text-align:right">2,897</td>
+<td style="text-align:right">1,882</td>
+<td style="text-align:right">60,329</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second pass recovered <strong>769 additional bytes</strong>. Moving inspection,
+aiming, gold and music data into the smaller gaps joined the last two
+regions into a single block above the monster underlays. The highest
+initialized address fell to <code>$f3a7</code>, removing <strong>3,063 bytes</strong> from the
+file, including padding. The game still uses one PRG and generates its
+dungeon in RAM. The four full and five compact underlay planes occupy
+<code>$f400-$f89f</code>. Generation clears them before use.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th style="text-align:right">Free bytes after change</th>
+<th style="text-align:right">Gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Borrow serial workspace and simplify frame dispatch</td>
+<td style="text-align:right">2,406</td>
+<td style="text-align:right">278</td>
+</tr>
+<tr>
+<td>Reuse bitmap addresses and combine the orb drawing routines</td>
+<td style="text-align:right">2,552</td>
+<td style="text-align:right">146</td>
+</tr>
+<tr>
+<td>Compile actor tile IDs into movement and share collision checks</td>
+<td style="text-align:right">2,657</td>
+<td style="text-align:right">105</td>
+</tr>
+<tr>
+<td>Skip duplicate horizontal copies and share camera address patches</td>
+<td style="text-align:right">2,798</td>
+<td style="text-align:right">141</td>
+</tr>
+<tr>
+<td>Share rotated velocity data for projectiles</td>
+<td style="text-align:right">2,818</td>
+<td style="text-align:right">20</td>
+</tr>
+<tr>
+<td>Share hover data with collision flags and streamline mouse input</td>
+<td style="text-align:right">2,885</td>
+<td style="text-align:right">67</td>
+</tr>
+<tr>
+<td>Align world pointers and precompute the first screen column</td>
+<td style="text-align:right">2,903</td>
+<td style="text-align:right">18</td>
+</tr>
+<tr>
+<td>Distinguish a mouse click during the keyboard scan from right Shift</td>
+<td style="text-align:right">2,897</td>
+<td style="text-align:right">-6</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="../../src/engine/zero-page.asm">zero-page layout</a> initializes 192 bytes
+in six ranges from a boot image at <code>$8800-$88bf</code>. The game borrows
+<code>$90-$bf</code> after the title reader returns. Two 33-byte panel rows fit at
+<code>$574e-$578f</code>, followed by the 48-byte KERNAL backup at <code>$5790-$57bf</code>.
+The <a href="save-format.html#returning-to-play-after-saving">disk routine</a> restores
+the ROM workspace before disk I/O and the current game state afterward.</p>
+<p>The <a href="../../tools/cavern_art.py">world table</a> uses the 65 tint bytes at
+<code>$0380-$03c0</code> for targeting and collision. Left-hand item cells always
+read their ink from the right half, so those tint indices are available.
+Bits 0-4 give the hover message. Bit 7 blocks movement, bit 6 reserves
+a tile for the player and bit 5 identifies an unambiguous enemy.
+The shared leg tiles still require a position check. The two 128-entry
+world row address tables share page <code>$0c</code> without indexed page crossings.</p>
+<p>The <a href="../../src/engine/pan-copy.asm">scrolling kernel</a> uses 1,008 bytes,
+including alignment. See the <a href="cavern-combat.html#reproduce-the-checks">frame measurements</a>
+and <a href="depths.html#measuring-work-at-checkpoints">16-floor tour</a> for cycle costs.</p>
+<h3 id="first-optimization-pass">First optimization pass</h3>
+<p>Compared with <code>9d15c8c</code>, the original 16
 regions gained <strong>1,981 bytes</strong>. The largest gap grew from 68 to 638 bytes.
 The PRG shrank by 86 bytes, from 63,478 to 63,392. Most of the recovered
 space is between fixed addresses inside the file.</p>
@@ -190,21 +289,14 @@ space is between fixed addresses inside the file.</p>
 </tr>
 </tbody>
 </table></div>
-<p>The <a href="../../src/engine/zero-page.asm">zero-page layout</a> puts 144 bytes of
-initialized state in five ranges. For example, a direct load that formerly
-needed three bytes and four cycles now uses two bytes and three cycles.
+<p>The first pass put 144 bytes of initialized state in five zero-page
+ranges. A direct load that formerly needed three bytes and four cycles
+now uses two bytes and three cycles.
 Indexed instructions have different costs. IRQ code, indirect pointers,
 the processor port and the KERNAL serial workspace constrain the layout.
-The boot image at <code>$8800-$888f</code> supplies the initial values. The last
-two groups are copied after the title loader returns.</p>
-<p>Inventory levels, stock, pending stat edits and scratch data fit in
+Inventory levels, stock, pending stat edits and scratch data fit in
 <code>$06cc-$06fd</code>, inside a page already cleared at campaign startup.
-The panel renderer stages the glyph and color rows in <code>$5751-$5792</code>
-between the two cursor sprites. Both rows stay within one page.
-The <a href="../../src/engine/pan-copy.asm">camera kernel</a> now takes 1,151 bytes
-including alignment, down from 1,392. See the
-<a href="cavern-combat.html#reproduce-the-checks">frame measurements</a> and
-<a href="depths.html#repeat-the-tour">16-floor tour</a> for cycle costs.</p>
+The first camera pass reduced the kernel from 1,392 to 1,151 bytes.</p>
 <h3 id="startup-and-resident-music">Startup and resident music</h3>
 <p>The playable game runs its one-time reset and startup routines at
 <code>$8600</code> in the future dungeon buffer. The title menu also uses
@@ -212,8 +304,8 @@ including alignment, down from 1,392. See the
 a campaign goes through <code>init_campaign</code>, which stays resident.</p>
 <p>Moving those routines freed 172 bytes for the new <a href="cavern-combat.html#music">battle theme</a>.
 The melody occupies 71 bytes at <code>$0923</code>. The <a href="../../src/engine/battle.asm">drum routine</a>
-uses 88 bytes at <code>$0dc4</code>. The drum pattern, victory sequence and drum
-settings occupy <code>$ff36-$ff9e</code>, leaving 91 bytes before the vectors.</p>
+uses 88 bytes at <code>$0d8e</code>. The drum pattern, victory sequence and drum
+settings occupy <code>$6f86-$6fee</code> alongside the shop and panel code.</p>
 <p>Lowering the two leads costs 32 bytes. Original uses 22 bytes for
 eleven additional pitch words so the bass and other dungeon tracks
 can keep their tuning. Daemon Battle needs five more pitch words
@@ -301,7 +393,7 @@ five use 32 entries each because at most one 3x3 monster occurs per group
 of eight IDs. This releases 1,120 bytes for inspection routines.
 The game copies tints and power labels to $0300 and $0700 from the
 initial world area before generating the first floor. The regression
-guards the final 72 bytes below $cd00.</p>
+guards the final 75 bytes below $cd00.</p>
 <p>The game removed a 2,048-byte half-step font and a 1,024-byte vertical
 pair table. The paused map now shares $6000 with the camera strip.
 Enemy phase and flash data occupy $cd00 and $ce00. The panel labels
@@ -429,8 +521,9 @@ collision rules, camera and AI.</p>
 </tr>
 </tbody>
 </table></div>
-<p>The 638-byte gap and the 401-byte gap can each fit a new routine.
-Of the free bytes, 273 sit behind I/O, so anything there must tolerate
+<p>The 1,882-byte gap sits under KERNAL ROM. Keep disk transfer routines
+outside it because the ROM is visible during a transfer. Another 299
+bytes sit behind I/O, so anything there must tolerate
 bank switching. The playfield uses 256 character codes, seven effect
 sprites, one pointer and sixteen logical missiles. Retest timings after
 changing any of these limits.</p>

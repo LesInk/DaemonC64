@@ -340,8 +340,7 @@ def report_game_space(symbols, out):
         ('trade_end', 'a_single'),
         ('panel_keys_end', 'hud_start'),
         ('options_end', 'A_SAVED'),
-        ('tips_end', 'aim_start'),
-        ('score_end', 'vectors_start'),
+        ('underlays_end', 'vectors_start'),
     )
     gaps = {}
     for end, next_region in boundaries:

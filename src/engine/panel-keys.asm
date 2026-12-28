@@ -3,6 +3,7 @@
 scan_panels:
     ; PB4 is grounded by fire. Keep the right Shift sample from just
     ; before a click. Left Shift is available directly in walk_keys.
+    ldx #$ff
     lda mouse_down
     bne +
     lda #$bf
@@ -12,6 +13,14 @@ shift_sample:
 shift_release:
     eor #255
     and #16
+    beq shift_store
+    ; A click can begin between mouse_read and shift_sample. Release
+    ; all columns and check PB4 again. If still low, the mouse masks
+    ; the key, so keep the last unambiguous Shift state for this click.
+    stx $dc00
+    bit $dc01
+    beq +
+shift_store:
     sta shift_right
 +
     lda #$ef
@@ -28,7 +37,6 @@ character_release:
     ora mouse_down
     eor #255
     and #16
-    ldx #$ff
     stx $dc00
     and $dc01
     tax
@@ -45,6 +53,7 @@ character_release:
 space_sample:
     lda $dc01
 space_release:
+    ora mouse_down             ; mask only PB4, leaving both menu keys intact
     eor #255
     tax
     ; SPACE is PA7/PB4. As with C and M, require two clean samples
@@ -53,10 +62,6 @@ space_release:
     sty $dc00
     and $dc01
     and #16
-    ldy mouse_down
-    beq +
-    lda #0
-+
     tay
     and space_held
     sty space_held

@@ -307,4 +307,6 @@ redraw_belt:
     bpl -
     rts
 
+    ; Keep the aiming code in the low part of the PRG, outside all ROM.
+    !source "src/engine/walk-aim.asm"
 adventure_end:

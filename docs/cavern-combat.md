@@ -271,6 +271,11 @@ rows. This lets a sword of any rarity use the same four glyphs. A full
 copy reads both planes directly. The two loads take the same number of
 cycles as the previous character load and indexed palette lookup.
 
+On horizontal pans the first step always copies the screen. Subsequent
+steps compare the current and previous strip offsets. When the 33 columns
+match, only fine X changes and the game skips 594 character writes and
+594 color writes. A direct jump still copies the entire destination.
+
 The main loop patches the source addresses during preparation and on
 the lighter vertical frames. Each full copy sets X to the horizontal
 offset plus ten and Y to ten at the start of each band. Both count
@@ -281,9 +286,9 @@ one page. The scripted anchor and dungeon tours retain their original
 copy code.
 
 During a vertical pan, every second frame needs a full 18-row copy. On the other
-frames the camera can prepare the extra bottom row. When moving up,
-the code waits for the current bottom row to be fetched before reusing
-it. The seven projectile slots update during the blank header interval.
+frames the camera can prepare the extra bottom row. On an upward step,
+the code patches the next copy while the VIC finishes fetching the old
+bottom row. It waits until line 212 before overwriting that row. The seven projectile slots update during the blank header interval.
 Turning smooth scrolling off still publishes the aligned destination
 directly. The [memory budget](capacity.md) lists the free pages and glyphs.
 
@@ -327,13 +332,23 @@ interactive build.
 
 | VICE 3.8 | Measured frames | Peak work cycles | With allowance | Reserve | Misses | Late splits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| NTSC | 11,358 | 13,642 | 14,922 | 12.71% | 0 | 0 |
-| PAL | 10,205 | 13,627 | 14,907 | 24.16% | 0 | 0 |
+| NTSC | 11,358 | 13,531 | 14,811 | 13.36% | 0 | 0 |
+| PAL | 10,205 | 13,511 | 14,791 | 24.75% | 0 | 0 |
 
-For comparison, running the same expanded camera checks against
-`9d15c8c` took a peak of 14,057 cycles on NTSC (10.28% reserve) and
-13,988 on PAL (22.32%). The new peaks save 415 and 361 cycles
-respectively. The game still runs at one tick per video frame.
+The same VICE 3.8 run with `--profile-work` recorded the timer result
+at each frame checkpoint, including 32 warm-up frames. The table compares
+`optimize2` with `optimize1` at `0d127bb`. The earlier `9d15c8c` build
+peaked at 14,057 cycles on NTSC and 13,988 on PAL.
+
+| Model | Samples | Mean before | Mean after | Reduction | Peak before | Peak after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| NTSC | 11,390 | 3,118.1 | 2,934.6 | 5.88% | 13,696 | 13,531 |
+| PAL | 10,237 | 3,286.4 | 3,081.9 | 6.22% | 13,626 | 13,511 |
+
+The game still advances once per video frame. The combat scheduler can
+fit more work before reaching its existing time limit, so the order of
+attacks and XP awarded in a crowded encounter can vary between builds.
+Peak readings can also vary slightly between runs.
 
 The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the

@@ -208,23 +208,19 @@ advance_bolt:
     bne +
     jmp bolt_floor
 +
-    cmp #1
-    beq hit_rock
-    cmp #31
-    bne +
-hit_rock:
+    ; Negative entries block the bolt. All except rock ($80) and
+    ; the shared knight/skeleton footprint resolve without a box test.
+    cmp #65
+    bcs bolt_clear
+    tay
+    lda terrain_class,y
+    bpl bolt_clear
+    cmp #$a0
+    bcs bolt_monster
+    cmp #$80
+    bne bolt_actor
     jmp bolt_stop
-+
-    cmp #44
-    bcc +
-    cmp #60
-    bcs +
-    jmp bolt_monster
-+
-    cmp #25
-    beq bolt_actor
-    cmp #17
-    bcc bolt_actor
+bolt_clear:
     jmp bolt_show
 bolt_actor:
     ; Knight and skeleton share two glyphs. Test coordinates to determine
@@ -370,8 +366,6 @@ PHYSICAL = 0
 FIRE = 1
 ARCANE = 2
 damage_school: !byte PHYSICAL,PHYSICAL,FIRE,ARCANE,ARCANE,ARCANE,PHYSICAL,FIRE,FIRE,FIRE
-incoming_type: !byte 0
-outgoing_type: !byte 0
 shown: !byte 0
 first_bolt: !byte 0
 

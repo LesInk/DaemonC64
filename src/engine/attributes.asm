@@ -189,6 +189,10 @@ cap_resources:
 +
     rts
 refresh_scales:
+    ; Changing equipment may change a bulb's height at the same HP/MP.
+    lda #$ff
+    sta orb_stable
+    sta orb_stable+1
     ; Recompute both liquid scales. Entry i holds floor(i*max/25).
     lda #0
     sta hp_scale
@@ -286,5 +290,4 @@ recover_life:
     sta health
 power_done:
     rts
-recovery_phase: !byte 0
 gear_end:

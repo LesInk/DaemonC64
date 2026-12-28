@@ -645,9 +645,15 @@ monster sizes, then walks a goblin across a shield to check restoration.
 The suite checks shield timing and consumption, mitigation limits, the
 minimum elite loot tier, a natural mythic roll and a triple XP award
 that crosses two thresholds.
-It verifies shifted shots on empty ground, icon pixels, stat help,
+On empty ground it presses the mouse button before and during the right
+Shift scan. A plain click must move the knight without spending mana or
+firing. Holding either Shift key must fire in place. It also checks
+icon pixels, stat help,
 XP rollover through the level cap, the stat cap, refund limits, cancellation and
 applying permanent stats through the level-up screen.
+After equipping a complete set, the test checks both resource scales
+and every bitmap byte in the 25 liquid rows. It reverses a partial
+refill, fills both bulbs and holds them half full to test idle drawing.
 Screenshots and results go to <code>build/gear-check/&lt;model&gt;/</code>.
 See <a href="cavern-combat.html">combat and timing</a> for the normal-speed suite.</p>
 <div class="wrap"><table>
@@ -665,19 +671,19 @@ See <a href="cavern-combat.html">combat and timing</a> for the normal-speed suit
 <tbody>
 <tr>
 <td>NTSC</td>
-<td style="text-align:right">3,548</td>
-<td style="text-align:right">12,817</td>
-<td style="text-align:right">14,097</td>
-<td style="text-align:right">17.54%</td>
+<td style="text-align:right">3,704</td>
+<td style="text-align:right">12,679</td>
+<td style="text-align:right">13,959</td>
+<td style="text-align:right">18.34%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
-<td style="text-align:right">3,373</td>
-<td style="text-align:right">12,805</td>
-<td style="text-align:right">14,085</td>
-<td style="text-align:right">28.34%</td>
+<td style="text-align:right">3,529</td>
+<td style="text-align:right">12,673</td>
+<td style="text-align:right">13,953</td>
+<td style="text-align:right">29.01%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>

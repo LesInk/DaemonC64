@@ -247,18 +247,18 @@ Captures and results go to <code>build/depth-check/&lt;model&gt;/</code>.</p>
 <tr>
 <td>NTSC</td>
 <td style="text-align:right">9,795</td>
-<td style="text-align:right">12,906</td>
-<td style="text-align:right">14,186</td>
-<td style="text-align:right">17.02%</td>
+<td style="text-align:right">12,717</td>
+<td style="text-align:right">13,997</td>
+<td style="text-align:right">18.12%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
 <td style="text-align:right">9,330</td>
-<td style="text-align:right">12,912</td>
-<td style="text-align:right">14,192</td>
-<td style="text-align:right">27.80%</td>
+<td style="text-align:right">12,773</td>
+<td style="text-align:right">14,053</td>
+<td style="text-align:right">28.51%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
@@ -274,13 +274,15 @@ to write <code>work.json</code> and a <code>work_profile</code> summary in each 
 <code>finish_work</code> stops. No profiling code is added to the game.
 The samples include warm-up and omit stretches without stops.
 Use the full frame counts and peaks above to judge timing safety.</p>
+<p>The first two columns of cycle counts compare <code>optimize1</code> at <code>0d127bb</code>
+and <code>optimize2</code> with the same profiling option.</p>
 <div class="wrap"><table>
 <thead>
 <tr>
 <th>VICE 3.8</th>
 <th style="text-align:right">Samples</th>
-<th style="text-align:right">Mean cycles at <code>9d15c8c</code></th>
-<th style="text-align:right">Optimized mean</th>
+<th style="text-align:right">Mean before</th>
+<th style="text-align:right">Mean after</th>
 <th style="text-align:right">Reduction</th>
 <th style="text-align:right">95th percentile before</th>
 <th style="text-align:right">95th percentile after</th>
@@ -290,20 +292,20 @@ Use the full frame counts and peaks above to judge timing safety.</p>
 <tr>
 <td>NTSC</td>
 <td style="text-align:right">4,555</td>
-<td style="text-align:right">4,225.3</td>
-<td style="text-align:right">4,024.4</td>
-<td style="text-align:right">4.76%</td>
-<td style="text-align:right">11,201</td>
-<td style="text-align:right">10,279</td>
+<td style="text-align:right">4,026.4</td>
+<td style="text-align:right">3,888.4</td>
+<td style="text-align:right">3.43%</td>
+<td style="text-align:right">10,189</td>
+<td style="text-align:right">10,082</td>
 </tr>
 <tr>
 <td>PAL</td>
 <td style="text-align:right">4,090</td>
-<td style="text-align:right">4,436.9</td>
-<td style="text-align:right">4,217.1</td>
-<td style="text-align:right">4.96%</td>
-<td style="text-align:right">11,347</td>
+<td style="text-align:right">4,215.3</td>
+<td style="text-align:right">4,083.7</td>
+<td style="text-align:right">3.12%</td>
 <td style="text-align:right">10,447</td>
+<td style="text-align:right">10,266</td>
 </tr>
 </tbody>
 </table></div>

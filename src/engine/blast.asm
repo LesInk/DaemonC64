@@ -2,7 +2,6 @@
 ; The corpses' coordinates remain in their slots after unlinking.
 ; Two independent counters survive a portal visit but expire on death.
 blast_fuse: !byte 0,0
-blast_alert: !byte 0
 clear_blasts:
     sta blast_fuse
     sta blast_fuse+1

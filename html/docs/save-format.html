@@ -421,10 +421,17 @@ Both NTSC and PAL builds rejected that file.</p>
 <p>The <a href="../../src/engine/save-game.asm">save routine</a> copies the 32 default
 KERNAL vectors from ROM at <code>$FD30–$FD4F</code> to <code>$0314–$0333</code> before writing
 to drive 8. The standard <code>RESTOR</code> call at <code>$FF8A</code> also writes back to the
-source addresses. On the C64 those writes reach RAM under ROM, where
-<a href="../../src/engine/walk-aim.asm">the aiming routine</a> lives. That could leave
-a valid save on disk and halt the CPU at <code>$FD39</code> on the next aimed shot.
-The one-way copy preserves the code. Existing format 1 saves still load.</p>
+source addresses. On the C64 those writes reach RAM under ROM. In
+earlier builds that could damage the aiming routine and halt the CPU at
+<code>$FD39</code> after a successful save. Aiming has moved to lower RAM. The
+one-way copy still protects the entire free block beneath the KERNAL.</p>
+<p>The title reader can use the normal KERNAL workspace. On leaving the
+title, the game copies the 48 bytes at <code>$90-$BF</code> to <code>$5790-$57BF</code> and
+reuses those zero-page addresses during play. Before a menu save or load,
+the game suspends the raster interrupts, copies live zero page to
+<code>$6000-$60FF</code>, and reinstates the KERNAL bytes. On return, it restores
+the game variables before resuming play. The backup stays in memory
+and the format 1 file layout is unchanged.</p>
 <h2 id="proposed-future-header">Proposed future header</h2>
 <p>This is a design option for a later format. <strong>Version 1 has one slot
 and no character name.</strong> Moving the signature would require a reader

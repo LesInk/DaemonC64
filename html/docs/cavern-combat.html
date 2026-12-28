@@ -304,6 +304,10 @@ Preparation resolves each world row into separate character and color
 rows. This lets a sword of any rarity use the same four glyphs. A full
 copy reads both planes directly. The two loads take the same number of
 cycles as the previous character load and indexed palette lookup.</p>
+<p>On horizontal pans the first step always copies the screen. Subsequent
+steps compare the current and previous strip offsets. When the 33 columns
+match, only fine X changes and the game skips 594 character writes and
+594 color writes. A direct jump still copies the entire destination.</p>
 <p>The main loop patches the source addresses during preparation and on
 the lighter vertical frames. Each full copy sets X to the horizontal
 offset plus ten and Y to ten at the start of each band. Both count
@@ -313,9 +317,9 @@ This removes 108 operand writes from each full copy. The
 one page. The scripted anchor and dungeon tours retain their original
 copy code.</p>
 <p>During a vertical pan, every second frame needs a full 18-row copy. On the other
-frames the camera can prepare the extra bottom row. When moving up,
-the code waits for the current bottom row to be fetched before reusing
-it. The seven projectile slots update during the blank header interval.
+frames the camera can prepare the extra bottom row. On an upward step,
+the code patches the next copy while the VIC finishes fetching the old
+bottom row. It waits until line 212 before overwriting that row. The seven projectile slots update during the blank header interval.
 Turning smooth scrolling off still publishes the aligned destination
 directly. The <a href="capacity.html">memory budget</a> lists the free pages and glyphs.</p>
 <p>The header uses the same alphabet as the playfield. Inspection borrows
@@ -369,27 +373,64 @@ interactive build.</p>
 <tr>
 <td>NTSC</td>
 <td style="text-align:right">11,358</td>
-<td style="text-align:right">13,642</td>
-<td style="text-align:right">14,922</td>
-<td style="text-align:right">12.71%</td>
+<td style="text-align:right">13,531</td>
+<td style="text-align:right">14,811</td>
+<td style="text-align:right">13.36%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 <tr>
 <td>PAL</td>
 <td style="text-align:right">10,205</td>
-<td style="text-align:right">13,627</td>
-<td style="text-align:right">14,907</td>
-<td style="text-align:right">24.16%</td>
+<td style="text-align:right">13,511</td>
+<td style="text-align:right">14,791</td>
+<td style="text-align:right">24.75%</td>
 <td style="text-align:right">0</td>
 <td style="text-align:right">0</td>
 </tr>
 </tbody>
 </table></div>
-<p>For comparison, running the same expanded camera checks against
-<code>9d15c8c</code> took a peak of 14,057 cycles on NTSC (10.28% reserve) and
-13,988 on PAL (22.32%). The new peaks save 415 and 361 cycles
-respectively. The game still runs at one tick per video frame.</p>
+<p>The same VICE 3.8 run with <code>--profile-work</code> recorded the timer result
+at each frame checkpoint, including 32 warm-up frames. The table compares
+<code>optimize2</code> with <code>optimize1</code> at <code>0d127bb</code>. The earlier <code>9d15c8c</code> build
+peaked at 14,057 cycles on NTSC and 13,988 on PAL.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align:right">Samples</th>
+<th style="text-align:right">Mean before</th>
+<th style="text-align:right">Mean after</th>
+<th style="text-align:right">Reduction</th>
+<th style="text-align:right">Peak before</th>
+<th style="text-align:right">Peak after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NTSC</td>
+<td style="text-align:right">11,390</td>
+<td style="text-align:right">3,118.1</td>
+<td style="text-align:right">2,934.6</td>
+<td style="text-align:right">5.88%</td>
+<td style="text-align:right">13,696</td>
+<td style="text-align:right">13,531</td>
+</tr>
+<tr>
+<td>PAL</td>
+<td style="text-align:right">10,237</td>
+<td style="text-align:right">3,286.4</td>
+<td style="text-align:right">3,081.9</td>
+<td style="text-align:right">6.22%</td>
+<td style="text-align:right">13,626</td>
+<td style="text-align:right">13,511</td>
+</tr>
+</tbody>
+</table></div>
+<p>The game still advances once per video frame. The combat scheduler can
+fit more work before reaching its existing time limit, so the order of
+attacks and XP awarded in a crowded encounter can vary between builds.
+Peak readings can also vary slightly between runs.</p>
 <p>The test fails on a missed frame, a late split or less than 10% reserve
 after adding 1,280 cycles to peak measured work. These results cover the
 listed scenarios. They cannot establish a bound for every possible input

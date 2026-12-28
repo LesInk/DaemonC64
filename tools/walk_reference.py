@@ -336,6 +336,10 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                     peak_step=read('c_peak_step',2),passed=True)
 
     if save:
+        # The title ROM reader has returned and the game has borrowed
+        # $90..$bf. Neither opening a panel nor a disk operation can
+        # corrupt the saved ROM workspace beside the two staging rows.
+        serial = plane('serial_backup',48)
         expect('panel',6)
         def check_monsters(mode):
             # The saved difficulty must follow the hero across a reboot.
@@ -378,8 +382,8 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             write(symbols['flash_ring']+1,2)
             advance(1)
             write('game_started',0)
-            # Code under the KERNAL ROM must survive IEC calls. A valid
-            # save file alone cannot detect a jam on the next aimed shot.
+            # A valid file alone cannot detect a jam on the next aimed
+            # shot. The gap guards also check RAM beneath KERNAL ROM.
             aim_pc=symbols['player_aim']
             aim_size=symbols['aim_vector']-aim_pc
             aim_code=monitor.memory(aim_pc,aim_size,1)
@@ -519,6 +523,8 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             advance(14)
             expect('panel',6)
             expect('gold',wallet-(wallet//4 if save=='read' else 0),3)
+        if plane('serial_backup',48) != serial:
+            raise AssertionError('KERNAL workspace backup was overwritten')
         return report('save-'+save)
     if campaign:
         from campaign_reference import campaign_tour

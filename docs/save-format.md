@@ -180,10 +180,18 @@ Both NTSC and PAL builds rejected that file.
 The [save routine](../src/engine/save-game.asm) copies the 32 default
 KERNAL vectors from ROM at `$FD30–$FD4F` to `$0314–$0333` before writing
 to drive 8. The standard `RESTOR` call at `$FF8A` also writes back to the
-source addresses. On the C64 those writes reach RAM under ROM, where
-[the aiming routine](../src/engine/walk-aim.asm) lives. That could leave
-a valid save on disk and halt the CPU at `$FD39` on the next aimed shot.
-The one-way copy preserves the code. Existing format 1 saves still load.
+source addresses. On the C64 those writes reach RAM under ROM. In
+earlier builds that could damage the aiming routine and halt the CPU at
+`$FD39` after a successful save. Aiming has moved to lower RAM. The
+one-way copy still protects the entire free block beneath the KERNAL.
+
+The title reader can use the normal KERNAL workspace. On leaving the
+title, the game copies the 48 bytes at `$90-$BF` to `$5790-$57BF` and
+reuses those zero-page addresses during play. Before a menu save or load,
+the game suspends the raster interrupts, copies live zero page to
+`$6000-$60FF`, and reinstates the KERNAL bytes. On return, it restores
+the game variables before resuming play. The backup stays in memory
+and the format 1 file layout is unchanged.
 
 ## Proposed future header
 

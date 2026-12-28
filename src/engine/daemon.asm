@@ -1,13 +1,7 @@
 ; The only two giants in this room are real members of the normal
 ; turn and loot lists. A fallen giant releases its seal immediately.
-boss_phase: !byte 1
-phase_rest: !byte 0
-attack_number: !byte 0
-extra_rays: !byte 0
 burst_angle: !byte 0
 fire_delay: !byte 0
-eruption: !byte 0
-ember_life: !byte 0
 eruption_x: !byte 0
 eruption_y: !byte 0
 seals:

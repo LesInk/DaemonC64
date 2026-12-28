@@ -106,7 +106,6 @@ leave_town:
 +
     lda #0
     jmp panel_open
-must_generate: !byte 0
 shop_done:
     rts
 
