@@ -11,7 +11,8 @@ releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 The main menu, in-game **LOAD GAME**, **SELL ALL**, quick equip and flashing **+** are
 available in builds made from the current source after v0.05.
 
-At the title, press **F3** to cycle through the three difficulties.
+The title shows the game version on the right, across from **ESC MENU**.
+Press **F3** to cycle through the three difficulties.
 **Return** or a left click starts a new game. **F5** restores a save.
 Press **Esc** for volume, music, smooth scrolling, **NEW GAME** or
 **EXIT VICE**. Press **Esc** again to return to the title. The title menu

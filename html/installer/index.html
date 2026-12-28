@@ -63,7 +63,7 @@ a 1351 mouse on port 1 and the saves directory on virtual drive 8.
 For startup problems check <code>%LOCALAPPDATA%\DaemonC64\vice.log</code>.
 For a setup log, pass <code>/LOG=&quot;C:\path\to\setup.log&quot;</code> to Setup.</p>
 <h2 id="windows-code-signing">Windows code signing</h2>
-<p>The default build produces an unsigned <code>DaemonC64-v0.05-Setup.exe</code>. For a release, use a valid code-signing
+<p>The default build produces an unsigned <code>DaemonC64-v0.06-Setup.exe</code>. For a release, use a valid code-signing
 certificate with an accessible private key in the current user's Personal
 store. The Windows SDK must include SignTool. The thumbprint identifies the
 certificate and contains no private key.</p>
@@ -88,7 +88,8 @@ PCs. Even a publicly signed release can trigger a warning until it earns
 <a href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation">SmartScreen reputation</a>.</p>
 <h2 id="release-checks">Release checks</h2>
 <ul>
-<li>Keep the AppId stable. Set GameVersion in <code>DaemonC64.iss</code> for each release.</li>
+<li>Keep the AppId stable. Set <a href="../../VERSION">VERSION</a> to a number such as
+<code>1.00</code> without the leading <code>v</code>. The title screen and installer use this same file.</li>
 <li>Keep VICE at 3.8. The URL, hash, extracted byte count, launcher path
 and <code>ConfigVersion</code> in <code>vice.ini</code> must match. A missing version header
 causes a VICE warning on startup.</li>

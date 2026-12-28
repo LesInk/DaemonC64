@@ -1,5 +1,7 @@
 ; Keep AppId stable across releases so upgrades reuse the same uninstall entry.
-#define GameVersion "0.05"
+#define VersionFile FileOpen(AddBackslash(SourcePath) + "..\VERSION")
+#define GameVersion FileRead(VersionFile)
+#expr FileClose(VersionFile)
 #ifndef Stage
   #define Stage "..\build\installer"
 #endif

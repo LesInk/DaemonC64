@@ -165,7 +165,8 @@ title_key: !byte 0
 title_ink: !byte 0
 title_width: !byte 0
 title_esc: !byte 0
-; Repaint the middle 16 characters on F3, preserving the Esc hint.
+; Repaint only the middle 16 characters on F3. The Esc hint and
+; version stay at opposite ends of this row for every difficulty.
 !set line_rows = [19,23,21,21,21,23,21]
 !set inset = [0,0,8,8,8,0,0]
 msg_width: !for i,0,6 { !byte 32-2*inset[i] }
@@ -183,7 +184,10 @@ title_lines:
     !scr "          f3   normal           "
     !scr "         f3   nightmare         "
     !scr " no valid save  /  f5 to retry  "
-    !scr "esc menu                        "
+    !scr "esc menu                   v"
+    ; ASCII digits and the period are also C64 screen codes. Leave
+    ; the line ending out of the fixed-width bitmap message.
+    !binary "VERSION",4
 !if * != title_lines+224 { !error "Opening screen text width" }
     ; F5 uses the same reader as the pause menu. The boot ROM vectors
     ; are still intact and no campaign or raster state needs preserving.

@@ -357,6 +357,8 @@ def report_game_space(symbols, out):
 
 
 def build(args, model, out):
+    if args.play and not re.fullmatch(rb'[0-9]\.[0-9]{2}(?:\r?\n)?', (ROOT / 'VERSION').read_bytes()):
+        raise ValueError('VERSION must contain a four-character number such as 1.00')
     generate(ROOT / 'build' / 'stress' / 'assets', playable=args.play)
     if args.tier in ("anchors","dungeon"):
         if args.tier=='dungeon':

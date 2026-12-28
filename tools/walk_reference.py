@@ -1,5 +1,6 @@
 """Frame-by-frame VICE checks against the ordinary interactive walk.prg."""
 import json
+from pathlib import Path
 import struct
 
 from depth_reference import verify_instruments
@@ -54,6 +55,17 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
             raise AssertionError('Unexpected stop during title input')
     splash_frame()
     splash_frame()
+    # Check the displayed pixels, including the C64 V (screen code 22),
+    # on the same row as ESC MENU and the changing F3 difficulty.
+    version = bytes([22]) + (Path(__file__).resolve().parents[1] / 'VERSION').read_bytes().rstrip(b'\r\n')
+    font = monitor.memory(0x4800, 512, 1)
+    badge = b''.join(font[c*8:c*8+8] for c in version)
+    def check_version():
+        cell = 21*40 + 31
+        if (monitor.memory(0xa000 + 8*cell, len(badge), 1) != badge or
+                monitor.memory(0x8c00 + cell, len(version), 1) != bytes([0xc0])*len(version)):
+            raise AssertionError('Title version pixels or colors changed')
+    check_version()
     monitor.screenshot(out/'title.png')
     expect('song',3)
     verify_instruments(monitor, symbols, 3)
@@ -111,6 +123,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     for mode in (2,0,1):
         splash_frame(32)
         expect('difficulty',mode)
+        check_version()
     if save=='reject':
         splash_frame(64)
         expect('loaded',0)

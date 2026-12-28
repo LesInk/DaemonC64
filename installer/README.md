@@ -58,7 +58,7 @@ For a setup log, pass `/LOG="C:\path\to\setup.log"` to Setup.
 
 ## Windows code signing
 
-The default build produces an unsigned `DaemonC64-v0.05-Setup.exe`. For a release, use a valid code-signing
+The default build produces an unsigned `DaemonC64-v0.06-Setup.exe`. For a release, use a valid code-signing
 certificate with an accessible private key in the current user's Personal
 store. The Windows SDK must include SignTool. The thumbprint identifies the
 certificate and contains no private key.
@@ -89,7 +89,8 @@ PCs. Even a publicly signed release can trigger a warning until it earns
 
 ## Release checks
 
-- Keep the AppId stable. Set GameVersion in `DaemonC64.iss` for each release.
+- Keep the AppId stable. Set [VERSION](../VERSION) to a number such as
+  `1.00` without the leading `v`. The title screen and installer use this same file.
 - Keep VICE at 3.8. The URL, hash, extracted byte count, launcher path
   and `ConfigVersion` in `vice.ini` must match. A missing version header
   causes a VICE warning on startup.
