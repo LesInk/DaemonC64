@@ -8,8 +8,8 @@ For a source build, run `python tools/stress.py --tier dungeon --play` for NTSC 
 Commodore 1351 on port 1. Click the window for keyboard focus. **Alt+M**
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 
-The main menu, in-game **LOAD GAME**, **SELL ALL**, quick equip and flashing **+** are
-available in builds made from the current source after v0.05.
+[Version 0.06](release-0.06.md) adds the main menu, in-game **LOAD GAME**,
+**SELL ALL**, quick equip and a flashing **+** for unspent points.
 
 The title shows the game version on the right, across from **ESC MENU**.
 Press **F3** to cycle through the three difficulties.

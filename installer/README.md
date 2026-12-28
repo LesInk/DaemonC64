@@ -1,7 +1,7 @@
 # DaemonC64 for Windows
 
-Download **DaemonC64-v0.05-SelfSigned-Setup.exe** from the [v0.05 release](https://github.com/LesInk/DaemonC64/releases/tag/v0.05).
-This build uses the **DaemonC64 Local Test** certificate. Windows may show
+Download **DaemonC64-v0.06-SelfSigned-Setup.exe** from the [v0.06 release](https://github.com/LesInk/DaemonC64/releases/tag/v0.06).
+This build uses a new self-signed **DaemonC64 Local Test** certificate. Windows may show
 an unknown publisher warning. Check the file against the release's
 `SHA256SUMS.txt` before running it. No certificate installation is needed.
 
@@ -17,12 +17,12 @@ Open **DaemonC64** from Start or the optional desktop shortcut. Press
 or recaptures the mouse. **Alt+D** switches between fullscreen and
 windowed play. See [Controls](../docs/controls.md) for combat and equipment.
 
-In a build from the current source, **Esc** opens the main menu. In
+In v0.06, **Esc** opens the main menu. In
 town or the dungeon, choose **SAVE GAME** or **LOAD GAME** and confirm.
 A failed load leaves the current campaign intact. The title menu omits
 both entries and **F5** loads directly. The launcher enables VICE 3.8's
 `-debugcart` option so **EXIT VICE** can close the emulator after you
-confirm. This feature is newer than the v0.05 installer.
+confirm.
 
 In v0.05, press **Esc** in the dungeon, choose **SAVE DRIVE 8** and
 confirm before quitting. The one [campaign save](../docs/save-format.md) lives
@@ -79,7 +79,7 @@ For an isolated build with a development certificate, use
 `--test-cert` with its thumbprint. This skips timestamping and public trust
 verification and produces a **Test-Setup.exe** in
 `build\installer\test-signed\`. It uses the same install location and
-AppId as the game. Test on a clean account. The private v0.05 release
+AppId as the game. Test on a clean account. The private v0.06 release
 uses this build with a SelfSigned filename to distinguish it from the
 unsigned installer. Renaming the file preserves the signature.
 

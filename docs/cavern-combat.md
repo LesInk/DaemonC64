@@ -3,7 +3,7 @@
 Use `python tools/stress.py --tier dungeon --play` with VICE 3.8.
 [Controls](controls.md) lists the inputs, costs, damage and cooldowns.
 The ACME entry point is `src/DaemonC64.asm` with the interactive WALK flag.
-The PRG opens on the [title screen](release-0.05.md). Press Return to start at the town counter. Combat waits for your first successful step after arriving on any floor or returning from town.
+The PRG opens on the [title screen](release-0.06.md). Press Return to start at the town counter. Combat waits for your first successful step after arriving on any floor or returning from town.
 
 ## Level and encounters
 

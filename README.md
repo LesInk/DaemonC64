@@ -10,13 +10,13 @@ from Blizzard Entertainment.
 
 [![DaemonC64 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels.](docs/images/item-inspection.png)](docs/equipment.md)
 
-**[Download DaemonC64 v0.05 for Windows, NTSC or PAL](https://github.com/LesInk/DaemonC64/releases/tag/v0.05)** · [Release notes](docs/release-0.05.md)
+**[Download DaemonC64 v0.06 for Windows, NTSC or PAL](https://github.com/LesInk/DaemonC64/releases/tag/v0.06)** · [Release notes](docs/release-0.06.md)
 
 On 64-bit Windows, use the [per-user installer](installer/README.md). It downloads VICE 3.8 during setup and runs offline afterward. The installer is self-signed, so Windows may show an unknown publisher warning.
 
 On a C64 or in your own emulator, choose the PRG for your video standard and use a 1351 mouse on port 1. See [controls](docs/controls.md) or [build the game from source](#play-in-vice).
 
-**In the development build**, press **Esc** in town or the dungeon for
+**In v0.06**, press **Esc** in town or the dungeon for
 **SAVE GAME** and **LOAD GAME**. Loading asks before replacing your current
 run. At the title, use **F5** to load and **Esc** for the main menu.
 In town, **SELL ALL** asks before selling your bag contents. With both sheets
@@ -59,7 +59,7 @@ Add `--model pal` for PAL. In VICE, **Alt+M** releases or recaptures the mouse.
 | --- | --- |
 | F3 on the title | Cycle difficulty. Normal is the default |
 | F5 on the title | Restore CINDER05 from drive 8. Start in town and descend to the saved floor |
-| WASD or left-click the floor | Move |
+| WASD or left-click the floor | Move. A click one cell above, below, left or right of a monster targets it with aim assist. |
 | 1–6 | Select a power |
 | Left-click a monster | Attack with the selected power, or use melee when adjacent and short on mana |
 | Right-click an adjacent monster | Strike without spending mana |

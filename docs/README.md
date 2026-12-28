@@ -1,6 +1,7 @@
 # Project documentation
 
-- [v0.05 release](release-0.05.md) includes screenshots, changes, verification and playtest notes.
+- [v0.06 release](release-0.06.md) covers downloads, controls, upgrading saves and verification.
+- [v0.05 release](release-0.05.md) includes the earlier screenshots, changes, verification and playtest notes.
 - [Windows installer](../installer/README.md) covers setup, saves, uninstalling and signing a build.
 - [Complete campaign runs](campaign-runs.md) records full games in VICE with cycle counts, floor and character progression, deaths and timing traces.
 - [Balance review and tuning](balance.md) compares five builds and three progression runs against the final boss.

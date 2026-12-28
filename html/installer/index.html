@@ -18,8 +18,8 @@
 </div></nav>
 <main>
 <h1 id="daemonc64-for-windows">DaemonC64 for Windows</h1>
-<p>Download <strong>DaemonC64-v0.05-SelfSigned-Setup.exe</strong> from the <a href="https://github.com/LesInk/DaemonC64/releases/tag/v0.05">v0.05 release</a>.
-This build uses the <strong>DaemonC64 Local Test</strong> certificate. Windows may show
+<p>Download <strong>DaemonC64-v0.06-SelfSigned-Setup.exe</strong> from the <a href="https://github.com/LesInk/DaemonC64/releases/tag/v0.06">v0.06 release</a>.
+This build uses a new self-signed <strong>DaemonC64 Local Test</strong> certificate. Windows may show
 an unknown publisher warning. Check the file against the release's
 <code>SHA256SUMS.txt</code> before running it. No certificate installation is needed.</p>
 <p>Run the installer on 64-bit Windows 10 or 11. Setup
@@ -32,12 +32,12 @@ Once installed, the game runs offline.</p>
 <strong>Return</strong> to start or <strong>F5</strong> to load your last save. <strong>Alt+M</strong> releases
 or recaptures the mouse. <strong>Alt+D</strong> switches between fullscreen and
 windowed play. See <a href="../docs/controls.html">Controls</a> for combat and equipment.</p>
-<p>In a build from the current source, <strong>Esc</strong> opens the main menu. In
+<p>In v0.06, <strong>Esc</strong> opens the main menu. In
 town or the dungeon, choose <strong>SAVE GAME</strong> or <strong>LOAD GAME</strong> and confirm.
 A failed load leaves the current campaign intact. The title menu omits
 both entries and <strong>F5</strong> loads directly. The launcher enables VICE 3.8's
 <code>-debugcart</code> option so <strong>EXIT VICE</strong> can close the emulator after you
-confirm. This feature is newer than the v0.05 installer.</p>
+confirm.</p>
 <p>In v0.05, press <strong>Esc</strong> in the dungeon, choose <strong>SAVE DRIVE 8</strong> and
 confirm before quitting. The one <a href="../docs/save-format.html">campaign save</a> lives
 in <code>%LOCALAPPDATA%\DaemonC64\Saves</code>. Back it up before overwriting it.</p>
@@ -80,7 +80,7 @@ unchanged. Keep all private keys and passwords outside the repository.</p>
 <code>--test-cert</code> with its thumbprint. This skips timestamping and public trust
 verification and produces a <strong>Test-Setup.exe</strong> in
 <code>build\installer\test-signed\</code>. It uses the same install location and
-AppId as the game. Test on a clean account. The private v0.05 release
+AppId as the game. Test on a clean account. The private v0.06 release
 uses this build with a SelfSigned filename to distinguish it from the
 unsigned installer. Renaming the file preserves the signature.</p>
 <p>Self-signed certificates do not establish a verified publisher on other
