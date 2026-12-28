@@ -97,6 +97,9 @@ equipment, progression, elite abilities and final boss fights.
 
 ## Offline documentation
 
+Open the [rendering tutorial](docs/rendering-tutorial.html) in a browser to
+edit an 8×8 character, follow the raster and try smooth scrolling.
+
 Open [html/index.html](html/index.html) in a browser after downloading or
 cloning the repository. The pages use the images and source files in this
 checkout. No server is needed.

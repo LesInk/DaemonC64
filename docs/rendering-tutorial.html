@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DaemonC64 | How the Renderer Works</title>
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #101319;
+    --paper: #181e27;
+    --line: #354151;
+    --text: #e1e6ef;
+    --muted: #a7b5c8;
+    --gold: #ffd479;
+    --cyan: #70dbea;
+    --green: #9bd694;
+    --red: #f68a78;
+}
+* { box-sizing: border-box }
+html { scroll-behavior: smooth }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.7 system-ui, sans-serif;
+}
+main {
+    margin: auto;
+    max-width: 980px;
+    padding: 24px 4% 100px;
+}
+header {
+    padding: 60px 0 32px;
+    border-bottom: 1px solid var(--line);
+}
+h1,h2,h3 {
+    line-height: 1.25;
+    letter-spacing: -.025em;
+}
+h1 {
+    font-size: clamp(36px,6vw,64px);
+    margin: 12px 0;
+}
+h2 {
+    color: var(--gold);
+    font-size: 30px;
+    margin-top: 70px;
+    border-top: 1px solid var(--line);
+    padding-top: 28px;
+}
+h3 { color: var(--cyan); margin-top: 32px }
+a { color: var(--cyan) }
+small,.muted,figcaption { color: var(--muted) }
+.kicker {
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: 12px;
+    color: var(--gold);
+}
+nav,.card,figure,aside {
+    margin: 24px 0;
+    background: var(--paper);
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+nav ol {
+    columns: 2;
+    padding-left: 24px;
+}
+nav a { text-decoration: none }
+nav a:hover { text-decoration: underline }
+aside {
+    border-left: 4px solid var(--cyan);
+}
+aside strong { color: var(--cyan) }
+.warning { border-left-color: var(--gold) }
+.warning strong { color: var(--gold) }
+code,pre,.mono {
+    font-family: Consolas, "Courier New", monospace;
+}
+code {
+    font-size: .92em;
+    color: #a8e1bc;
+    overflow-wrap: anywhere;
+}
+pre {
+    padding: 18px;
+    border: 1px solid var(--line);
+    background: #0c1016;
+    border-radius: 7px;
+    overflow: auto;
+    line-height: 1.48;
+    font-size: 14px;
+    color: #c1e5ec;
+}
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: .92em;
+    margin: 20px 0;
+}
+th,td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+th {
+    background: #202936;
+    color: var(--gold);
+}
+.table-wrap { overflow-x: auto }
+button,select {
+    font: inherit;
+    font-size: 15px;
+    color: white;
+    padding: 9px 14px;
+    margin: 4px;
+    cursor: pointer;
+    background: #2b3a50;
+    border: 1px solid #526987;
+    border-radius: 5px;
+}
+button:hover { background: #40587a }
+button:disabled { opacity: .5; cursor: default }
+button:focus-visible,select:focus-visible {
+    outline: 2px solid var(--gold);
+}
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px 0;
+}
+canvas {
+    display: block;
+    image-rendering: pixelated;
+    margin: 12px auto;
+    max-width: 100%;
+    height: auto;
+    background: black;
+}
+#glyph { cursor: crosshair }
+.screen {
+    max-width: 640px;
+    margin: 20px auto;
+    border: 12px solid #292c37;
+    background: black;
+    font: bold clamp(10px,2vw,15px) monospace;
+    color: white;
+    text-align: center;
+}
+.band {
+    display: grid;
+    place-items: center;
+    padding: 4px;
+}
+.headerband { background: #364966; min-height: 26px }
+.gapband { background: black; min-height: 16px }
+.fieldband {
+    width: 80%;
+    margin: auto;
+    aspect-ratio: 256/144;
+    background-color: #18271f;
+    background-image:
+        linear-gradient(#304536 1px, transparent 1px),
+        linear-gradient(90deg,#304536 1px, transparent 1px);
+    background-size: 3.125% 5.5556%;
+    color: #b7efbf;
+}
+.hudband {
+    background: #32263e;
+    min-height: 76px;
+    color: #ead0ff;
+}
+.flow {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    margin: 24px 0;
+}
+.flow div {
+    width: min(100%,520px);
+    text-align: center;
+    padding: 12px;
+    background: #222f3d;
+    border: 1px solid #425974;
+    border-radius: 6px;
+}
+.flow b { color: var(--gold) }
+.source {
+    font-size: 14px;
+    margin-top: 22px;
+    color: var(--muted);
+}
+.source code { color: var(--muted) }
+.two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+.center { text-align: center }
+.output {
+    min-height: 3em;
+    text-align: center;
+    color: var(--cyan);
+}
+details {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+summary {
+    cursor: pointer;
+    color: var(--cyan);
+    font-weight: 600;
+}
+footer {
+    margin-top: 60px;
+    padding-top: 20px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+}
+@media(max-width:650px) {
+    nav ol { columns: 1 }
+    .two { grid-template-columns: 1fr }
+    body { font-size: 16px }
+    figure,.card,aside { padding: 14px }
+    th,td { padding: 8px 5px; overflow-wrap: anywhere }
+}
+@media print {
+    body,main,figure,aside,nav,.card {
+        background: white;
+        color: black;
+    }
+    h1,h2,h3,code,a,small,figcaption,.muted,.source {
+        color: #222;
+    }
+    pre { white-space: pre-wrap; color: #111; background: white }
+    button,select { display: none }
+    figure,table { break-inside: avoid }
+}
+</style>
+</head>
+<body>
+<main>
+
+<header>
+<div class="kicker">DaemonC64 &middot; Developer tutorial</div>
+<h1>How the renderer works</h1>
+<p>Drawing an entire dungeon, hundreds of monsters, animated
+equipment, scrolling scenery and a graphical interface on a
+Commodore 64.</p>
+<p class="muted">Based on the playable main branch at commit
+<code>9d15c8c</code>. No assembly experience required.</p>
+</header>
+
+<nav aria-label="Contents">
+<strong>Contents</strong>
+<ol>
+<li><a href="#hardware">Meet the hardware</a></li>
+<li><a href="#characters">Drawing with characters</a></li>
+<li><a href="#screen">Anatomy of the screen</a></li>
+<li><a href="#raster">Raster interrupts</a></li>
+<li><a href="#memory">Where everything lives</a></li>
+<li><a href="#world">The dungeon in memory</a></li>
+<li><a href="#actors">Drawing the knight and monsters</a></li>
+<li><a href="#movement">Movement and underlays</a></li>
+<li><a href="#dirty">Dirty-cell rendering</a></li>
+<li><a href="#items">Equipment and rarity</a></li>
+<li><a href="#animation">Animation</a></li>
+<li><a href="#sprites">Sprites and projectiles</a></li>
+<li><a href="#camera">The camera</a></li>
+<li><a href="#scroll">Smooth scrolling</a></li>
+<li><a href="#copy">The scrolling copy routine</a></li>
+<li><a href="#hud">The graphical HUD</a></li>
+<li><a href="#map">Both maps</a></li>
+<li><a href="#panels">Inventory and menus</a></li>
+<li><a href="#startup">Title and generation</a></li>
+<li><a href="#frame">One complete frame</a></li>
+<li><a href="#performance">Performance and testing</a></li>
+<li><a href="#experiments">Learning exercises</a></li>
+<li><a href="#sources">Source-code guide</a></li>
+</ol>
+</nav>
+
+<section id="hardware">
+<h2>01. Meet the hardware</h2>
+
+<p>A modern computer can draw millions of individual pixels every
+frame. The Commodore 64 has a processor running at roughly one million
+cycles per second and 65,536 bytes of RAM.</p>
+
+<p>Fortunately, the computer contains dedicated hardware that handles
+much of the display work.</p>
+
+<table>
+<tr><th>Component</th><th>Responsibility</th></tr>
+<tr><td>6510 CPU</td><td>Runs game logic, moves actors and prepares graphics.</td></tr>
+<tr><td>VIC-II</td><td>Reads video memory and generates the picture sent to the display.</td></tr>
+<tr><td>SID</td><td>Generates music and sound effects using three audio voices.</td></tr>
+<tr><td>CIA chips</td><td>Provide timers, keyboard scanning, peripheral input and video-bank selection.</td></tr>
+<tr><td>Color RAM</td><td>Provides a separate four-bit color value for each character position.</td></tr>
+</table>
+
+<p>The VIC-II is the central component of this tutorial. It continuously
+reads memory while the CPU is running the game.</p>
+
+<aside>
+<strong>The most important idea</strong>
+<p>The CPU describes the picture in memory. The VIC-II repeatedly reads
+that description and produces the actual pixels.</p>
+</aside>
+
+<p>This allows a relatively small number of CPU instructions to
+change comparatively large portions of the display.</p>
+
+<h3>What is a cycle?</h3>
+
+<p>A cycle is one tick of the processor clock. Individual 6510
+instructions generally require several cycles.</p>
+
+<table>
+<tr><th>Video standard</th><th>Lines per frame</th><th>Cycles per line</th><th>Cycles per frame</th></tr>
+<tr><td>NTSC</td><td>263</td><td>65</td><td>17,095</td></tr>
+<tr><td>PAL</td><td>312</td><td>63</td><td>19,656</td></tr>
+</table>
+
+<p>DaemonC64 targets one game update per video frame, approximately
+60 updates per second on NTSC and 50 on PAL.</p>
+
+<p>The VIC-II occasionally needs exclusive access to memory. During
+those periods, the CPU must wait. The renderer also needs to leave
+time for interrupts, sound and game logic.</p>
+
+<p>These constraints explain almost every design decision discussed
+below.</p>
+</section>
+
+<section id="characters">
+<h2>02. Drawing with characters</h2>
+
+<p>The standard high-resolution C64 display contains 320 by 200
+pixels. Character mode divides that area into 40 columns and 25 rows.
+Each position contains an 8 by 8 pixel character.</p>
+
+<p>A character can represent a letter, a stone, a creature's head,
+part of a sword, or any other monochrome picture.</p>
+
+<p>The game supplies its own character graphics. A collection of these
+graphics is called a <strong>character set</strong> or
+<strong>font</strong>. An individual character picture is called a
+<strong>glyph</strong>.</p>
+
+<h3>How eight bytes become a picture</h3>
+
+<p>Each byte represents one horizontal row of eight pixels. A set bit
+draws the foreground color. A clear bit shows the background.</p>
+
+<figure>
+<h3>Interactive character editor</h3>
+<p>Click individual pixels to change the character. Watch the eight
+bytes change underneath it.</p>
+
+<canvas id="glyph" width="256" height="256"
+aria-label="Editable eight by eight character"></canvas>
+
+<div class="controls">
+<button id="goblin">Goblin</button>
+<button id="coin">Coins</button>
+<button id="wall">Stone</button>
+<button id="clearGlyph">Clear</button>
+<select id="ink" aria-label="Foreground color">
+<option value="#f1ed71">Yellow</option>
+<option value="#83ce76">Green</option>
+<option value="#ffffff">White</option>
+<option value="#e16b5c">Red</option>
+<option value="#8c90ff">Blue</option>
+</select>
+</div>
+<pre id="glyphBytes"></pre>
+<figcaption>The initial shapes use the project's character artwork.
+Browser colors are illustrative approximations of the C64 palette.</figcaption>
+</figure>
+
+<h3>How much memory does a font require?</h3>
+
+<pre>8 pixels across = 1 byte per row
+8 rows          = 8 bytes per character
+
+256 characters × 8 bytes = 2,048 bytes</pre>
+
+<p>The entire character set fits into two kilobytes.</p>
+
+<h3>Three pieces of information produce a character</h3>
+
+<ol>
+<li>The screen matrix supplies the character number.</li>
+<li>The character set supplies the eight rows of pixels.</li>
+<li>Color RAM supplies the foreground color.</li>
+</ol>
+
+<div class="flow">
+<div>Screen matrix contains character <b>102</b></div>
+<b>↓</b>
+<div>Character set provides eight bytes of goblin artwork</div>
+<b>+</b>
+<div>Color RAM supplies the monster's current color</div>
+<b>↓</b>
+<div>The VIC-II displays an 8 × 8 goblin</div>
+</div>
+
+<p>The same character can appear hundreds of times. All of those
+instances can share the same eight bytes of artwork, while each
+screen position retains its own color.</p>
+
+<aside>
+<strong>Why this matters</strong>
+<p>Changing one character number and one color byte can replace
+64 pixels. Redrawing those pixels individually would require
+considerably more work.</p>
+</aside>
+
+<p class="source">Study <code>tools/composite_art.py</code> and
+<code>tools/cavern_art.py</code>.</p>
+</section>
+
+<section id="screen">
+<h2>03. Anatomy of the screen</h2>
+
+<p>DaemonC64 uses several different graphics techniques on the same
+display. The top and center use character graphics. The bottom uses a
+high-resolution bitmap.</p>
+
+<figure>
+<div class="screen">
+<div class="band headerband">STATUS &middot; 320 × 8</div>
+<div class="gapband"></div>
+<div class="band fieldband">
+<div>DUNGEON<br>32 × 18 characters<br>256 × 144 pixels</div>
+</div>
+<div class="band hudband">
+HEALTH &nbsp; 1 2 3 4 5 6 &nbsp; MANA &nbsp; MAP<br>
+320 × 40 pixels
+</div>
+</div>
+<figcaption>Logical layout of the playable screen. The diagram omits
+the outer television border.</figcaption>
+</figure>
+
+<table>
+<tr><th>Area</th><th>Size</th><th>Display technique</th></tr>
+<tr><td>Status</td><td>320 × 8</td><td>Character mode</td></tr>
+<tr><td>Blank separator</td><td>320 × 8</td><td>Raster-controlled blanking</td></tr>
+<tr><td>Playfield</td><td>256 × 144</td><td>Custom character mode</td></tr>
+<tr><td>Side margins</td><td>Approximately 32 pixels each</td><td>Black character colors</td></tr>
+<tr><td>HUD</td><td>320 × 40</td><td>High-resolution bitmap</td></tr>
+</table>
+
+<p>The central playfield contains 576 visible character cells.
+A spare column and an additional bottom row provide the artwork needed
+at the edges during scrolling.</p>
+
+<p>The playfield has a numerical pixel aspect of 16:9. Its physical
+appearance depends on the display and emulator pixel-aspect settings.</p>
+
+<h3>Why the HUD uses a bitmap</h3>
+
+<p>The health and mana bulbs have curved outlines. The cooldown bars
+are only two pixels tall. The experience meter and minimap also require
+fine control over pixels.</p>
+
+<p>A bitmap lets the CPU change individual pixel patterns without
+allocating additional character definitions for each possible fill level.</p>
+
+<h3>Why the dungeon uses characters</h3>
+
+<p>The dungeon changes constantly. Creatures move, items appear,
+fire spreads and projectiles cross the screen. Replacing character
+numbers is a particularly efficient way to update the scenery and
+actors.</p>
+</section>
+
+<section id="raster">
+<h2>04. Raster interrupts</h2>
+
+<p>The VIC-II produces the picture one horizontal line at a time,
+moving from the top of the display toward the bottom.</p>
+
+<p>The line currently being drawn is called the
+<strong>raster line</strong>.</p>
+
+<p>The game can ask the VIC-II to interrupt the CPU when it reaches
+a particular raster line. The CPU briefly suspends its current work,
+runs a small routine, changes the video settings and then resumes.</p>
+
+<p>DaemonC64 uses three main raster interrupt stages.</p>
+
+<table>
+<tr><th>Interrupt</th><th>Scheduled line</th><th>Job</th></tr>
+<tr><td>Top</td><td>36</td><td>Restore normal character display and publish the mouse cursor.</td></tr>
+<tr><td>Middle</td><td>57</td><td>Prepare the scrolling playfield and projectile sprites.</td></tr>
+<tr><td>HUD</td><td>208</td><td>Prepare the bitmap display and reuse sprites for the minimap.</td></tr>
+</table>
+
+<aside>
+<strong>Interrupt time and visible time are different</strong>
+<p>The interrupt starts before the visible change. The handler needs
+time to prepare the VIC-II registers before the chip fetches the
+relevant graphics.</p>
+</aside>
+
+<h3>Follow the raster</h3>
+
+<figure>
+<canvas id="rasterCanvas" width="320" height="263"
+style="width:640px"
+aria-label="Raster position on an NTSC frame"></canvas>
+
+<label for="rasterLine">NTSC raster line</label>
+<input id="rasterLine" type="range" min="0" max="262"
+value="100" style="width:100%">
+<div class="controls">
+<button data-line="36">Top IRQ</button>
+<button data-line="57">Middle IRQ</button>
+<button data-line="67">Playfield</button>
+<button data-line="208">HUD IRQ</button>
+<button data-line="211">Bitmap</button>
+</div>
+<div id="rasterInfo" class="output"></div>
+<figcaption>Drag the slider to see the order in which the display
+is generated. This is a simplified NTSC timing diagram.</figcaption>
+</figure>
+
+<h3>The actual visible raster regions</h3>
+
+<pre>Raster lines  51–58    Status text
+Raster lines  59–66    Blank separator
+Raster lines  67–210   Playfield
+Raster lines 211–250   Bitmap HUD</pre>
+
+<h3>Important VIC-II registers</h3>
+
+<p>A register is a memory address that controls a hardware feature.
+The dollar sign indicates a hexadecimal address.</p>
+
+<table>
+<tr><th>Register</th><th>Purpose</th></tr>
+<tr><td><code>$D011</code></td><td>Vertical fine scrolling, bitmap selection and display controls.</td></tr>
+<tr><td><code>$D012</code></td><td>Read the low eight bits of the current raster line or schedule a raster interrupt.</td></tr>
+<tr><td><code>$D016</code></td><td>Horizontal fine scrolling and horizontal display settings.</td></tr>
+<tr><td><code>$D018</code></td><td>Select the screen matrix, character graphics or bitmap within the current video bank.</td></tr>
+<tr><td><code>$D015</code></td><td>Enable or disable individual sprites.</td></tr>
+<tr><td><code>$D010</code></td><td>Provide the ninth horizontal position bit for each sprite.</td></tr>
+<tr><td><code>$DD00</code></td><td>Select the 16 KB video bank through CIA2.</td></tr>
+</table>
+
+<h3>What is a badline?</h3>
+
+<p>In character mode the VIC-II periodically fetches a new row of
+character numbers and colors. These fetches occupy memory cycles
+that the CPU would otherwise use.</p>
+
+<p>These raster lines are traditionally called badlines. The renderer
+must plan around them because they influence both scrolling and the
+amount of CPU time available.</p>
+
+<p>The game deliberately controls when new playfield rows are fetched.
+This becomes particularly important during vertical scrolling.</p>
+
+<p class="source">Study <code>src/engine/blockout.asm</code>.
+Look for <code>irq_top</code>, <code>irq_middle</code>,
+<code>wait_playfield</code> and <code>irq_hud</code>.</p>
+</section>
+
+<section id="memory">
+<h2>05. Where everything lives</h2>
+
+<p>The C64 has 64 KB of normal addressable memory, ranging from
+<code>$0000</code> through <code>$FFFF</code>.</p>
+
+<p>The VIC-II can look at one 16 KB video bank at a time. During
+normal gameplay DaemonC64 selects bank 1, covering
+<code>$4000–$7FFF</code>.</p>
+
+<p>This bank contains both graphics and executable code. The VIC-II
+only interprets the memory selected by its current display settings.</p>
+
+<div class="table-wrap">
+<table>
+<tr><th>Address</th><th>Use during play</th></tr>
+<tr><td><code>$0200–$02FF</code></td><td>Pending character and color updates.</td></tr>
+<tr><td><code>$0300–$03FF</code></td><td>World-cell color lookup table.</td></tr>
+<tr><td><code>$0400–$067F</code></td><td>Actor indexing, projectiles, timers and related state.</td></tr>
+<tr><td><code>$2000–$256F</code></td><td>Specialized scrolling copy code and alignment space.</td></tr>
+<tr><td><code>$4000</code></td><td>Bitmap color matrix base.</td></tr>
+<tr><td><code>$42F8</code></td><td>First visible HUD color byte.</td></tr>
+<tr><td><code>$4400</code></td><td>Character screen matrix.</td></tr>
+<tr><td><code>$47F8–$47FF</code></td><td>Character-screen sprite pointers.</td></tr>
+<tr><td><code>$4800–$4FFF</code></td><td>2 KB playable character set, with several carefully reused slots.</td></tr>
+<tr><td><code>$5000</code></td><td>Directional projectile sprite graphics.</td></tr>
+<tr><td><code>$5200</code></td><td>Actor position, direction, size and health arrays.</td></tr>
+<tr><td><code>$5700</code></td><td>Held-item mouse sprite.</td></tr>
+<tr><td><code>$57C0</code></td><td>Crosshair sprite.</td></tr>
+<tr><td><code>$6000–$67FF</code></td><td>Shared camera, large-map and save workspace.</td></tr>
+<tr><td><code>$77C0</code></td><td>First visible HUD bitmap byte.</td></tr>
+<tr><td><code>$7E00–$7E7F</code></td><td>Minimap terrain bits.</td></tr>
+<tr><td><code>$7E80–$7EFF</code></td><td>Minimap discovery bits.</td></tr>
+<tr><td><code>$8000–$BFFF</code></td><td>Active 128 × 128 dungeon.</td></tr>
+<tr><td><code>$C000–$C7FF</code></td><td>Creature and architecture art packages.</td></tr>
+<tr><td><code>$D800–$DBE7</code></td><td>Visible character Color RAM when I/O is selected.</td></tr>
+<tr><td><code>$E900</code></td><td>Generated graphics lookup tables and related data.</td></tr>
+<tr><td><code>$F400–$F89F</code></td><td>Saved ground beneath moving actors.</td></tr>
+</table>
+</div>
+
+<h3>How can bitmap memory also contain code?</h3>
+
+<p>The HUD uses high-resolution bitmap mode with a bitmap base of
+<code>$6000</code>. However, the VIC-II only enters this mode near
+the bottom of the screen.</p>
+
+<p>By that time it has reached display matrix row 19. Each bitmap
+character row requires 320 bytes.</p>
+
+<pre>$6000 + 19 × 320 = $77C0</pre>
+
+<p>The VIC-II therefore starts reading the visible HUD pixels at
+<code>$77C0</code>. Earlier addresses remain available for the map,
+camera, interface logic and music.</p>
+
+<p>The same calculation applies to the color matrix.</p>
+
+<pre>$4000 + 19 × 40 = $42F8</pre>
+
+<p>The blank separator consumes eight visible raster lines without
+advancing the matrix by another complete character row. This makes
+the arrangement possible.</p>
+
+<aside class="warning">
+<strong>Memory can have more than one purpose</strong>
+<p>Always ask which part of the game is running and which video mode
+is active before deciding that a memory range is unused.</p>
+</aside>
+
+<p class="source">Study <code>src/engine/anchor-assets.asm</code>
+and <code>docs/capacity.md</code>.</p>
+</section>
+
+<section id="world">
+<h2>06. The dungeon in memory</h2>
+
+<p>The complete dungeon contains 128 columns and 128 rows of
+character-sized cells. This is equivalent to the original design
+of 64 by 64 larger, 16-pixel tiles.</p>
+
+<pre>128 × 128 cells = 16,384 cells
+
+1 byte per cell = 16,384 bytes
+
+16,384 bytes = 16 KB</pre>
+
+<p>The dungeon consumes one quarter of the C64's entire memory.</p>
+
+<p>Each world byte describes what currently occupies that cell.
+The renderer translates the byte into artwork and a color.</p>
+
+<table>
+<tr><th>World ID</th><th>Meaning</th></tr>
+<tr><td>0</td><td>Open floor.</td></tr>
+<tr><td>1</td><td>Solid wall.</td></tr>
+<tr><td>2–5</td><td>The four parts of the knight. Some lower components are shared with medium monsters.</td></tr>
+<tr><td>6</td><td>Small monster.</td></tr>
+<tr><td>7–8</td><td>Upper parts of a medium monster.</td></tr>
+<tr><td>9–16, 25</td><td>Large monster components, including a visually empty part of the footprint.</td></tr>
+<tr><td>17, 41–43</td><td>Different sizes of gold pile.</td></tr>
+<tr><td>22, 27</td><td>Health and mana supplies.</td></tr>
+<tr><td>28–29, 32–37</td><td>Staircase quadrants.</td></tr>
+<tr><td>30</td><td>Decorative, walkable lower wall edge.</td></tr>
+<tr><td>31</td><td>Alternate solid rock.</td></tr>
+<tr><td>44–59</td><td>Sixteen parts of Daemon.</td></tr>
+<tr><td>60</td><td>Burning ground.</td></tr>
+<tr><td>61–64</td><td>Four portal quadrants.</td></tr>
+<tr><td>128 and above</td><td>Encoded equipment data.</td></tr>
+</table>
+
+<h3>Finding any world cell</h3>
+
+<p>The world is stored row by row, beginning at
+<code>$8000</code>.</p>
+
+<pre>address = $8000 + worldY × 128 + worldX</pre>
+
+<p>For example, the world cell at column 5, row 6 occupies
+<code>$8305</code>.</p>
+
+<pre>$8000 + 6 × 128 + 5
+= $8000 + 768 + 5
+= $8305</pre>
+
+<p>Because each row is exactly 128 bytes, two entire world rows fit
+into one 256-byte memory page. The engine uses lookup tables to find
+the beginning of each row quickly.</p>
+
+<h3>From a world ID to a displayed character</h3>
+
+<p>Two lookup tables translate ordinary world cells.</p>
+
+<pre>worldID = world[worldY][worldX]
+
+character = a_single[worldID]
+color     = a_tint[worldID]
+
+screen[screenY][screenX] = character
+colorRAM[screenY][screenX] = color</pre>
+
+<p>This separation allows different dungeon floors to give the same
+class of monster different artwork and colors.</p>
+
+<p>The logical map can continue using its existing IDs.</p>
+
+<p class="source">Study <code>src/engine/generate.asm</code>,
+<code>src/engine/floor-art.asm</code> and
+<code>tools/dungeon_level.py</code>.</p>
+</section>
+
+<section id="actors">
+<h2>07. Drawing the knight and monsters</h2>
+
+<p>The player and monsters are assembled from ordinary character
+cells. Larger creatures occupy a square group of cells.</p>
+
+<table>
+<tr><th>Actor</th><th>Characters</th><th>Pixels</th><th>Cells occupied</th></tr>
+<tr><td>Small monster</td><td>1 × 1</td><td>8 × 8</td><td>1</td></tr>
+<tr><td>Knight</td><td>2 × 2</td><td>16 × 16</td><td>4</td></tr>
+<tr><td>Medium monster</td><td>2 × 2</td><td>16 × 16</td><td>4</td></tr>
+<tr><td>Large monster</td><td>3 × 3</td><td>24 × 24</td><td>9</td></tr>
+<tr><td>Daemon</td><td>4 × 4</td><td>32 × 32</td><td>16</td></tr>
+</table>
+
+<h3>Building a 16 × 16 knight</h3>
+
+<p>Start with a 16 by 16 pixel picture. Divide it into four separate
+8 by 8 pictures and store each piece as a character.</p>
+
+<figure>
+<canvas id="knight" width="256" height="256"
+aria-label="The knight divided into four character cells"></canvas>
+<div class="controls">
+<label><input type="checkbox" id="knightGrid" checked>
+Show character boundaries</label>
+<label><input type="checkbox" id="knightPixels">
+Show individual pixels</label>
+</div>
+<figcaption>The actual knight silhouette from the project's artwork,
+enlarged for inspection.</figcaption>
+</figure>
+
+<pre>World IDs                 Character codes
+
+┌─────┬─────┐             ┌─────┬─────┐
+│  2  │  3  │             │ 98  │ 99  │
+├─────┼─────┤     →       ├─────┼─────┤
+│  4  │  5  │             │ 100 │ 101 │
+└─────┴─────┘             └─────┴─────┘</pre>
+
+<p>Each part has its own character number. The VIC-II draws the
+four adjacent characters as one complete picture.</p>
+
+<h3>How much artwork does a monster require?</h3>
+
+<pre>1 × 1 monster      1 character     8 bytes
+2 × 2 monster      4 characters   32 bytes
+3 × 3 monster      9 characters   72 bytes
+4 × 4 boss        16 characters  128 bytes</pre>
+
+<p>These are the unshared artwork costs. Identical and empty
+components can reuse existing artwork.</p>
+
+<p>The knight and a medium monster, for example, can reuse the same
+lower body graphics.</p>
+
+<h3>Hundreds of monsters</h3>
+
+<p>Ordinary dungeon floors contain 255 monsters. The player occupies
+actor slot zero. The monsters occupy slots 1 through 255.</p>
+
+<p>Each monster has its own position, direction, size and health,
+but monsters of the same species share their artwork.</p>
+
+<p>Adding another goblin requires another actor record and occupied
+world cell. It does not require another copy of the goblin's artwork.</p>
+
+<p>Floor 16 uses a stationary 4 × 4 boss in actor slot 255, together
+with twelve guards.</p>
+
+<p class="source">Study <code>src/engine/anchor-movement.asm</code>,
+<code>src/engine/depths.asm</code> and
+<code>src/engine/finale.asm</code>.</p>
+</section>
+
+<section id="movement">
+<h2>08. Movement and underlays</h2>
+
+<p>Consider a monster standing on top of a sword. The world cell
+needs to describe the monster so that the renderer and collision
+system know it is there.</p>
+
+<p>Where does the sword go?</p>
+
+<p>Each moving actor has a small collection of saved world cells
+called its <strong>underlay</strong>. The underlay remembers exactly
+what the actor is covering.</p>
+
+<h3>The movement algorithm</h3>
+
+<ol>
+<li>Check whether the proposed movement is legal.</li>
+<li>Restore the ground from the actor's previous underlay.</li>
+<li>Read and save the ground beneath the new position.</li>
+<li>Write the actor's character components into the world.</li>
+<li>Request screen updates for the affected cells.</li>
+</ol>
+
+<figure>
+<h3>Interactive movement demonstration</h3>
+
+<p>Move a knight over a sword. Assume the inventory is full, so the
+sword remains on the ground.</p>
+
+<canvas id="movementCanvas" width="576" height="144"
+aria-label="Knight moving across equipment"></canvas>
+
+<div class="controls">
+<button id="stepLeft">← Step left</button>
+<button id="stepRight">Step right →</button>
+<button id="stepReset">Reset</button>
+<label><input type="checkbox" id="dirtyBox" checked>
+Show changed area</label>
+</div>
+
+<div class="controls">
+<label>Equipment rarity
+<select id="rarity">
+<option value="0">Common</option>
+<option value="1">Uncommon</option>
+<option value="2">Epic</option>
+<option value="3" selected>Rare</option>
+<option value="4">Legendary</option>
+<option value="5">Mythic</option>
+<option value="6">Unique</option>
+</select>
+</label>
+</div>
+
+<pre id="moveMemory"></pre>
+<figcaption>This small model illustrates the world's actor stamps
+and saved ground. The orange rectangle marks the area requiring
+a redraw after the most recent movement.</figcaption>
+</figure>
+
+<h3>Why restore before saving?</h3>
+
+<p>A 2 × 2 knight moving one cell to the right still overlaps two
+cells of its previous position.</p>
+
+<pre>Before          After
+
+K K .           . K K
+K K .           . K K</pre>
+
+<p>If the game saved the new underlay before restoring the old one,
+it would accidentally save two pieces of the knight itself.</p>
+
+<p>After a few more steps, the knight could leave pieces of its
+body scattered across the floor.</p>
+
+<p>Restoring the previous underlay first guarantees that the new
+underlay contains the correct ground.</p>
+
+<h3>Checking collisions efficiently</h3>
+
+<p>When a 3 × 3 monster moves to the right, six of its nine cells
+already occupy legal ground.</p>
+
+<pre>Existing position       Proposed position
+
+A A A .                 . A A ?
+A A A .                 . A A ?
+A A A .                 . A A ?</pre>
+
+<p>Only the three question marks need collision checks. This is
+called checking the leading edge.</p>
+
+<p>The same approach works for each cardinal direction.</p>
+
+<h3>How much memory do underlays consume?</h3>
+
+<p>Giving every actor nine saved cells would require 2,304 bytes.
+DaemonC64 takes advantage of its monster distribution.</p>
+
+<ul>
+<li>Four complete underlay arrays hold 256 entries each.</li>
+<li>The five additional arrays required by 3 × 3 creatures hold
+32 entries each.</li>
+<li>Large creatures are assigned IDs so that at most one occurs
+in each group of eight actor IDs.</li>
+</ul>
+
+<pre>Four full arrays       4 × 256 = 1,024 bytes
+Five compact arrays     5 × 32 =   160 bytes
+                                  ───────────
+Total                             1,184 bytes
+
+Savings                           1,120 bytes</pre>
+
+<p>The stationary boss uses a separate drawing method and does not
+need a moving 4 × 4 underlay.</p>
+
+<h3>Picking up an item permanently</h3>
+
+<p>When the knight collects an item, the game must update the saved
+ground beneath the knight as well as any exposed portions.</p>
+
+<p>Otherwise, the next movement would restore the collected item
+and allow it to be picked up again.</p>
+
+<p class="source">Study <code>a_move</code>, <code>a_stamp</code>
+and <code>a_allowed</code> in
+<code>src/engine/anchor-movement.asm</code>. Also see
+<code>collect_items</code> in <code>game.asm</code>.</p>
+</section>
+
+<section id="dirty">
+<h2>09. Dirty-cell rendering</h2>
+
+<p>Imagine redrawing all 576 visible dungeon cells every time a
+single goblin moves.</p>
+
+<p>The game would spend most of its CPU budget reproducing scenery
+that had not changed.</p>
+
+<p>Instead, the renderer records the cells affected by movement.
+These cells are called <strong>dirty cells</strong>.</p>
+
+<table>
+<tr><th>Actor</th><th>Footprint</th><th>Area affected by one step</th></tr>
+<tr><td>Goblin</td><td>1 × 1</td><td>2 cells</td></tr>
+<tr><td>Knight</td><td>2 × 2</td><td>6 cells</td></tr>
+<tr><td>Dragon</td><td>3 × 3</td><td>12 cells</td></tr>
+</table>
+
+<p>The dirty rectangle is the union of the old and new footprints.
+A dragon moving horizontally produces a rectangle four cells wide and
+three cells tall.</p>
+
+<h3>Offscreen movement</h3>
+
+<p>A monster can move even when it is far outside the camera.</p>
+
+<p>The simulation still performs collision detection and updates the
+world and underlays. The renderer checks whether the changed rectangle
+intersects the current view.</p>
+
+<p>When the rectangle is entirely offscreen, no screen update is
+necessary.</p>
+
+<p>This keeps the rendering cost of a distant creature much lower
+than that of a visible creature.</p>
+
+<h3>The dirty queue</h3>
+
+<p>Instead of immediately updating the displayed screen, the game
+records pending changes in four arrays.</p>
+
+<table>
+<tr><th>Address</th><th>Contents</th></tr>
+<tr><td><code>$0200</code></td><td>Low byte of the destination screen address.</td></tr>
+<tr><td><code>$0240</code></td><td>High byte of that address, with a spare bit for hit flashing.</td></tr>
+<tr><td><code>$0280</code></td><td>World-cell ID, pose information or resolved equipment glyph.</td></tr>
+<tr><td><code>$02C0</code></td><td>Resolved equipment color when required.</td></tr>
+</table>
+
+<p>Each array has space for 64 entries. The combat scheduler limits
+work before the queue becomes too costly to publish.</p>
+
+<h3>When are the changes drawn?</h3>
+
+<p>After movement and combat finish, the renderer waits until the
+VIC-II has fetched the playfield. It then applies the queued
+changes while the display is drawing the HUD or lower border.</p>
+
+<p>The changes are applied in simulation order. If a cell changes
+twice, the last update wins.</p>
+
+<pre>Move actors
+    ↓
+Record changed cells
+    ↓
+Finish combat
+    ↓
+Wait for the playfield fetch to finish
+    ↓
+Write screen characters and colors
+    ↓
+Apply the player's final hit tint</pre>
+
+<h3>A complete address calculation</h3>
+
+<p>Suppose the camera begins at world coordinate (0,0), and we
+want to display world coordinate (5,6).</p>
+
+<p>The first playable matrix row is row 1. The renderer begins its
+stored row at matrix column 3. Horizontal fine scrolling positions
+the visible picture.</p>
+
+<pre>Screen address
+= $4400 + (6 + 1) × 40 + 3 + 5
+= $4520
+
+Color address
+= $D800 + (6 + 1) × 40 + 3 + 5
+= $D920
+
+World address
+= $8000 + 6 × 128 + 5
+= $8305</pre>
+
+<p>If this cell contains world ID 2, the renderer selects character
+98, the knight's upper-left component.</p>
+
+<pre>Character graphics address
+= $4800 + 98 × 8
+= $4B10</pre>
+
+<p>These four addresses describe the same visible cell at different
+stages of rendering.</p>
+
+<p class="source">Study <code>a_dirty</code>,
+<code>a_dirty_rect</code> and <code>a_flush</code> in
+<code>anchor-movement.asm</code>, followed by
+<code>a_publish</code> in <code>anchors.asm</code>.</p>
+</section>
+
+<section id="items">
+<h2>10. Equipment and rarity colors</h2>
+
+<p>A sword on the floor needs to remember several pieces of
+information.</p>
+
+<ul>
+<li>Its equipment type.</li>
+<li>Its rarity.</li>
+<li>Its item level.</li>
+<li>Which of its four picture quadrants each cell represents.</li>
+</ul>
+
+<p>Allocating a separate character set for every rarity and item
+level would quickly exhaust the available 256 character definitions.</p>
+
+<p>Instead, each 2 × 2 equipment footprint stores four encoded bytes.
+The left two cells describe the type. The right two describe the
+rarity. Spare bits encode the level.</p>
+
+<pre>┌─────────────────┬─────────────────┐
+│ Type            │ Rarity          │
+│ Low level bits  │ High level bit  │
+├─────────────────┼─────────────────┤
+│ Type            │ Rarity          │
+│ Mid level bits  │ High level bit  │
+└─────────────────┴─────────────────┘</pre>
+
+<h3>Actual encoding</h3>
+
+<p>Type and rarity are numbered from zero. The stored level is also
+zero-based, so displayed level 1 is stored as zero.</p>
+
+<pre>Top left     = 128 + 4 × type + level bits 0–1
+Top right    = 208 + 2 × rarity + level bit 4
+Bottom left  = 168 + 4 × type + level bits 2–3
+Bottom right = 224 + 2 × rarity + level bit 4</pre>
+
+<p>For a level 1 rare sword, type is zero, rarity is three and the
+stored level is zero.</p>
+
+<pre>Encoded world bytes        Resolved glyph numbers
+
+128  214                   196  197
+168  230                   198  199
+
+All four displayed cells use yellow.</pre>
+
+<table>
+<tr><th>Rarity</th><th>C64 color</th><th>Index</th></tr>
+<tr><td>Common</td><td>Gray</td><td>12</td></tr>
+<tr><td>Uncommon</td><td>White</td><td>1</td></tr>
+<tr><td>Epic</td><td>Blue</td><td>6</td></tr>
+<tr><td>Rare</td><td>Yellow</td><td>7</td></tr>
+<tr><td>Legendary</td><td>Orange</td><td>8</td></tr>
+<tr><td>Mythic</td><td>Purple</td><td>4</td></tr>
+<tr><td>Unique</td><td>Brown</td><td>9</td></tr>
+</table>
+
+<h3>What happens when half an item is hidden?</h3>
+
+<p>Imagine a monster covering the right half of an equipment item.
+The visible left half still needs the rarity stored in the hidden
+right half.</p>
+
+<p>The renderer can find the covering actor and retrieve the missing
+byte from its underlay.</p>
+
+<p>The same decoding logic also handles an item clipped by the
+edge of the viewport. A visible half can still read its neighboring
+world cell outside the displayed area.</p>
+
+<p>This is why equipment can keep its correct shape and rarity
+color while monsters walk over it or the camera scrolls past it.</p>
+
+<aside>
+<strong>A useful design principle</strong>
+<p>Separate what an object means from how it looks. The equipment
+type determines the shape, and rarity determines its color. Both
+can change independently.</p>
+</aside>
+
+<p class="source">Study <code>loot.asm</code>,
+<code>floor-art.asm</code>, <code>treasure.asm</code> and the
+<code>attack_tables</code> function in
+<code>tools/cavern_art.py</code>.</p>
+</section>
+
+<section id="animation">
+<h2>11. Animation with very little memory</h2>
+
+<p>DaemonC64 uses several different animation techniques. Choosing
+the appropriate one is an important part of writing an efficient
+C64 renderer.</p>
+
+<h3>Technique A — Change the displayed character</h3>
+
+<p>Monster attack poses use alternate character graphics. The game
+reserves character codes 240 through 255 for these poses.</p>
+
+<p>When a monster attacks, the renderer adds pose information to the
+pending screen update. The logical world retains the normal monster
+IDs.</p>
+
+<p>This means collision detection, targeting and actor ownership can
+continue to use their ordinary rules during the animation.</p>
+
+<p>A small expiration queue returns the monster to its normal
+appearance after the pose ends.</p>
+
+<h3>Technique B — Change the color</h3>
+
+<p>A hit flash can use exactly the same picture as the normal
+monster. Only the foreground color changes.</p>
+
+<p>The pending screen address has a spare high bit. The game uses
+this bit to mark a temporary red hit flash.</p>
+
+<p>The knight receives a final color pass after the dirty queue is
+published. This gives the player's damage indication priority over
+other redraws.</p>
+
+<h3>Technique C — Change the character definition itself</h3>
+
+<p>Burning ground uses one shared character definition, number 238.
+The game periodically replaces the eight bytes of that character
+with an alternate flame picture.</p>
+
+<p>Every visible fire square immediately appears to animate because
+all of those squares refer to the same definition.</p>
+
+<pre>10 visible flames
+
+Change each screen location    10 character writes
+Change the shared definition    8 artwork bytes
+
+100 visible flames
+
+Change each screen location   100 character writes
+Change the shared definition    8 artwork bytes</pre>
+
+<p>The portal uses the same technique on a larger scale. Four live
+character definitions form its 2 × 2 picture. Each animation update
+copies 32 bytes from one of the stored frames.</p>
+
+<h3>Technique D — Install new artwork when changing floors</h3>
+
+<p>The game contains eight 256-byte creature art packages. At floor
+generation time it selects artwork for small, medium and large
+monsters, together with architecture and attack poses.</p>
+
+<p>The selected graphics are copied into the active font. This lets
+the same character codes represent different species on different
+floors.</p>
+
+<p>The renderer therefore needs room for the artwork currently in
+use, while the complete collection remains stored elsewhere in RAM.</p>
+
+<h3>How the character set is divided</h3>
+
+<table>
+<tr><th>Character codes</th><th>Purpose</th></tr>
+<tr><td>0–63</td><td>Floor and alphabet.</td></tr>
+<tr><td>64–83</td><td>Interface symbols, item icons and frames.</td></tr>
+<tr><td>84–96</td><td>First thirteen Daemon components.</td></tr>
+<tr><td>97–127</td><td>Dungeon, actors, treasure and stair graphics.</td></tr>
+<tr><td>128–135</td><td>Character-sheet outline.</td></tr>
+<tr><td>136–139</td><td>Remaining stair component and larger coin piles.</td></tr>
+<tr><td>140–151</td><td>Temporary scrolling data.</td></tr>
+<tr><td>152–167</td><td>Two sprite graphics sharing font memory.</td></tr>
+<tr><td>168–183</td><td>Live portal and its animation frames.</td></tr>
+<tr><td>184–194</td><td>Character-sheet outline and dotted empty slot.</td></tr>
+<tr><td>195</td><td>Daemon component.</td></tr>
+<tr><td>196–235</td><td>Ten complete 2 × 2 equipment icons.</td></tr>
+<tr><td>236–237</td><td>Final Daemon components.</td></tr>
+<tr><td>238</td><td>Animated fire.</td></tr>
+<tr><td>239</td><td>Spare character.</td></tr>
+<tr><td>240–255</td><td>Monster attack poses.</td></tr>
+</table>
+
+<p class="source">Study <code>enemies.asm</code>,
+<code>depths.asm</code>, <code>portal.asm</code>,
+<code>finale.asm</code> and <code>anchor-assets.asm</code>.</p>
+</section>
+
+<section id="sprites">
+<h2>12. Hardware sprites and projectiles</h2>
+
+<p>The VIC-II supports eight hardware sprites. Each ordinary
+high-resolution sprite is 24 pixels wide and 21 pixels tall.</p>
+
+<p>A sprite contains 63 bytes of pixel information and occupies a
+64-byte aligned block of memory.</p>
+
+<p>Sprites can move independently of the character grid. This makes
+them particularly valuable for the mouse pointer and projectiles.</p>
+
+<h3>How the eight sprites are assigned</h3>
+
+<table>
+<tr><th>Sprite</th><th>Playfield assignment</th><th>HUD assignment</th></tr>
+<tr><td>0</td><td>Crosshair or held equipment</td><td>Crosshair or held equipment</td></tr>
+<tr><td>1–5</td><td>Projectiles</td><td>Disabled</td></tr>
+<tr><td>6</td><td>Projectile</td><td>Yellow player diamond</td></tr>
+<tr><td>7</td><td>Projectile</td><td>Cyan viewport outline</td></tr>
+</table>
+
+<p>While the enlarged map is visible, sprite 1 can also display the
+player's location on that map.</p>
+
+<h3>How can sixteen projectiles exist with seven available sprites?</h3>
+
+<p>Projectile simulation and projectile display are separate systems.</p>
+
+<p>The game has sixteen logical projectile records. Each record
+tracks position, fractional position, direction, lifetime, artwork
+and damage type.</p>
+
+<p>On an ordinary active frame, the simulation considers one group
+of eight projectiles. It advances through the array in steps of two.</p>
+
+<pre>Frame A    0  2  4  6  8 10 12 14
+Frame B    1  3  5  7  9 11 13 15
+Frame C    2  4  6  8 10 12 14  0
+Frame D    3  5  7  9 11 13 15  1</pre>
+
+<p>The starting record rotates so that a projectile which could
+not be displayed on one visit gets another opportunity later.</p>
+
+<p>Up to seven eligible projectiles receive hardware sprite assignments
+during a frame. Offscreen or expired projectiles do not need a slot.
+The time budget can also defer remaining projectile work.</p>
+
+<p>A logical projectile can still exist on a frame when it is not
+drawn. This trades some visual flicker for a larger number of
+independently simulated shots.</p>
+
+<h3>Fractional movement</h3>
+
+<p>Creatures occupy whole character cells. A projectile has finer
+movement.</p>
+
+<pre>Whole position       12 cells
+Fractional position  128/256 of a cell
+
+Actual position      12.5 cells
+Pixel position       12.5 × 8 = 100 pixels</pre>
+
+<p>The fractional value permits many different shooting directions
+and speeds without requiring floating-point arithmetic.</p>
+
+<h3>Reusing sprites vertically</h3>
+
+<p>Once the VIC-II has finished drawing the dungeon, sprites 6 and 7
+are no longer required for dungeon projectiles.</p>
+
+<p>The HUD raster interrupt changes their picture pointers,
+positions and colors. The same physical sprites become the player's
+minimap diamond and the camera outline farther down the screen.</p>
+
+<p>This technique is a form of <strong>sprite multiplexing</strong>.</p>
+
+<h3>Keeping the mouse visible</h3>
+
+<p>The crosshair has its own sprite slot. Its pointer is installed
+in both the character-screen and bitmap-screen sprite pointer tables.</p>
+
+<p>The top interrupt publishes its position. The later interrupts
+preserve its enable bit and horizontal high bit.</p>
+
+<p>This keeps the mouse usable across the status line, dungeon and
+HUD. Selecting equipment changes the cursor sprite to an item icon
+and applies its rarity color.</p>
+
+<p class="source">Study <code>combat.asm</code>,
+<code>mouse.asm</code>, <code>adventure.asm</code>,
+<code>explore.asm</code> and <code>blockout.asm</code>.</p>
+</section>
+
+<section id="camera">
+<h2>13. The camera</h2>
+
+<p>The 128 × 128 world is much larger than the 32 × 18 playfield.</p>
+
+<p>The camera defines which part of the world is currently visible.
+Its upper-left world position is stored in two variables named
+<code>coarse_x</code> and <code>coarse_y</code>.</p>
+
+<pre>localX = worldX - cameraX
+localY = worldY - cameraY</pre>
+
+<p>For example, a monster at world coordinate (45,38), with the
+camera positioned at (32,30), appears at local coordinate (13,8).</p>
+
+<figure>
+<h3>Interactive viewport</h3>
+<canvas id="worldView" width="512" height="512"
+aria-label="World and movable camera viewport"></canvas>
+
+<label for="camX">Camera X</label>
+<input type="range" id="camX" min="0" max="95" value="32"
+style="width:100%">
+
+<label for="camY">Camera Y</label>
+<input type="range" id="camY" min="0" max="109" value="30"
+style="width:100%">
+
+<pre id="cameraInfo"></pre>
+
+<figcaption>The red point represents a monster at (45,38).
+The yellow rectangle represents the visible 32 × 18 area. The
+demonstration allows intermediate positions for teaching purposes.</figcaption>
+</figure>
+
+<h3>Camera anchors</h3>
+
+<p>DaemonC64 uses a grid of twelve horizontal and twelve vertical
+camera regions. Together they provide 144 logical views.</p>
+
+<p>After the player successfully moves, the game determines which
+region contains the knight. If that region changes, the camera
+begins a transition to the corresponding view.</p>
+
+<p>The camera positions are independent of the physical room
+shapes. A room can span several camera regions, and a single view
+can contain portions of several rooms.</p>
+
+<p>This allows irregular dungeons, broad chambers and narrow
+corridors without requiring continuous scrolling behind every
+player step.</p>
+
+<h3>World movement and camera movement</h3>
+
+<p>During ordinary play, the actors move across a stationary
+playfield.</p>
+
+<p>During a camera transition, the world simulation pauses. The
+entire picture moves toward the next camera position.</p>
+
+<p>This separation gives the engine enough time to perform the
+much more expensive scrolling operation.</p>
+
+<p class="source">Study <code>walk.asm</code>,
+<code>view.asm</code>, <code>anchor-camera.asm</code> and
+<code>tools/dungeon_level.py</code>.</p>
+</section>
+
+<section id="scroll">
+<h2>14. Smooth scrolling without hundreds of extra characters</h2>
+
+<p>One of the most interesting parts of the renderer is its
+vertical scrolling system.</p>
+
+<p>Imagine a goblin standing immediately below a wall. During a
+half-character scroll, the display must show the bottom four pixels
+of the wall followed by the upper four pixels of the goblin.</p>
+
+<p>One possible solution would be to manufacture a new character
+containing those two halves. Repeating this for every possible pair
+of characters would require a large collection of combinations.</p>
+
+<p>The playable game uses the VIC-II's fine-scrolling hardware to
+move ordinary character graphics by a few pixels.</p>
+
+<figure>
+<h3>Interactive fine scrolling</h3>
+<canvas id="scrollDemo" width="384" height="256"
+aria-label="Character rows moving through a fixed viewing window">
+</canvas>
+<div class="controls">
+<button data-scroll="0">Aligned</button>
+<button data-scroll="4">Half step</button>
+<button data-scroll="8">Next cell</button>
+</div>
+<div id="scrollInfo" class="output"></div>
+<figcaption>The window remains fixed while the source characters
+move behind it. Each source row retains its own color. The enlarged
+example illustrates clipping at the pixel level.</figcaption>
+</figure>
+
+<h3>Horizontal movement</h3>
+
+<p>The horizontal fine-scroll setting alternates between 7 and 3.
+The difference is four pixels.</p>
+
+<p>On the next full character step, the renderer advances the source
+column and restores the aligned fine-scroll setting.</p>
+
+<pre>Start          Source column 0    Fine X = 7
+Half step      Source column 0    Fine X = 3
+Full step      Source column 1    Fine X = 7
+Half step      Source column 1    Fine X = 3
+Full step      Source column 2    Fine X = 7</pre>
+
+<p>The spare column supplies the extra pixels entering the view.</p>
+
+<h3>Vertical movement</h3>
+
+<p>Vertical scrolling requires the renderer to coordinate character
+row fetches with the permanent status and HUD areas.</p>
+
+<p>On an aligned frame, the VIC-II starts fetching the first
+playfield row at raster line 67.</p>
+
+<p>On a half-step frame, it fetches that row at line 63. The
+renderer keeps the display blank for the first four lines of the
+row. At line 67 the lower half of the character becomes visible.</p>
+
+<table>
+<tr><th>Raster region</th><th>Aligned</th><th>Half-step</th></tr>
+<tr><td>59–62</td><td>Blank</td><td>Blank</td></tr>
+<tr><td>63–66</td><td>Blank</td><td>First four pixels hidden</td></tr>
+<tr><td>67–70</td><td>Top half of first row</td><td>Bottom half of first row</td></tr>
+<tr><td>71–74</td><td>Bottom half of first row</td><td>Top half of second row</td></tr>
+<tr><td>207–210</td><td>End of visible field</td><td>Additional bottom half-row</td></tr>
+<tr><td>211 onward</td><td>HUD bitmap</td><td>HUD bitmap</td></tr>
+</table>
+
+<p>The extra bottom row supplies the newly exposed four pixels at
+the other end of the playfield.</p>
+
+<aside>
+<strong>Why the number of characters stays manageable</strong>
+<p>A goblin beneath a wall uses the same character definition as a
+goblin beneath a dragon. The hardware scrolls both rows. Their
+individual character codes and colors remain independent.</p>
+</aside>
+
+<p>This design recovered 2,048 bytes previously used by an
+additional font and 1,024 bytes previously used by a vertical
+character-pair table.</p>
+</section>
+
+<section id="copy">
+<h2>15. The scrolling copy routine</h2>
+
+<p>Fine scrolling handles movement within a character. Eventually,
+the screen still needs a new set of complete character rows or
+columns.</p>
+
+<p>This is a substantial operation. A complete playfield update
+includes the extra column.</p>
+
+<pre>33 columns × 18 rows = 594 positions
+
+594 character bytes
+594 color bytes
+───────────────────
+1,188 destination bytes</pre>
+
+<h3>Phase 1 — Prepare the swept rectangle</h3>
+
+<p>Suppose the next camera position is ten cells to the right.
+The current and destination views overlap.</p>
+
+<pre>Current viewport       32 cells
+Additional distance    10 cells
+Extra scroll column     1 cell
+                       ────────
+Required width          43 cells</pre>
+
+<p>The renderer prepares the combined rectangle covering the
+entire movement. Two world rows are normally prepared per frozen
+frame.</p>
+
+<p>For each source cell, the game resolves ordinary tiles, equipment
+quadrants and their colors in advance.</p>
+
+<p>It stores the result in two parallel groups of memory.</p>
+
+<table>
+<tr><th>Character data</th><th>Color data</th></tr>
+<tr><td>Which glyph to display</td><td>Which foreground color to use</td></tr>
+<tr><td>Primarily <code>$6000–$63FF</code></td><td>Primarily <code>$6400–$67FF</code></td></tr>
+</table>
+
+<p>Some of the longest movements need additional rows. The renderer
+uses carefully reserved space around <code>$4C60</code> and
+<code>$7F60</code> for these exceptional cases.</p>
+
+<h3>Phase 2 — Copy the prepared data</h3>
+
+<p>Once the rectangle is ready, scrolling can proceed four pixels
+per frame without repeatedly decoding every world object.</p>
+
+<p>The copy routine is divided into seven horizontal bands.</p>
+
+<pre>Band 1     Rows  0–1     2 rows
+Band 2     Rows  2–3     2 rows
+Band 3     Rows  4–5     2 rows
+Band 4     Rows  6–8     3 rows
+Band 5     Rows  9–11    3 rows
+Band 6     Rows 12–14    3 rows
+Band 7     Rows 15–17    3 rows</pre>
+
+<p>The shorter first bands help the CPU remain behind the VIC-II's
+current screen fetches. The game can replace rows that have already
+been fetched while the display continues farther down the screen.</p>
+
+<h3>Three columns per iteration</h3>
+
+<p>Instead of running a separate loop for all 33 columns, the
+renderer divides them into three groups of eleven.</p>
+
+<pre>Iteration 1     Columns 10, 21, 32
+Iteration 2     Columns  9, 20, 31
+Iteration 3     Columns  8, 19, 30
+...
+Iteration 11    Columns  0, 11, 22</pre>
+
+<p>This reduces the amount of loop-control work.</p>
+
+<h3>Self-modifying code</h3>
+
+<p>The C64 executes the scrolling routine from writable RAM.
+The renderer can therefore change the source addresses embedded
+in its own copy instructions.</p>
+
+<p>Conceptually, it starts with an instruction like this.</p>
+
+<pre>Read from source address + column offset
+Write to screen address + column offset</pre>
+
+<p>Before copying, it replaces the source address with the appropriate
+location inside the prepared scrolling rectangle.</p>
+
+<p>The copy can then read the source directly. It avoids repeatedly
+calculating source addresses inside the most time-sensitive loop.</p>
+
+<p>The assembler records the exact locations of the address fields
+that need changing. The main thread owns those changes. The raster
+interrupt never executes or patches the copy routine.</p>
+
+<h3>Why 256-byte pages matter</h3>
+
+<p>Some indexed memory reads on the 6510 require an additional
+cycle when the address crosses a 256-byte boundary.</p>
+
+<p>The scrolling buffers are arranged so that their indexed reads
+stay within a page. The assembly also checks that the inner copy
+loops do not cross page boundaries.</p>
+
+<p>This keeps execution time predictable during a camera sweep.</p>
+
+<h3>Vertical scrolling saves additional work</h3>
+
+<p>During vertical movement, the main eighteen rows need a full
+copy only on alternating frames. The intervening frames can prepare
+the extra edge row.</p>
+
+<p>When scrolling upward, the renderer waits until the VIC-II has
+finished fetching the previous bottom row before reusing it.</p>
+
+<p>Turning smooth scrolling off skips intermediate movement and
+publishes the prepared destination directly.</p>
+
+<p class="source">Study <code>anchor-camera.asm</code>,
+<code>pan-copy.asm</code> and <code>pan-rows.asm</code>.</p>
+</section>
+
+<section id="hud">
+<h2>16. The graphical HUD</h2>
+
+<p>The heads-up display occupies the bottom forty visible pixels.
+It contains the health and mana bulbs, potion counts, powers,
+cooldown indicators, status badges, experience meter and minimap.</p>
+
+<h3>Bitmap memory layout</h3>
+
+<p>The C64 high-resolution bitmap stores pixels in 8 × 8 blocks.
+Every block occupies eight consecutive bytes.</p>
+
+<pre>First block            Second block
+Row 0     Byte 0       Row 0     Byte 8
+Row 1     Byte 1       Row 1     Byte 9
+Row 2     Byte 2       Row 2     Byte 10
+...
+Row 7     Byte 7       Row 7     Byte 15</pre>
+
+<p>After a horizontal group of forty blocks, the next eight-pixel
+band begins 320 bytes later.</p>
+
+<p>For a pixel at HUD-local coordinates (x,y), the corresponding
+bitmap byte can be found with this formula.</p>
+
+<pre>address = $77C0
+        + floor(y / 8) × 320
+        + floor(x / 8) × 8
+        + (y modulo 8)
+
+pixel mask = 128 shifted right by (x modulo 8)</pre>
+
+<p>Each bitmap block also has a screen byte containing two color
+values. Its upper four bits select the color of set pixels. Its
+lower four bits select the color of clear pixels.</p>
+
+<h3>Health and mana bulbs</h3>
+
+<p>The game separates the actual health and mana values from the
+current visual fill levels.</p>
+
+<p>Each bulb contains 25 adjustable horizontal liquid rows.
+Lookup tables relate those rows to the player's maximum health
+and mana.</p>
+
+<figure>
+<h3>Interactive liquid animation</h3>
+<canvas id="orb" width="160" height="160"
+style="width:240px"
+aria-label="Health bulb animation"></canvas>
+<label for="hp">Actual health</label>
+<input id="hp" type="range" min="0" max="20" value="20"
+style="width:100%">
+<div class="controls">
+<button id="damage">Take 8 damage</button>
+<button id="heal">Heal 10</button>
+<button id="orbStep">Advance one tick</button>
+</div>
+<div id="orbInfo" class="output"></div>
+<figcaption>Change the health value, then advance the visual update.
+The illustration uses a simplified linear scale. The game builds
+threshold tables for the current character.</figcaption>
+</figure>
+
+<p>During a normal update, each bulb can fill or drain by one
+scanline. A scanline is composed of four bitmap bytes.</p>
+
+<p>The renderer uses precomputed filled and empty row patterns.
+These patterns preserve the outline and highlight while adjusting
+the liquid.</p>
+
+<p>The moving liquid highlight is produced by changing selected HUD
+color bytes. The game advances the color band periodically without
+redrawing the full bulb.</p>
+
+<h3>Skill buttons and cooldowns</h3>
+
+<p>All six cooldown timers can decrease each active simulation
+frame. The HUD refreshes one ordinary cooldown indicator per frame,
+cycling through the six slots.</p>
+
+<p>A newly used skill receives an immediate update. A cooldown
+finishing also receives priority.</p>
+
+<p>Each cooldown bar is sixteen pixels wide and two pixels high.
+The renderer looks up the two patterns required for the left and
+right halves and writes them to both scanlines.</p>
+
+<h3>Status badges</h3>
+
+<p>The first HUD character row accommodates the active equipment
+powers and cooldown bars.</p>
+
+<pre>Scanline 0     Clear for the raster split
+Scanlines 1–5  Status icon
+Scanlines 6–7  Cooldown indicator</pre>
+
+<p>This arrangement avoids putting important status pixels directly
+on the bitmap transition.</p>
+
+<h3>Experience bar</h3>
+
+<p>The experience meter has eighteen segments. When experience
+changes, the game calculates how many segments should be filled.</p>
+
+<pre>filled = min(18, floor(currentXP × 18 / requiredXP))</pre>
+
+<p>The segments change color between gray and light blue. The
+level-up button is a framed plus glyph whose color flashes while
+the player has unspent attribute points.</p>
+
+<p>The floor indicator uses tiny 3 × 5 markings within the last
+HUD column, leaving the minimap outline unobstructed.</p>
+
+<p class="source">Study <code>walk-hud.asm</code>,
+<code>game.asm</code>, <code>status.asm</code>,
+<code>progression.asm</code> and <code>tools/dungeon_level.py</code>.</p>
+</section>
+
+<section id="map">
+<h2>17. The minimap and enlarged map</h2>
+
+<p>DaemonC64 provides two different maps. They use the same
+discovery information at different resolutions.</p>
+
+<h3>The minimap</h3>
+
+<p>The minimap is 32 by 32 pixels. The dungeon is 128 by 128
+character cells.</p>
+
+<pre>128 / 32 = 4
+
+One minimap pixel represents a 4 × 4 world region.</pre>
+
+<p>The engine stores two separate bitmaps.</p>
+
+<table>
+<tr><th>Bitmap</th><th>Size</th><th>Contents</th></tr>
+<tr><td>Terrain</td><td>128 bytes</td><td>Sampled terrain from the generated dungeon.</td></tr>
+<tr><td>Discovery</td><td>128 bytes</td><td>Which regions the player has explored.</td></tr>
+</table>
+
+<p>One bit represents one minimap pixel.</p>
+
+<pre>32 × 32 = 1,024 bits
+1,024 / 8 = 128 bytes</pre>
+
+<p>The visible map combines terrain and discovery with a logical
+AND operation.</p>
+
+<pre>Terrain       11100111
+Discovered    00111100
+              ────────
+Visible       00100100</pre>
+
+<p>During a camera transition, the game gradually reveals the
+discovery bits covered by the destination view.</p>
+
+<p>The player's diamond and viewport outline are independent sprites.
+They can move across the minimap without destroying the pixels
+underneath them.</p>
+
+<h3>The enlarged map</h3>
+
+<p>Pressing M or clicking the minimap pauses normal gameplay.
+The renderer constructs a detailed 128 × 128 pixel map.</p>
+
+<p>Every world cell contributes one pixel. The map recognizes the
+two solid wall IDs, 1 and 31. Decorative trim remains open.</p>
+
+<pre>128 × 128 = 16,384 bits
+16,384 / 8 = 2,048 bytes</pre>
+
+<p>This happens to match the size of a complete character set.</p>
+
+<p>The renderer builds the enlarged map inside the unused scrolling
+workspace at <code>$6000</code>. It treats the resulting image as a
+custom font containing 256 individually drawn characters.</p>
+
+<pre>16 characters across × 8 pixels = 128 pixels
+16 characters down   × 8 pixels = 128 pixels
+
+16 × 16 characters = 256 characters</pre>
+
+<p>Each character number appears once in the central 16 × 16 map
+area. Together these characters form a continuous image.</p>
+
+<h3>Opening and closing the map</h3>
+
+<table>
+<tr><th>Stage</th><th>Work</th><th>Frames</th></tr>
+<tr><td>Build</td><td>Read two world rows per tick.</td><td>64</td></tr>
+<tr><td>Open</td><td>Apply discovery masks and prepare the map display.</td><td>18</td></tr>
+<tr><td>Display</td><td>Show explored terrain, discovered stairs and the player marker.</td><td>Until closed</td></tr>
+<tr><td>Close</td><td>Restore the dungeon rows.</td><td>18</td></tr>
+</table>
+
+<p>The header and bottom HUD retain their normal graphics. Only the
+middle display selects the map's temporary character set.</p>
+
+<p>When the next camera transition begins, the renderer overwrites
+the map image with fresh scrolling data.</p>
+
+<aside>
+<strong>Memory reuse in practice</strong>
+<p>The player cannot scroll through a doorway while the enlarged
+map is open. The map and camera can therefore share the same
+2,048 bytes.</p>
+</aside>
+
+<p class="source">Study <code>explore.asm</code>,
+<code>atlas.asm</code> and <code>generate.asm</code>.</p>
+</section>
+
+<section id="panels">
+<h2>18. Inventory, equipment, shop and menus</h2>
+
+<p>The character screen, inventory and shop appear over the
+playfield. The game retains the dungeon underneath them.</p>
+
+<p>The central view is divided into two logical halves of sixteen
+character columns each.</p>
+
+<pre>┌──────────────────┬──────────────────┐
+│                  │                  │
+│ Character sheet  │    Inventory     │
+│                  │                  │
+│ Equipment        │    Found items   │
+│ Attributes       │    Gold          │
+│                  │                  │
+└──────────────────┴──────────────────┘</pre>
+
+<p>The same arrangement supports a shop on the left and inventory
+on the right. The left side can also display equipment while the
+player is visiting town.</p>
+
+<h3>Preventing visible redraw flicker</h3>
+
+<p>When an item changes, the game may need to update several pieces
+of interface information.</p>
+
+<p>A straightforward implementation might first reveal the dungeon
+and then draw the updated interface over it. The player could briefly
+see the unwanted background.</p>
+
+<p>DaemonC64 instead constructs the completed row in ordinary RAM.</p>
+
+<pre>row_chars    33 bytes
+row_inks     33 bytes</pre>
+
+<ol>
+<li>Choose the screen row requiring an update.</li>
+<li>Prepare any exposed dungeon cells in the temporary buffers.</li>
+<li>Draw the visible panels into those same buffers.</li>
+<li>Copy the final character numbers and colors to the display.</li>
+</ol>
+
+<p>When both interface halves are displayed, the renderer can skip
+reading the dungeon entirely.</p>
+
+<p>Normal panel repainting handles up to two rows per frame. More
+expensive operations, such as recalculating equipment statistics,
+are distributed across separate paused frames.</p>
+
+<h3>Inventory icons</h3>
+
+<p>The ten equipment types have dedicated 2 × 2 character pictures.
+The inventory and dungeon share these graphics.</p>
+
+<p>An empty slot uses character 194, a small dotted pattern.
+Equipping an item substitutes its four character components and
+rarity color.</p>
+
+<h3>Hover descriptions</h3>
+
+<p>The top status line normally contains a short message. An item
+description may require additional lines for statistics, bonuses,
+powers and prices.</p>
+
+<p>The renderer temporarily borrows the first one or two playfield
+rows. While the description is present, ordinary dirty-cell updates
+skip those protected rows.</p>
+
+<p>When the cursor leaves the item, the renderer reconstructs the
+covered rows from the world or the currently open interface.</p>
+
+<h3>Town and teleportation</h3>
+
+<p>A portal trip can display the town shop while the complete
+dungeon remains in memory.</p>
+
+<p>Returning through the portal restores the dungeon view and the
+player's original position. The game does not need a second 16 KB
+world buffer to hold the shop.</p>
+
+<p class="source">Study <code>panels.asm</code>,
+<code>outfit.asm</code>, <code>inspect.asm</code>,
+<code>adventure.asm</code> and <code>portal.asm</code>.</p>
+</section>
+
+<section id="startup">
+<h2>19. The title screen and dungeon generation</h2>
+
+<h3>The title screen</h3>
+
+<p>The opening illustration is a full-screen, high-resolution bitmap.
+It uses a different VIC-II bank from ordinary gameplay.</p>
+
+<table>
+<tr><th>Data</th><th>Address</th><th>Size</th></tr>
+<tr><td>Title color matrix</td><td><code>$8C00</code></td><td>1,000 bytes</td></tr>
+<tr><td>Title bitmap</td><td><code>$A000</code></td><td>8,000 bytes</td></tr>
+</table>
+
+<p>The title artwork is stored in
+<code>src/art/title.hires</code>. The bitmap contains the pixels
+and the color matrix provides a foreground and background color
+for each eight-pixel block.</p>
+
+<p>Text such as the difficulty level and load instructions is drawn
+into the bitmap by copying individual character patterns into
+their corresponding pixel locations.</p>
+
+<h3>Reclaiming title memory</h3>
+
+<p>Notice where the title artwork lives. Both addresses fall
+inside the future dungeon's memory range.</p>
+
+<pre>Before dungeon generation
+
+$8000 ┌─────────────────────────────┐
+      │ Boot data and title code    │
+$8C00 │ Title colors                │
+$9000 │ Title settings and scratch  │
+$A000 │ Title bitmap                │
+$BFFF └─────────────────────────────┘
+
+During dungeon play
+
+$8000 ┌─────────────────────────────┐
+      │                             │
+      │    128 × 128 live world     │
+      │                             │
+$BFFF └─────────────────────────────┘</pre>
+
+<p>The first dungeon generation overwrites the title artwork and
+one-time startup data.</p>
+
+<p>The game no longer needs that memory for the opening picture.
+Restarting a campaign uses the resident initialization routines.</p>
+
+<h3>Hiding generation work</h3>
+
+<p>Generating a dungeon takes many frames. The game clears previous
+data, installs creature artwork, carves rooms, produces wall
+textures, places monsters and items, and prepares the initial view.</p>
+
+<p>Displaying partially generated world data would expose unrelated
+character graphics and unfinished rooms.</p>
+
+<p>The renderer therefore keeps the middle portion of the screen
+black during generation. The top status line displays
+<em>Generating ...</em> with a progress indicator. The mouse, HUD
+and music continue operating.</p>
+
+<p>Once all eighteen playfield rows have been prepared, normal
+character mode is restored.</p>
+
+<p class="source">Study <code>opening.asm</code>,
+<code>generate.asm</code>, <code>depths.asm</code> and
+<code>adventure.asm</code>.</p>
+</section>
+
+<section id="frame">
+<h2>20. One complete gameplay frame</h2>
+
+<p>We can now follow the renderer through a typical active frame.</p>
+
+<p>Two streams of work cooperate. The raster interrupts control
+what the VIC-II displays. The main program prepares changes for
+subsequent display fetches.</p>
+
+<div class="two">
+<div class="card">
+<h3>Raster work</h3>
+<ol>
+<li>Restore the top character display.</li>
+<li>Position the mouse sprite.</li>
+<li>Prepare the playfield scroll settings.</li>
+<li>Publish projectile sprite positions.</li>
+<li>Expose the playfield.</li>
+<li>Signal a new simulation tick.</li>
+<li>Switch to bitmap mode.</li>
+<li>Position the minimap sprites.</li>
+</ol>
+</div>
+
+<div class="card">
+<h3>Main-program work</h3>
+<ol>
+<li>Read the mouse and keyboard.</li>
+<li>Process interface requests.</li>
+<li>Advance audio and indicators.</li>
+<li>Choose the current game mode.</li>
+<li>Move the player and process combat.</li>
+<li>Advance eligible monsters and shots.</li>
+<li>Collect dirty cells.</li>
+<li>Publish screen changes safely.</li>
+</ol>
+</div>
+</div>
+
+<p>The two lists overlap in time. An interrupt can pause the main
+program, perform its video work and return to the interrupted
+instruction stream.</p>
+
+<h3>The simplified main loop</h3>
+
+<pre>Repeat forever
+
+    Wait for the next video tick
+    Start measuring elapsed CPU time
+
+    Read input
+    Update interface requests
+    Update music and sound
+    Update the level-up indicator
+
+    If generating a floor
+        Perform the next generation stage
+
+    Otherwise if a panel is active
+        Perform the next interface update
+
+    Otherwise if the large map is active
+        Perform the next map operation
+
+    Otherwise if waiting for the first movement
+        Process arrival and portal effects
+
+    Otherwise if the camera is moving
+        Prepare or copy scrolling graphics
+
+    Otherwise
+        Update floor effects
+        Move the player
+        Update combat
+        Process projectile slots
+        Attempt monster turns
+        Publish changed cells
+        Apply player damage colors
+
+    Record the elapsed time
+    Mark the frame's work complete</pre>
+
+<h3>Why the game has different modes</h3>
+
+<p>The CPU cannot afford to perform every expensive activity
+simultaneously.</p>
+
+<table>
+<tr><th>Mode</th><th>Most important rendering work</th></tr>
+<tr><td>Gameplay</td><td>Small dirty rectangles, projectiles and HUD.</td></tr>
+<tr><td>Camera preparation</td><td>Resolve the upcoming world rectangle.</td></tr>
+<tr><td>Camera movement</td><td>Copy character and color planes while scrolling.</td></tr>
+<tr><td>Inventory</td><td>Compose interface rows.</td></tr>
+<tr><td>Map</td><td>Construct or restore the enlarged map.</td></tr>
+<tr><td>Generation</td><td>Install artwork and prepare a new dungeon.</td></tr>
+</table>
+
+<p>Each mode gives the largest available portion of the CPU budget
+to the activity currently visible to the player.</p>
+
+<p class="source">Begin with <code>src/DaemonC64.asm</code>.
+Then follow <code>engine_step</code> in <code>blockout.asm</code>
+and <code>a_step</code> in <code>anchors.asm</code>.</p>
+</section>
+
+<section id="performance">
+<h2>21. Performance and automated testing</h2>
+
+<p>DaemonC64 includes timing measurements in the playable engine.
+The tests can identify work that takes too long, raster interrupts
+that occur late and graphical differences during scrolling.</p>
+
+<h3>The frame budget</h3>
+
+<figure>
+<div class="center">NTSC &middot; 17,095 cycles</div>
+<div style="display:flex;height:34px;margin:12px 0;
+background:#344252;border-radius:5px;overflow:hidden">
+<div style="width:82.20%;background:#43869a"></div>
+<div style="width:7.49%;background:#ba8e42"></div>
+<div style="width:10.31%;background:#4b9658"></div>
+</div>
+<div class="center">PAL &middot; 19,656 cycles</div>
+<div style="display:flex;height:34px;margin:12px 0;
+background:#344252;border-radius:5px;overflow:hidden">
+<div style="width:71.39%;background:#43869a"></div>
+<div style="width:6.51%;background:#ba8e42"></div>
+<div style="width:22.10%;background:#4b9658"></div>
+</div>
+<figcaption>
+<span style="color:#70cbe0">■ Measured peak work</span>
+&nbsp;
+<span style="color:#e2b367">■ Timing allowance</span>
+&nbsp;
+<span style="color:#88dc96">■ Remaining reserve</span>
+</figcaption>
+</figure>
+
+<p>The following measurements are recorded in the documentation
+for this version of the main branch.</p>
+
+<div class="table-wrap">
+<table>
+<tr>
+<th>Model</th><th>Measured frames</th><th>Peak cycles</th>
+<th>With allowance</th><th>Reserve</th><th>Misses</th>
+</tr>
+<tr>
+<td>NTSC</td><td>11,290</td><td>14,052</td>
+<td>15,332</td><td>10.31%</td><td>0</td>
+</tr>
+<tr>
+<td>PAL</td><td>10,137</td><td>14,032</td>
+<td>15,312</td><td>22.10%</td><td>0</td>
+</tr>
+</table>
+</div>
+
+<p>Both checks also recorded zero late raster splits.
+The automated performance gate requires at least ten percent reserve
+after adding a 1,280-cycle timing allowance.</p>
+
+<p>The tests provide evidence for the scenarios they exercise.
+Different encounters and input sequences can produce different
+execution times.</p>
+
+<h3>What happens when a frame becomes crowded?</h3>
+
+<p>Instead of allowing unlimited monster and projectile work, the
+combat system reads a hardware timer and checks the amount of
+pending drawing work.</p>
+
+<ul>
+<li>Monster turns are attempted in a rotating order.</li>
+<li>Ordinarily, up to eight monster turns are attempted per tick.
+Frost can reduce the limit to four.</li>
+<li>Expensive turns can be postponed when the timer indicates that
+the remaining budget is small.</li>
+<li>Projectile processing can stop early.</li>
+<li>Some spell casts can be deferred.</li>
+<li>Movement and important expiration work receive priority.</li>
+</ul>
+
+<p>The goal is to keep the display responsive even when a large
+number of monsters and projectiles are active.</p>
+
+<h3>What the automated renderer checks</h3>
+
+<ul>
+<li>All visible dungeon pixels during selected scrolling frames.</li>
+<li>Horizontal and vertical movement in both directions.</li>
+<li>Long camera movements and direct jumps.</li>
+<li>Equipment clipped at either side of the screen.</li>
+<li>Equipment colors and levels.</li>
+<li>Monster poses and player damage flashes.</li>
+<li>Mouse visibility across display modes.</li>
+<li>Fixed HUD and status-line placement.</li>
+<li>Map discovery and world restoration.</li>
+<li>Black playfield during dungeon generation.</li>
+<li>Memory guards and timing counters.</li>
+</ul>
+
+<h3>Running the existing checks</h3>
+
+<p>From the repository root, the interactive rendering and combat
+checks use the following command.</p>
+
+<pre>python tools/stress.py --tier dungeon --check-play --model both</pre>
+
+<p>The campaign and floor-specific checks use this command.</p>
+
+<pre>python tools/stress.py --tier dungeon --check-depths --model both</pre>
+
+<p>The project uses ACME and VICE 3.8. The runner launches isolated
+emulator sessions for automated verification.</p>
+
+<h3>Memory and speed are separate measurements</h3>
+
+<p>A shorter routine can require more execution time. For example,
+a small loop saves instruction bytes but repeatedly pays for its
+counter and branch instructions.</p>
+
+<p>An unrolled loop repeats the instructions in memory and can execute
+faster because it uses fewer branches.</p>
+
+<p>The scrolling copy routine deliberately spends some memory on
+unrolling to meet the raster deadline.</p>
+
+<p>At this main-branch revision, the measured resident memory gaps
+total 147 bytes. The largest continuous measured gap is 68 bytes.
+The playable PRG is 63,478 bytes long, including its load address and
+padding between fixed memory regions.</p>
+
+<p class="source">Study <code>tools/stress.py</code>,
+<code>tools/walk_reference.py</code>,
+<code>docs/cavern-combat.md</code> and
+<code>docs/capacity.md</code>.</p>
+</section>
+
+<section id="experiments">
+<h2>22. Learning exercises</h2>
+
+<p>Use these questions to check your understanding before making
+changes to the renderer.</p>
+
+<details>
+<summary>Why can the game display more than eight monsters?</summary>
+<p>Monsters are drawn with character graphics. The eight hardware
+sprites are reserved primarily for the cursor and projectiles.</p>
+</details>
+
+<details>
+<summary>Why does moving a 3 × 3 dragon affect twelve cells?</summary>
+<p>The old and new footprints overlap by six cells. Their union
+therefore contains nine plus nine minus six, or twelve cells.</p>
+</details>
+
+<details>
+<summary>How much memory would a separate color byte for every
+world cell require?</summary>
+<p>Another 16,384 bytes. The current renderer derives colors from
+lookup tables and encoded equipment information.</p>
+</details>
+
+<details>
+<summary>How can fifty flames animate with only eight artwork writes?</summary>
+<p>All visible flames share character 238. Replacing that character's
+eight bytes changes the common picture everywhere it appears.</p>
+</details>
+
+<details>
+<summary>Why is a 3 × 3 monster allowed to contain a blank character?</summary>
+<p>Its visual silhouette and its collision footprint serve different
+purposes. The empty-looking area between a dragon's legs can still
+belong to the solid monster.</p>
+</details>
+
+<details>
+<summary>Why does scrolling need an extra column?</summary>
+<p>A half-character horizontal offset exposes portions of characters
+outside the aligned 32-column view. The extra column supplies those
+incoming pixels.</p>
+</details>
+
+<details>
+<summary>Why can the camera and large map occupy the same memory?</summary>
+<p>The enlarged map pauses gameplay. Camera transitions cannot occur
+while it is displayed. The next transition rebuilds its temporary
+data from the world.</p>
+</details>
+
+<details>
+<summary>Why does the renderer wait before publishing dirty cells?</summary>
+<p>Updating a character or color while the VIC-II is fetching that
+part of the picture can produce a mixture of old and new graphics.
+Publishing after the playfield fetch gives the next frame a coherent
+set of changes.</p>
+</details>
+
+<details>
+<summary>How many bytes are required for sixteen independent
+4 × 4 monster pictures?</summary>
+<p>Each picture needs sixteen characters at eight bytes each.
+Sixteen such pictures require 2,048 bytes, an entire character set,
+before accounting for any shared components.</p>
+</details>
+
+<details>
+<summary>Why are the HUD and dungeon updated at different rates?</summary>
+<p>Movement and combat require immediate feedback. Liquid levels,
+highlight animations and some cooldown indicators remain useful when
+updated incrementally. This releases time for the more urgent work.</p>
+</details>
+</section>
+
+<section id="sources">
+<h2>23. Source-code reading guide</h2>
+
+<p>The project contains earlier rendering experiments and scripted
+benchmarks alongside the playable game. When reading conditional
+assembly, remember that the playable build enables
+<code>WALK</code>, <code>DUNGEON</code>, <code>ANCHORS</code>,
+<code>COMPOSITE</code>, <code>SIZED</code> and <code>GRID</code>.</p>
+
+<p>A block guarded by <code>WALK = 0</code> usually belongs to an
+earlier benchmark path.</p>
+
+<h3>Recommended reading order</h3>
+
+<div class="table-wrap">
+<table>
+<tr><th>File</th><th>What to learn</th></tr>
+<tr><td><code>src/DaemonC64.asm</code></td><td>Startup, frame loop and timing measurements.</td></tr>
+<tr><td><code>blockout.asm</code></td><td>Video initialization, raster interrupts and display registers.</td></tr>
+<tr><td><code>anchor-assets.asm</code></td><td>Memory placement and graphics storage.</td></tr>
+<tr><td><code>anchors.asm</code></td><td>Frame scheduling, row restoration and screen publication.</td></tr>
+<tr><td><code>anchor-movement.asm</code></td><td>Monster footprints, movement, underlays and dirty cells.</td></tr>
+<tr><td><code>floor-art.asm</code></td><td>Equipment decoding and partially hidden items.</td></tr>
+<tr><td><code>anchor-camera.asm</code></td><td>Camera preparation and scrolling state.</td></tr>
+<tr><td><code>pan-copy.asm</code></td><td>High-speed character and color copying.</td></tr>
+<tr><td><code>pan-rows.asm</code></td><td>Source memory layout and page alignment.</td></tr>
+<tr><td><code>game.asm</code></td><td>Gameplay state, HUD updates and hit colors.</td></tr>
+<tr><td><code>combat.asm</code></td><td>Projectile movement, sprite selection and CPU budgeting.</td></tr>
+<tr><td><code>mouse.asm</code></td><td>Crosshair publication and conversions between pixels and world cells.</td></tr>
+<tr><td><code>walk-hud.asm</code></td><td>Header text and liquid animation.</td></tr>
+<tr><td><code>status.asm</code></td><td>Power icons and floor indicator.</td></tr>
+<tr><td><code>explore.asm</code></td><td>Discovery, minimap sprites and large-map presentation.</td></tr>
+<tr><td><code>atlas.asm</code></td><td>Conversion of the live world into a detailed map.</td></tr>
+<tr><td><code>panels.asm</code></td><td>Inventory, equipment, shop and menu composition.</td></tr>
+<tr><td><code>outfit.asm</code></td><td>Temporary row buffers and equipment layout.</td></tr>
+<tr><td><code>inspect.asm</code></td><td>Item descriptions and borrowed playfield rows.</td></tr>
+<tr><td><code>opening.asm</code></td><td>Title bitmap and startup memory reuse.</td></tr>
+<tr><td><code>generate.asm</code></td><td>Construction of the live dungeon.</td></tr>
+<tr><td><code>depths.asm</code></td><td>Installing creature and terrain artwork.</td></tr>
+<tr><td><code>finale.asm</code></td><td>Boss construction, fire and projectile artwork.</td></tr>
+</table>
+</div>
+
+<p>Assembly filenames without a directory in this table are located
+in <code>src/engine/</code>.</p>
+
+<h3>Graphics generation tools</h3>
+
+<table>
+<tr><th>File</th><th>Responsibility</th></tr>
+<tr><td><code>tools/composite_art.py</code></td><td>Original monochrome component artwork and character splitting.</td></tr>
+<tr><td><code>tools/cavern_art.py</code></td><td>Playable font, animation pictures, equipment and lookup tables.</td></tr>
+<tr><td><code>tools/dungeon_level.py</code></td><td>Actor arrays, view tables and bulb graphics.</td></tr>
+<tr><td><code>tools/depths.py</code></td><td>Floor-specific creature artwork packages.</td></tr>
+<tr><td><code>tools/blockout_art.py</code></td><td>Base bitmap assets and supporting graphics.</td></tr>
+<tr><td><code>tools/stress.py</code></td><td>Asset generation, assembly and emulator tests.</td></tr>
+</table>
+
+<aside>
+<strong>The complete rendering model</strong>
+
+<p>The world is a grid of meaningful bytes. Characters turn those
+bytes into pictures. Color RAM gives those pictures their foreground
+colors. Underlays preserve covered ground. Dirty rectangles limit
+ordinary drawing. Hardware scrolling moves the picture between
+camera views. Sprites provide smooth independent motion. Raster
+interrupts let several graphics modes share one screen.</p>
+
+<p>All of these techniques work together to keep a large dungeon
+running within the memory and timing limits of a Commodore 64.</p>
+</aside>
+</section>
+
+<footer>
+DaemonC64 developer documentation<br>
+Rendering tutorial &middot; Main branch 9d15c8c<br>
+Interactive examples run entirely within this document.
+</footer>
+
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const hex = n => "$" + n.toString(16).toUpperCase().padStart(2,"0");
+
+const goblin = [129,102,126,219,255,60,102,195];
+const stone = [60,126,251,223,66,153,52,0];
+const coins = [0,0,0,0,60,66,60,126];
+
+const hero = [
+    0x07e0,0x0ff0,0x0db0,0x0ff0,
+    0x07e0,0x1ff8,0x3bdc,0x33cc,
+    0x7bcc,0x7bcc,0x33cc,0x03c0,
+    0x0660,0x0660,0x0e70,0x0e70
+];
+
+function drawBits(ctx,rows,width,x,y,size,color) {
+    ctx.fillStyle=color;
+    rows.forEach((row,j)=>{
+        for(let i=0;i<width;i++) {
+            if(row & (1 << (width-1-i))) {
+                ctx.fillRect(x+i*size,y+j*size,size,size);
+            }
+        }
+    });
+}
+
+function line(ctx,x1,y1,x2,y2,color,width=1) {
+    ctx.strokeStyle=color;
+    ctx.lineWidth=width;
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+    ctx.stroke();
+}
+
+function background(ctx,w,h,color="#080b0f") {
+    ctx.fillStyle=color;
+    ctx.fillRect(0,0,w,h);
+}
+
+/* Character editor */
+
+let glyphRows=goblin.slice();
+
+function drawGlyph() {
+    const ctx=$("glyph").getContext("2d");
+    background(ctx,256,256,"#000000");
+    drawBits(ctx,glyphRows,8,0,0,32,$("ink").value);
+
+    for(let i=0;i<=8;i++) {
+        line(ctx,i*32,0,i*32,256,"#48515b");
+        line(ctx,0,i*32,256,i*32,"#48515b");
+    }
+
+    $("glyphBytes").textContent=
+        glyphRows.map((row,i)=>
+            "Row "+i+"   "+
+            row.toString(2).padStart(8,"0")+
+            "   "+hex(row)+"   "+row
+        ).join("\n");
+}
+
+$("glyph").addEventListener("click",e=>{
+    const rect=e.currentTarget.getBoundingClientRect();
+    const x=Math.floor((e.clientX-rect.left)*8/rect.width);
+    const y=Math.floor((e.clientY-rect.top)*8/rect.height);
+    if(x>=0 && x<8 && y>=0 && y<8) {
+        glyphRows[y]^=128>>x;
+        drawGlyph();
+    }
+});
+
+$("goblin").onclick=()=>{glyphRows=goblin.slice();drawGlyph()};
+$("coin").onclick=()=>{glyphRows=coins.slice();drawGlyph()};
+$("wall").onclick=()=>{glyphRows=stone.slice();drawGlyph()};
+$("clearGlyph").onclick=()=>{glyphRows=Array(8).fill(0);drawGlyph()};
+$("ink").onchange=drawGlyph;
+drawGlyph();
+
+/* Raster diagram */
+
+function drawRaster() {
+    const ctx=$("rasterCanvas").getContext("2d");
+    const y=Number($("rasterLine").value);
+    background(ctx,320,263,"#252b36");
+
+    ctx.fillStyle="#000";
+    ctx.fillRect(0,51,320,200);
+    ctx.fillStyle="#364966";
+    ctx.fillRect(0,51,320,8);
+    ctx.fillStyle="#183726";
+    ctx.fillRect(32,67,256,144);
+
+    for(let row=0;row<=18;row++) {
+        line(ctx,32,67+row*8,288,67+row*8,"#254b34");
+    }
+    for(let x=32;x<=288;x+=8) {
+        line(ctx,x,67,x,211,"#254b34");
+    }
+
+    ctx.fillStyle="#493555";
+    ctx.fillRect(0,211,320,40);
+
+    ctx.font="bold 9px monospace";
+    ctx.fillStyle="#c9e6d0";
+    ctx.fillText("PLAYFIELD",137,138);
+    ctx.fillStyle="#ebd2f9";
+    ctx.fillText("BITMAP HUD",132,235);
+
+    line(ctx,0,y,320,y,"#ffce63",2);
+
+    let description="Border";
+    if(y>=51 && y<=58) description="Status text";
+    if(y>=59 && y<=66) description="Blank separator";
+    if(y>=67 && y<=210) description="Playfield";
+    if(y>=211 && y<=250) description="Bitmap HUD";
+
+    const events={
+        36:"Top interrupt begins",
+        57:"Middle interrupt begins",
+        63:"Early row fetch on a vertical half-step",
+        67:"First visible playfield line",
+        208:"HUD interrupt begins",
+        211:"First visible bitmap line"
+    };
+
+    $("rasterInfo").textContent=
+        "Line "+y+" — "+description+
+        (events[y]?" · "+events[y]:"");
+}
+
+$("rasterLine").oninput=drawRaster;
+
+document.querySelectorAll("[data-line]").forEach(button=>{
+    button.onclick=()=>{
+        $("rasterLine").value=button.dataset.line;
+        drawRaster();
+    };
+});
+drawRaster();
+
+/* Multi-character knight */
+
+function drawKnight() {
+    const ctx=$("knight").getContext("2d");
+    background(ctx,256,256);
+    drawBits(ctx,hero,16,0,0,16,"#edf2fb");
+
+    if($("knightPixels").checked) {
+        for(let i=1;i<16;i++) {
+            line(ctx,i*16,0,i*16,256,"#496078");
+            line(ctx,0,i*16,256,i*16,"#496078");
+        }
+    }
+    if($("knightGrid").checked) {
+        line(ctx,128,0,128,256,"#edab4d",3);
+        line(ctx,0,128,256,128,"#edab4d",3);
+    }
+}
+
+$("knightGrid").onchange=drawKnight;
+$("knightPixels").onchange=drawKnight;
+drawKnight();
+
+/* Underlay and movement demonstration */
+
+const equipmentColors=[
+    "#9e9e9e","#ffffff","#7579ed","#f2e66b",
+    "#ef9748","#c578df","#a16e46"
+];
+
+const sword8=[0x01,0x03,0x06,0x4c,0x38,0x30,0x48,0x80];
+const sword16=[];
+sword8.forEach(row=>{
+    let expanded=0;
+    for(let bit=7;bit>=0;bit--) {
+        expanded=(expanded<<2)|((row>>bit)&1?3:0);
+    }
+    sword16.push(expanded,expanded);
+});
+
+let knightX=0;
+let previousX=0;
+
+function drawMovement() {
+    const ctx=$("movementCanvas").getContext("2d");
+    const rank=Number($("rarity").value);
+    const ground=[
+        [0,0,128,208+2*rank,0,0,0,0],
+        [0,0,168,224+2*rank,0,0,0,0]
+    ];
+
+    const map=ground.map(row=>row.slice());
+    const underlay=[
+        [map[0][knightX],map[0][knightX+1]],
+        [map[1][knightX],map[1][knightX+1]]
+    ];
+
+    map[0][knightX]=2;
+    map[0][knightX+1]=3;
+    map[1][knightX]=4;
+    map[1][knightX+1]=5;
+
+    background(ctx,576,144);
+
+    drawBits(ctx,sword16,16,144,0,9,equipmentColors[rank]);
+
+    ctx.fillStyle="#080b0f";
+    ctx.fillRect(knightX*72,0,144,144);
+    drawBits(ctx,hero,16,knightX*72,0,9,"#eeeeee");
+
+    for(let i=0;i<=8;i++) {
+        line(ctx,i*72,0,i*72,144,"#465161");
+    }
+
+    line(ctx,0,72,576,72,"#465161");
+
+    if($("dirtyBox").checked) {
+        const left=Math.min(previousX,knightX);
+        const width=2+Math.abs(previousX-knightX);
+        ctx.strokeStyle="#f3a752";
+        ctx.lineWidth=3;
+        ctx.strokeRect(left*72+2,2,width*72-4,140);
+    }
+
+    const format=row=>row.map(n=>String(n).padStart(3)).join(" ");
+
+    $("moveMemory").textContent=
+        "World bytes\n"+
+        format(map[0])+"\n"+
+        format(map[1])+"\n\n"+
+        "Knight underlay\n"+
+        format(underlay[0])+"\n"+
+        format(underlay[1])+"\n\n"+
+        "Knight X = "+knightX+
+        "\nDirty cells = "+(2+Math.abs(previousX-knightX))*2;
+
+    $("stepLeft").disabled=knightX===0;
+    $("stepRight").disabled=knightX===6;
+}
+
+function stepKnight(direction) {
+    previousX=knightX;
+    knightX=Math.max(0,Math.min(6,knightX+direction));
+    drawMovement();
+}
+
+$("stepLeft").onclick=()=>stepKnight(-1);
+$("stepRight").onclick=()=>stepKnight(1);
+$("stepReset").onclick=()=>{
+    knightX=0;
+    previousX=0;
+    drawMovement();
+};
+$("dirtyBox").onchange=drawMovement;
+$("rarity").onchange=drawMovement;
+drawMovement();
+
+/* Camera demonstration */
+
+function drawWorld() {
+    const ctx=$("worldView").getContext("2d");
+    const cx=Number($("camX").value);
+    const cy=Number($("camY").value);
+
+    background(ctx,512,512,"#0b1015");
+
+    for(let x=0;x<128;x++) {
+        for(let y=0;y<128;y++) {
+            const wall=
+                x===0 || y===0 || x===127 || y===127 ||
+                (x%13===0 && y%13>3) ||
+                (y%13===0 && x%13>3);
+            ctx.fillStyle=wall?"#455262":"#14261f";
+            ctx.fillRect(x*4,y*4,4,4);
+        }
+    }
+
+    ctx.fillStyle="rgba(236,198,76,.13)";
+    ctx.fillRect(cx*4,cy*4,128,72);
+    ctx.strokeStyle="#ffd353";
+    ctx.lineWidth=2;
+    ctx.strokeRect(cx*4,cy*4,128,72);
+
+    ctx.fillStyle="#ff605e";
+    ctx.fillRect(45*4-2,38*4-2,8,8);
+
+    const x=45-cx;
+    const y=38-cy;
+    const visible=x>=0 && x<32 && y>=0 && y<18;
+
+    $("cameraInfo").textContent=
+        "Camera origin     ("+cx+", "+cy+")\n"+
+        "Monster position  (45, 38)\n"+
+        "Local position    ("+x+", "+y+")\n"+
+        "Visible           "+(visible?"Yes":"No")+
+        "\n\nVisible world cells     576"+
+        "\nTotal world cells    16,384"+
+        "\nVisible percentage    3.52%";
+}
+
+$("camX").oninput=drawWorld;
+$("camY").oninput=drawWorld;
+drawWorld();
+
+/* Fine-scrolling explanation */
+
+let scrollAmount=0;
+
+function drawScroll() {
+    const ctx=$("scrollDemo").getContext("2d");
+    background(ctx,384,256,"#0b1015");
+
+    const rows=[
+        [stone,"#999da4"],
+        [goblin,"#e8df69"],
+        [coins,"#f2ad44"]
+    ];
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(64,0,256,256);
+    ctx.clip();
+
+    rows.forEach(([bits,color],r)=>{
+        for(let c=0;c<2;c++) {
+            const y=(r*8-scrollAmount)*16;
+            drawBits(ctx,bits,8,64+c*128,y,16,color);
+            ctx.strokeStyle="#536075";
+            ctx.lineWidth=1;
+            ctx.strokeRect(64+c*128,y,128,128);
+        }
+    });
+    ctx.restore();
+
+    ctx.strokeStyle="#f0c273";
+    ctx.lineWidth=3;
+    ctx.strokeRect(64,1,256,254);
+
+    $("scrollInfo").textContent=[
+        "Aligned — two complete source rows.",
+        "Half step — two partial rows and one complete row.",
+        "Next cell — the next two complete source rows."
+    ][scrollAmount/4];
+}
+
+document.querySelectorAll("[data-scroll]").forEach(button=>{
+    button.onclick=()=>{
+        scrollAmount=Number(button.dataset.scroll);
+        drawScroll();
+    };
+});
+drawScroll();
+
+/* Incremental health-bulb demonstration */
+
+let liquidRows=25;
+
+function drawOrb() {
+    const ctx=$("orb").getContext("2d");
+    const hp=Number($("hp").value);
+    const target=Math.ceil(hp*25/20);
+
+    background(ctx,160,160,"#090c10");
+
+    for(let y=0;y<40;y++) {
+        for(let x=0;x<40;x++) {
+            const r=(x-20)**2+(y-20)**2;
+            const glint=(x-15)**2+(y-14)**2<6;
+            let color="#090c10";
+
+            if(r>=14**2 && r<=16**2) color="#a2a9ba";
+            if(r<13**2 && y>=33-liquidRows) color="#bd3939";
+            if(glint && r<13**2) color="#ffbe99";
+
+            ctx.fillStyle=color;
+            ctx.fillRect(x*4,y*4,4,4);
+        }
+    }
+
+    $("orbInfo").textContent=
+        "Health "+hp+" / 20 · Visible rows "+liquidRows+
+        " / 25 · Target "+target;
+}
+
+$("hp").oninput=drawOrb;
+
+$("damage").onclick=()=>{
+    $("hp").value=Math.max(0,Number($("hp").value)-8);
+    drawOrb();
+};
+
+$("heal").onclick=()=>{
+    $("hp").value=Math.min(20,Number($("hp").value)+10);
+    drawOrb();
+};
+
+$("orbStep").onclick=()=>{
+    const target=Math.ceil(Number($("hp").value)*25/20);
+    liquidRows+=Math.sign(target-liquidRows);
+    drawOrb();
+};
+
+drawOrb();
+</script>
+</body>
+</html>

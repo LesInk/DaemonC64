@@ -9,6 +9,7 @@
 - [Save file format](save-format.md) maps every byte of `CINDER05` and includes an annotated example.
 - [Equipment and treasure](equipment.md) covers leveling up, equipment, item powers and drop chances.
 - [Dungeon floors](depths.md) covers travel, monster tactics and the final showdown.
+- [Rendering tutorial](rendering-tutorial.html) shows how DaemonC64 draws characters, moves monsters and scrolls the dungeon. Open the downloaded HTML file in a browser to try the interactive examples. The tutorial covers commit `9d15c8c`, before the two optimization passes.
 - [Content budget](capacity.md) tracks free RAM and the space shared by the title, game and save record.
 - [Cavern combat](cavern-combat.md) explains the playable dungeon, combat rules, maps and timing tests.
 - [Display and performance design](display-and-performance.md): screen layout, HUD, frame-rate priorities, scrolling milestones, and open decisions.
