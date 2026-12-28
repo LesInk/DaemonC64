@@ -1,14 +1,14 @@
 # DaemonC64
 
+| Title screen | Dungeon gameplay |
+| :---: | :---: |
+| [![A horned daemon breathes fire above the DaemonC64 v0.06 title menu.](docs/images/title-v0.06.png)](docs/release-0.06.md) | [![The knight fires Nova near a green dragon and the entrance stairs on floor 1.](docs/images/cave-gameplay.png)](docs/cavern-combat.md#level-and-encounters) |
+
 DaemonC64 is a free, unofficial fan-made project based on *Diablo*.
 Diablo is a registered trademark of Blizzard Entertainment, Inc. Blizzard
 reserves all rights to the original game and its characters. DaemonC64
 is independently developed and has no affiliation with or endorsement
 from Blizzard Entertainment.
-
-[![DaemonC64 on floor 1. The knight fires Nova near a green dragon and the entrance stairs. The blue XP bar sits below the skills.](docs/images/cave-gameplay.png)](docs/cavern-combat.md#level-and-encounters)
-
-[![DaemonC64 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels.](docs/images/item-inspection.png)](docs/equipment.md)
 
 **[Download DaemonC64 v0.06 for Windows, NTSC or PAL](https://github.com/LesInk/DaemonC64/releases/tag/v0.06)** · [Release notes](docs/release-0.06.md)
 
@@ -37,6 +37,8 @@ The whole item on the ground matches its rarity color. Hover
 to see the item level, bonuses, powers and resale value. In town, press **C**
 to equip gear, **Shift-click** to sell, and **C** again to trade. You can
 also inspect and select skills before entering the dungeon.
+
+[![DaemonC64 character sheet and inventory. Nyx's Sword is equipped, with its bonuses and Leech power shown above the two panels.](docs/images/item-inspection.png)](docs/equipment.md)
 
 From floor 4, watch for [elite monsters](docs/depths.md#elite-monsters).
 Hover to identify their abilities. Back away from a fallen Explosive
