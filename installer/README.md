@@ -1,7 +1,7 @@
 # DaemonC64 for Windows
 
-Download **DaemonC64-v0.06-SelfSigned-Setup.exe** from the [v0.06 release](https://github.com/LesInk/DaemonC64/releases/tag/v0.06).
-This build uses a new self-signed **DaemonC64 Local Test** certificate. Windows may show
+Download **DaemonC64-v0.07-SelfSigned-Setup.exe** from the [v0.07 release](https://github.com/LesInk/DaemonC64/releases/tag/v0.07).
+This build uses the same self-signed **DaemonC64 Local Test** certificate as v0.06. Windows may show
 an unknown publisher warning. Check the file against the release's
 `SHA256SUMS.txt` before running it. No certificate installation is needed.
 
@@ -12,12 +12,33 @@ It downloads the [official GTK3 VICE 3.8 Windows archive](https://sourceforge.ne
 100 MB for installed files. A repair or upgrade downloads VICE again.
 Once installed, the game runs offline.
 
-Open **DaemonC64** from Start or the optional desktop shortcut. Press
-**Return** to start or **F5** to load your last save. **Alt+M** releases
-or recaptures the mouse. **Alt+D** switches between fullscreen and
-windowed play. See [Controls](../docs/controls.md) for combat and equipment.
+## Check the controls
 
-In v0.06, **Esc** opens the main menu. In
+Choose **DaemonC64** for fullscreen or **DaemonC64 (Windowed)** for a
+regular window from the Start menu. Both shortcuts use the same saves.
+The optional desktop shortcut opens fullscreen. Launching
+`DaemonC64.exe --windowed` also selects the windowed mode.
+
+1. Look for **V0.07** and the white crosshair on the title artwork.
+2. Press **F3**. The difficulty should change. If it stays the same, use
+   **Alt+Tab** to select VICE or click its taskbar button. In windowed
+   mode you can click the title bar without starting the game.
+3. Move the mouse inside the game. If F3 works but the crosshair stays
+   still, press **Alt+M** once and try moving again. Each press toggles
+   capture. **Alt+D** switches between windowed and fullscreen play.
+4. Press **Return** to start or **F5** to load. **F3** cycles back to
+   Normal after three presses. See [Controls](../docs/controls.md).
+
+The launcher looks for the new VICE window for up to 7.5 seconds and
+requests focus once if needed. Windows can decline a background request.
+The launcher then flashes the taskbar button. It never repeats the
+request during gameplay. If input still fails, report which shortcut
+you used, the result of the F3 test and the two lines from
+`%LOCALAPPDATA%\DaemonC64\startup.log`. The next launch replaces that file.
+
+## Saving and loading
+
+**Esc** opens the main menu. In
 town or the dungeon, choose **SAVE GAME** or **LOAD GAME** and confirm.
 A failed load leaves the current campaign intact. The title menu omits
 both entries and **F5** loads directly. The launcher enables VICE 3.8's
@@ -58,7 +79,7 @@ For a setup log, pass `/LOG="C:\path\to\setup.log"` to Setup.
 
 ## Windows code signing
 
-The default build produces an unsigned `DaemonC64-v0.06-Setup.exe`. For a release, use a valid code-signing
+The default build produces an unsigned `DaemonC64-v0.07-Setup.exe`. For a release, use a valid code-signing
 certificate with an accessible private key in the current user's Personal
 store. The Windows SDK must include SignTool. The thumbprint identifies the
 certificate and contains no private key.
@@ -79,7 +100,7 @@ For an isolated build with a development certificate, use
 `--test-cert` with its thumbprint. This skips timestamping and public trust
 verification and produces a **Test-Setup.exe** in
 `build\installer\test-signed\`. It uses the same install location and
-AppId as the game. Test on a clean account. The private v0.06 release
+AppId as the game. Test on a clean account. The private v0.07 release
 uses this build with a SelfSigned filename to distinguish it from the
 unsigned installer. Renaming the file preserves the signature.
 

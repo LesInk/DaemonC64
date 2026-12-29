@@ -1,8 +1,8 @@
 # CINDER05 save file format
 
-DaemonC64 v0.05 and v0.06 both use **save format 1**. Drive 8 holds one
+DaemonC64 v0.05 through v0.07 use **save format 1**. Drive 8 holds one
 file, `CINDER05`. The `05` identifies the release that introduced saves.
-Keep that filename when upgrading to v0.06. The loader reads the
+Keep that filename when upgrading. The loader reads the
 format version from **file offset `$040E`**, immediately after the
 signature at `$040D`. The only header at the start of the file is the
 standard two-byte Commodore PRG load address.

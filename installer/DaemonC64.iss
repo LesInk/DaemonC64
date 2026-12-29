@@ -44,7 +44,7 @@ OutputDir={#Stage}
 
 [Messages]
 ReadyLabel1=Setup will install DaemonC64 for your Windows account. It will download and verify a private copy of VICE 3.8 (40 MB) from SourceForge. You can play offline after installation.
-FinishedLabel=DaemonC64 is ready. Press Return to start or F5 to resume. Alt+M releases the mouse and Alt+D switches fullscreen. Save from the dungeon menu before quitting.
+FinishedLabel=DaemonC64 is ready. Press Return to start or F5 to resume. Alt+M toggles mouse capture and Alt+D toggles fullscreen. For a window, open DaemonC64 (Windowed) from Start.
 UninstalledAll=DaemonC64 has been removed. Your saved game, if any, has been kept in the DaemonC64\Saves folder under Local AppData.
 
 [Tasks]
@@ -64,6 +64,7 @@ Source: "vice.ini"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\DaemonC64"; Filename: "{app}\DaemonC64.exe"; WorkingDir: "{app}"
+Name: "{userprograms}\DaemonC64 (Windowed)"; Filename: "{app}\DaemonC64.exe"; Parameters: "--windowed"; WorkingDir: "{app}"
 Name: "{userdesktop}\DaemonC64"; Filename: "{app}\DaemonC64.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
@@ -72,5 +73,6 @@ Filename: "{app}\DaemonC64.exe"; WorkingDir: "{app}"; Description: "Play DaemonC
 [UninstallDelete]
 ; Saves belong to the player. Never recursively delete the data directory.
 Type: files; Name: "{localappdata}\DaemonC64\vice.log"
+Type: files; Name: "{localappdata}\DaemonC64\startup.log"
 Type: dirifempty; Name: "{localappdata}\DaemonC64\Saves"
 Type: dirifempty; Name: "{localappdata}\DaemonC64"

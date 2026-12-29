@@ -5,6 +5,7 @@
 title_options:
     lda #0
     sta $d011
+    sta $d015                 ; disable the outline before changing VIC banks
     tax
 -
 !for page,0,3 {
@@ -149,11 +150,8 @@ title_menu_close:
     lda #$3b
     sta $d011
     lda #$ff
-    sta $dc02
     sta title_last             ; swallow any click used to leave settings
-    lda #$fe
-    sta $dc00
-    rts
+    jmp title_paddles
 
 title_screen_lo: !for r,2,19 { !byte <($4404+40*r) }
 title_screen_hi: !for r,2,19 { !byte >($4404+40*r) }

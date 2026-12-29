@@ -2,7 +2,7 @@
 
 | Title screen | Dungeon gameplay |
 | :---: | :---: |
-| [![A horned daemon breathes fire above the DaemonC64 v0.06 title menu.](docs/images/title-v0.06.png)](docs/release-0.06.md) | [![The knight fires Nova near a green dragon and the entrance stairs on floor 1.](docs/images/cave-gameplay.png)](docs/cavern-combat.md#level-and-encounters) |
+| [![A horned daemon breathes fire above the DaemonC64 v0.07 title menu and crosshair.](docs/images/title-v0.07.png)](docs/release-0.07.md) | [![The knight fires Nova near a green dragon and the entrance stairs on floor 1.](docs/images/cave-gameplay.png)](docs/cavern-combat.md#level-and-encounters) |
 
 DaemonC64 is a free, unofficial fan-made project based on *Diablo*.
 Diablo is a registered trademark of Blizzard Entertainment, Inc. Blizzard
@@ -10,13 +10,15 @@ reserves all rights to the original game and its characters. DaemonC64
 is independently developed and has no affiliation with or endorsement
 from Blizzard Entertainment.
 
-**[Download DaemonC64 v0.06 for Windows, NTSC or PAL](https://github.com/LesInk/DaemonC64/releases/tag/v0.06)** · [Release notes](docs/release-0.06.md)
+**[Download DaemonC64 v0.07 for Windows, NTSC or PAL](https://github.com/LesInk/DaemonC64/releases/tag/v0.07)** · [Release notes](docs/release-0.07.md)
 
 On 64-bit Windows, use the [per-user installer](installer/README.md). It downloads VICE 3.8 during setup and runs offline afterward. The installer is self-signed, so Windows may show an unknown publisher warning.
 
+**New in v0.07** — Choose **DaemonC64** for fullscreen or **DaemonC64 (Windowed)** from Start. The title screen now shows a white crosshair. Press **F3** to test keyboard focus and **Alt+M** to toggle mouse capture. See [startup help](installer/README.md#check-the-controls).
+
 On a C64 or in your own emulator, choose the PRG for your video standard and use a 1351 mouse on port 1. See [controls](docs/controls.md) or [build the game from source](#play-in-vice).
 
-**In v0.06**, press **Esc** in town or the dungeon for
+Press **Esc** in town or the dungeon for
 **SAVE GAME** and **LOAD GAME**. Loading asks before replacing your current
 run. At the title, use **F5** to load and **Esc** for the main menu.
 In town, **SELL ALL** asks before selling your bag contents. With both sheets

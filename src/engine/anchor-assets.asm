@@ -102,6 +102,7 @@ serial_backup: !fill zp_size_90,0
     ; The last 64 bytes before the generator hold sprite zero. Both
     ; the text and bitmap matrices use the same bank-relative pointer.
     * = $57c0
+cursor_sprite:
     !for r,0,14 {
         !if r = 7 {
             !byte $fc,$7e,0

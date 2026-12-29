@@ -1,5 +1,6 @@
 # Project documentation
 
+- [v0.07 release](release-0.07.md) adds windowed startup, a title crosshair and help with keyboard focus and mouse capture.
 - [v0.06 release](release-0.06.md) covers downloads, controls, upgrading saves and verification.
 - [v0.05 release](release-0.05.md) includes the earlier screenshots, changes, verification and playtest notes.
 - [Windows installer](../installer/README.md) covers setup, saves, uninstalling and signing a build.

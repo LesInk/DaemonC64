@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <shlobj.h>
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 namespace fs = std::filesystem;
@@ -17,7 +18,65 @@ static std::wstring quote(const fs::path& path) {
     return L"\"" + path.native() + L"\"";
 }
 
-int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
+// GTK creates helper windows before it maps the emulator. Look only at
+// the new child's visible, unowned application windows. Never focus an
+// unrelated VICE session or a hidden window behind a modal dialog.
+struct ViceWindow {
+    DWORD pid;
+    HWND handle;
+};
+
+static BOOL CALLBACK findViceWindow(HWND window, LPARAM param) {
+    auto& match = *reinterpret_cast<ViceWindow*>(param);
+    DWORD pid = 0;
+    GetWindowThreadProcessId(window, &pid);
+    if (pid != match.pid || !IsWindowVisible(window) || !IsWindowEnabled(window) ||
+        IsIconic(window) || GetWindow(window, GW_OWNER) ||
+        (GetWindowLongPtrW(window, GWL_EXSTYLE) & (WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)))
+        return TRUE;
+
+    RECT area{};
+    if (!GetClientRect(window, &area) || area.right < 200 || area.bottom < 150)
+        return TRUE;
+    match.handle = window;
+    return FALSE;
+}
+
+static const char* requestStartupFocus(const PROCESS_INFORMATION& child, HWND previous) {
+    // Windows controls foreground permission. Give VICE a chance to
+    // activate normally first, including its switch to fullscreen.
+    AllowSetForegroundWindow(child.dwProcessId);
+    HWND candidate = nullptr;
+    for (int poll = 0; poll < 100; ++poll) {
+        if (WaitForSingleObject(child.hProcess, 75) != WAIT_TIMEOUT)
+            return "emulator stopped";
+        ViceWindow match{child.dwProcessId, nullptr};
+        EnumWindows(findViceWindow, reinterpret_cast<LPARAM>(&match));
+        if (match.handle && candidate == match.handle) {
+            HWND active = GetForegroundWindow();
+            if (active == candidate)
+                return "already active";
+            // Respect a switch to another application during startup.
+            // Start or Setup may have closed its own window meanwhile.
+            if (active && active != previous && IsWindow(previous))
+                return "foreground changed";
+            if (SetForegroundWindow(candidate))
+                return "activated";
+
+            // A background launch can be denied. Prompt via the taskbar
+            // once, never loop on activation or simulate user input.
+            FLASHWINFO flash{sizeof(FLASHWINFO), candidate, FLASHW_TRAY, 3, 0};
+            FlashWindowEx(&flash);
+            return "activation declined";
+        }
+        candidate = match.handle;
+    }
+    return "no visible game window within 7.5 seconds";
+}
+
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int) {
+    const HWND previous = GetForegroundWindow();
+    const bool windowed = lstrcmpiW(arguments, L"--windowed") == 0;
     // Remain alive until VICE exits. This also lets Inno detect a running
     // game before replacing files and keeps two sessions off the same save.
     HANDLE game = CreateMutexW(nullptr, FALSE, L"Local\\DaemonC64.Game");
@@ -53,8 +112,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         L" +saveres -debugcart -logfile " + quote(data / L"vice.log") +
         L" +drive8truedrive -virtualdev8 -device8 1 -fs8 " + quote(saves) +
         L" -model ntsc -speed 100 +warp -autostartprgmode 1"
-        L" -controlport1device 3 -mouse -sound -VICIIfull +fullscreen-decorations"
-        L" -autostart " + quote(program);
+        L" -controlport1device 3 -mouse -sound";
+    command += windowed ? L" +VICIIfull" : L" -VICIIfull +fullscreen-decorations";
+    command += L" -autostart " + quote(program);
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION child{};
@@ -63,6 +123,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         return fail(L"Could not start VICE 3.8. Run DaemonC64 Setup again to repair it.");
 
     CloseHandle(child.hThread);
+    const char* focus = requestStartupFocus(child, previous);
+    // A short local diagnostic for startup reports. Do not record any
+    // window names, paths or input from the player's desktop.
+    std::ofstream(data / L"startup.log")
+        << "Mode: " << (windowed ? "windowed" : "fullscreen")
+        << "\nStartup focus: " << focus << '\n';
     WaitForSingleObject(child.hProcess, INFINITE);
     DWORD result = 1;
     GetExitCodeProcess(child.hProcess, &result);

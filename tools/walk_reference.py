@@ -66,7 +66,34 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                 monitor.memory(0x8c00 + cell, len(version), 1) != bytes([0xc0])*len(version)):
             raise AssertionError('Title version pixels or colors changed')
     check_version()
-    monitor.screenshot(out/'title.png')
+    # Read the rendered crosshair and its black outline from the VIC.
+    # At X=239 only the white sprite has crossed the 9-bit boundary.
+    ox, oy = (140, 50 if model == 'pal' else 31)
+    def check_pointer(name, x, y):
+        splash_frame()
+        monitor.screenshot(out/name)
+        width, _, _, _, pixels = monitor.last_display
+        center = (oy+y)*width+ox+x
+        for arm,side in ((1,width),(width,1)):
+            for distance in (-7,-4,4,7):
+                p = center + distance*arm
+                if (pixels[p-side],pixels[p],pixels[p+side]) != (0,1,0):
+                    raise AssertionError(f'Title pointer missing at {x},{y} offset {distance}')
+    check_pointer('title.png',160,88)
+    hint = 'ALT+M MOUSE GRAB'
+    glyphs = b''.join(font[(ord(c)&63)*8:(ord(c)&63)*8+8] for c in hint)
+    if monitor.memory(0xa000+23*320+20*8,len(glyphs),1)!=glyphs:
+        raise AssertionError('Missing mouse capture hint')
+    px,py = monitor.memory(symbols['mouse_pot'],2)
+    write('mouse_pot', bytes([(px-42)&126,(py+26)&126]))
+    splash_frame()
+    expect('mouse_x',181,2)
+    expect('mouse_y',101)
+    write('mouse_x',struct.pack('<HB',239,120))
+    splash_frame()
+    check_pointer('title-outline.png',239,120)
+    write('mouse_x',struct.pack('<HB',160,88))
+    splash_frame()
     expect('song',3)
     verify_instruments(monitor, symbols, 3)
     if read('music_index')==255:
@@ -120,6 +147,7 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
         for _ in range(half*3):
             splash_frame()
         expect('music_index', (start+3)&255)
+        check_pointer('title-back.png',160,88)
     for mode in (2,0,1):
         splash_frame(32)
         expect('difficulty',mode)
@@ -134,7 +162,14 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
     if save=='write':
         splash_frame(32)
         expect('difficulty',2)
-    write('title_key',64 if save=='read' else 2)
+    if gear:
+        # Hold fire over the first shop item through the title transition.
+        # A click that starts the game must not buy a sword as well.
+        write('mouse_x',struct.pack('<HB',67,36))
+        write(0xdc01,239)
+        write(0xdc03,16)
+    else:
+        write('title_key',64 if save=='read' else 2)
     monitor.command(0x13,splash[:4])
     if save=='read':
         event=monitor.checkpoint(symbols['read_error'])
@@ -148,6 +183,11 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
                                  f"metadata={monitor.memory(0x6700,36,1).hex()}")
     frame_break = monitor.checkpoint(stop)
     advance(36)
+    if gear:
+        expect('panel',6)
+        expect('gold',20,3)
+        write(0xdc03,0)
+        write('mouse_x',struct.pack('<HB',160,88))
     # Make accidental writes into extension space visible. Use the current
     # link boundaries so adding code or data shortens the guard automatically.
     guards = {}
@@ -175,7 +215,6 @@ def verify(monitor, symbols, model, out, period, allowance, depths=False, gear=F
 
     # Check the actual sprite pixels above, below and across both splits.
     # Capture after two full publications to avoid mixing adjacent frames.
-    ox, oy = (140, 50 if model == 'pal' else 31)
     for x,y in ((300,7), (150,16), (230,92), (272,160), (24,182)):
         point(x,y)
         advance(3)

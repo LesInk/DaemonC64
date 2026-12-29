@@ -20,12 +20,9 @@ opening:
     sta $dd00
     lda #$38                 ; VIC bank 2, screen $8c00, bitmap $a000
     sta $d018
+    jsr title_mouse_init
     lda #$3b
     sta $d011
-    lda #$ff
-    sta $dc02
-    lda #$fe
-    sta $dc00
     lda #0
     jsr title_message
     lda #1
@@ -40,7 +37,10 @@ title_wait:
     bit $d011
     bmi -
     jsr audio_tick
+    jsr title_pointer
 title_poll:
+    lda #$ff
+    sta $dc02
     ; RUN/STOP (Esc in VICE) and the C64 left arrow open settings.
     lda #$7f
     sta $dc00
@@ -58,6 +58,8 @@ title_poll:
     and #$72                 ; Return, fire/F1, F3 or F5
     ora title_esc
     tax
+    jsr title_paddles        ; leave port 1 selected between scans
+    txa
     eor title_last
     stx title_last
     and title_last
@@ -92,7 +94,12 @@ title_difficulty:
     jsr title_message
     jmp title_wait
 title_accept:
+    jsr title_mouse_release
+    ; A held start click must not also buy something at the counter.
+    lda #16
+    sta mouse_down
     lda #0
+    sta $d015
     sta $dc02
     sta $d011
     lda $dd00
@@ -179,11 +186,11 @@ row_hi: !for i,0,6 { !byte >($8c00+40*line_rows[i]+4+inset[i]) }
 msg_ink: !byte $10,$f0,$d0,$70,$a0,$a0,$c0
 title_lines:
     !scr "    return or click to begin    "
-    !scr "  f5   load game   /   drive 8  "
+    !scr "f5 load game    alt+m mouse grab"
     !scr "          f3   casual           "
     !scr "          f3   normal           "
     !scr "         f3   nightmare         "
-    !scr " no valid save  /  f5 to retry  "
+    !scr "no save / f5    alt+m mouse grab"
     !scr "esc menu                   v"
     ; ASCII digits and the period are also C64 screen codes. Leave
     ; the line ending out of the fixed-width bitmap message.
@@ -192,6 +199,7 @@ title_lines:
     ; F5 uses the same reader as the pause menu. The boot ROM vectors
     ; are still intact and no campaign or raster state needs preserving.
 read_game:
+    jsr title_mouse_release
     lda #$36
     sta $01
     lda #0
@@ -204,10 +212,7 @@ read_game:
     sei
     lda #$35
     sta $01
-    lda #$ff
-    sta $dc02
-    lda #$fe
-    sta $dc00
+    jsr title_paddles
     lda loaded
     eor #1
     lsr
@@ -227,6 +232,74 @@ validation_image:
     ; Boot-only settings code uses the gap between colors and bitmap.
     * = $9000
     !source "src/engine/title-options.asm"
+    ; The 1351 sample bytes double as the KERNAL clock during startup.
+    ; Preserve them for F5 and for the original serial workspace backup.
+title_clock: !word 0
+title_mouse_init:
+    lda mouse_pot
+    sta title_clock
+    lda mouse_pot+1
+    sta title_clock+1
+    ; The bitmap ends at $bf3f. Two free sprite slots immediately above
+    ; it hold the in-game crosshair and a black outline for bright flames.
+    ldx #63
+-
+    lda cursor_sprite,x
+    sta $bf40,x
+    dex
+    bpl -
+    lda #$fd
+    sta $8ff8
+    lda #$fe
+    sta $8ff9
+    lda #1
+    sta $d027
+    lda #0
+    sta $d028
+title_paddles:
+    lda #$40
+    sta $dc00
+    lda #$c0
+    sta $dc02
+    rts
+title_mouse_release:
+    lda title_clock
+    sta mouse_pot
+    lda title_clock+1
+    sta mouse_pot+1
+    lda #0
+    sta mouse_ready          ; discard the first delta after ROM or bank changes
+    rts
+title_pointer:
+    jsr mouse_read
+    jsr mouse_publish
+    ; Sprite 1 sits behind sprite 0, one pixel up and left. Subtract
+    ; across the full nine-bit X coordinate at the 255/256 boundary.
+    lda $d000
+    sec
+    sbc #1
+    sta $d002
+    lda mouse_msb
+    sbc #0
+    asl
+    ora mouse_msb
+    sta $d010
+    lda $d001
+    sec
+    sbc #1
+    sta $d003
+    lda #3
+    sta $d015
+    rts
     !if * > $9400 { !error "Title settings overlap screen backup" }
     * = $a000
     !binary "src/art/title.hires",8000,0
+    * = $bf80
+    !for r,0,16 {
+        !if (r >= 7) & (r <= 9) {
+            !byte $ff,$7f,$80
+        } else {
+            !byte $01,$c0,$00
+        }
+    }
+    !fill 13,0
