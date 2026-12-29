@@ -100,7 +100,7 @@ For an isolated build with a development certificate, use
 `--test-cert` with its thumbprint. This skips timestamping and public trust
 verification and produces a **Test-Setup.exe** in
 `build\installer\test-signed\`. It uses the same install location and
-AppId as the game. Test on a clean account. The private v0.07 release
+AppId as the game. Test on a clean account. The v0.07 release
 uses this build with a SelfSigned filename to distinguish it from the
 unsigned installer. Renaming the file preserves the signature.
 
