@@ -1,7 +1,7 @@
 # DaemonC64 for Windows
 
-Download **DaemonC64-v0.07-SelfSigned-Setup.exe** from the [v0.07 release](https://github.com/LesInk/DaemonC64/releases/tag/v0.07).
-This build uses the same self-signed **DaemonC64 Local Test** certificate as v0.06. Windows may show
+Download **DaemonC64-v0.08-SelfSigned-Setup.exe** from the [v0.08 release](https://github.com/LesInk/DaemonC64/releases/tag/v0.08).
+This build uses the same self-signed **DaemonC64 Local Test** certificate as v0.07. Windows may show
 an unknown publisher warning. Check the file against the release's
 `SHA256SUMS.txt` before running it. No certificate installation is needed.
 
@@ -19,22 +19,32 @@ regular window from the Start menu. Both shortcuts use the same saves.
 The optional desktop shortcut opens fullscreen. Launching
 `DaemonC64.exe --windowed` also selects the windowed mode.
 
-1. Look for **V0.07** and the white crosshair on the title artwork.
+The v0.08 fullscreen launcher captures the mouse
+automatically once the game has keyboard focus. If Windows leaves
+the game behind another window, select VICE with **Alt+Tab** or its
+taskbar button. The pointer stays free until then. The windowed
+shortcut leaves capture off until you press **Alt+M**.
+
+If v0.07 has trapped the pointer, select VICE with **Alt+Tab** and
+press **Alt+M** to release it. Close the game before upgrading. Run the
+v0.08 installer under the same account to keep using your save.
+
+1. Look for the white crosshair on the title artwork.
 2. Press **F3**. The difficulty should change. If it stays the same, use
    **Alt+Tab** to select VICE or click its taskbar button. In windowed
    mode you can click the title bar without starting the game.
-3. Move the mouse inside the game. If F3 works but the crosshair stays
-   still, press **Alt+M** once and try moving again. Each press toggles
-   capture. **Alt+D** switches between windowed and fullscreen play.
+3. Once VICE is active, move the mouse inside the game. If the crosshair
+   stays still, press **Alt+M** once to capture the mouse. Press **Alt+M**
+   again before switching away to release it. **Alt+D** toggles fullscreen.
 4. Press **Return** to start or **F5** to load. **F3** cycles back to
    Normal after three presses. See [Controls](../docs/controls.md).
 
-The launcher looks for the new VICE window for up to 7.5 seconds and
-requests focus once if needed. Windows can decline a background request.
-The launcher then flashes the taskbar button. It never repeats the
-request during gameplay. If input still fails, report which shortcut
-you used, the result of the F3 test and the two lines from
-`%LOCALAPPDATA%\DaemonC64\startup.log`. The next launch replaces that file.
+If input still fails, report which shortcut you used, the result of
+the F3 test and the contents of `%LOCALAPPDATA%\DaemonC64\startup.log`.
+The log records the launch mode and the first focus request. The
+launcher adds the mouse result after the handoff. For example,
+`activation declined` followed by `captured` means the game gained
+focus later. The next launch replaces the file.
 
 ## Saving and loading
 
@@ -77,9 +87,29 @@ a 1351 mouse on port 1 and the saves directory on virtual drive 8.
 For startup problems check `%LOCALAPPDATA%\DaemonC64\vice.log`.
 For a setup log, pass `/LOG="C:\path\to\setup.log"` to Setup.
 
+## Verify Windows startup
+
+The launcher starts VICE with `+mouse` and checks the new emulator
+window for keyboard focus. In fullscreen it sends that window a single
+F13 shortcut once focus is stable. The private `daemon.vhk` file maps F13
+to mouse capture and preserves Alt+M. The launcher sets `GDK_SCALE=1`
+for its process and its child to keep GTK pointer coordinates aligned
+with screen pixels. Windows display settings and other VICE installs
+are unaffected.
+
+- Open the fullscreen shortcut from an active Explorer window. Check
+  that F3 changes difficulty, the crosshair moves in both directions,
+  and a click enters the shop without buying an item.
+- Start from a background process. If Windows declines focus, verify
+  that the desktop pointer stays free. Select VICE and repeat the test
+  without pressing Alt+M first.
+- Release the pointer with Alt+M. Wait a few seconds and check that it
+  stays free. Press Alt+M again to recapture it.
+- Run the windowed shortcut. Check that Alt+M turns capture on and off.
+
 ## Windows code signing
 
-The default build produces an unsigned `DaemonC64-v0.07-Setup.exe`. For a release, use a valid code-signing
+The default build produces an unsigned `DaemonC64-v0.08-Setup.exe`. For a release, use a valid code-signing
 certificate with an accessible private key in the current user's Personal
 store. The Windows SDK must include SignTool. The thumbprint identifies the
 certificate and contains no private key.
@@ -100,7 +130,7 @@ For an isolated build with a development certificate, use
 `--test-cert` with its thumbprint. This skips timestamping and public trust
 verification and produces a **Test-Setup.exe** in
 `build\installer\test-signed\`. It uses the same install location and
-AppId as the game. Test on a clean account. The v0.07 release
+AppId as the game. Test on a clean account. The v0.08 release
 uses this build with a SelfSigned filename to distinguish it from the
 unsigned installer. Renaming the file preserves the signature.
 

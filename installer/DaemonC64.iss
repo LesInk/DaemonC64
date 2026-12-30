@@ -44,7 +44,7 @@ OutputDir={#Stage}
 
 [Messages]
 ReadyLabel1=Setup will install DaemonC64 for your Windows account. It will download and verify a private copy of VICE 3.8 (40 MB) from SourceForge. You can play offline after installation.
-FinishedLabel=DaemonC64 is ready. Press Return to start or F5 to resume. Alt+M toggles mouse capture and Alt+D toggles fullscreen. For a window, open DaemonC64 (Windowed) from Start.
+FinishedLabel=DaemonC64 is ready. Fullscreen play captures the mouse when the game has focus. Alt+M releases or captures it. Return starts a game and F5 resumes a save. For a window, open DaemonC64 (Windowed) from Start.
 UninstalledAll=DaemonC64 has been removed. Your saved game, if any, has been kept in the DaemonC64\Saves folder under Local AppData.
 
 [Tasks]
@@ -61,6 +61,7 @@ Source: "{#ViceURL}"; DestName: "{#ViceArchive}"; DestDir: "{app}"; \
 Source: "{#Stage}\DaemonC64.exe"; DestDir: "{app}"; Flags: ignoreversion sign
 Source: "{#Stage}\ntsc\walk.prg"; DestDir: "{app}"; DestName: "DaemonC64.prg"; Flags: ignoreversion
 Source: "vice.ini"; DestDir: "{app}"; Flags: ignoreversion
+Source: "daemon.vhk"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{userprograms}\DaemonC64"; Filename: "{app}\DaemonC64.exe"; WorkingDir: "{app}"

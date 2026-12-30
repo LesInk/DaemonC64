@@ -1,0 +1,5 @@
+# Extend VICE 3.8's own shortcuts in this game session only. F13 lets the
+# launcher toggle grab in the focused game without sending a desktop Alt+M.
+!include hotkeys.vhk
+mouse-grab-toggle F13
+mouse-grab-toggle <Alt>m

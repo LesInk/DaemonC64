@@ -18,8 +18,8 @@
 </div></nav>
 <main>
 <h1 id="daemonc64-for-windows">DaemonC64 for Windows</h1>
-<p>Download <strong>DaemonC64-v0.07-SelfSigned-Setup.exe</strong> from the <a href="https://github.com/LesInk/DaemonC64/releases/tag/v0.07">v0.07 release</a>.
-This build uses the same self-signed <strong>DaemonC64 Local Test</strong> certificate as v0.06. Windows may show
+<p>Download <strong>DaemonC64-v0.08-SelfSigned-Setup.exe</strong> from the <a href="https://github.com/LesInk/DaemonC64/releases/tag/v0.08">v0.08 release</a>.
+This build uses the same self-signed <strong>DaemonC64 Local Test</strong> certificate as v0.07. Windows may show
 an unknown publisher warning. Check the file against the release's
 <code>SHA256SUMS.txt</code> before running it. No certificate installation is needed.</p>
 <p>Run the installer on 64-bit Windows 10 or 11. Setup
@@ -33,23 +33,31 @@ Once installed, the game runs offline.</p>
 regular window from the Start menu. Both shortcuts use the same saves.
 The optional desktop shortcut opens fullscreen. Launching
 <code>DaemonC64.exe --windowed</code> also selects the windowed mode.</p>
+<p>The v0.08 fullscreen launcher captures the mouse
+automatically once the game has keyboard focus. If Windows leaves
+the game behind another window, select VICE with <strong>Alt+Tab</strong> or its
+taskbar button. The pointer stays free until then. The windowed
+shortcut leaves capture off until you press <strong>Alt+M</strong>.</p>
+<p>If v0.07 has trapped the pointer, select VICE with <strong>Alt+Tab</strong> and
+press <strong>Alt+M</strong> to release it. Close the game before upgrading. Run the
+v0.08 installer under the same account to keep using your save.</p>
 <ol>
-<li>Look for <strong>V0.07</strong> and the white crosshair on the title artwork.</li>
+<li>Look for the white crosshair on the title artwork.</li>
 <li>Press <strong>F3</strong>. The difficulty should change. If it stays the same, use
 <strong>Alt+Tab</strong> to select VICE or click its taskbar button. In windowed
 mode you can click the title bar without starting the game.</li>
-<li>Move the mouse inside the game. If F3 works but the crosshair stays
-still, press <strong>Alt+M</strong> once and try moving again. Each press toggles
-capture. <strong>Alt+D</strong> switches between windowed and fullscreen play.</li>
+<li>Once VICE is active, move the mouse inside the game. If the crosshair
+stays still, press <strong>Alt+M</strong> once to capture the mouse. Press <strong>Alt+M</strong>
+again before switching away to release it. <strong>Alt+D</strong> toggles fullscreen.</li>
 <li>Press <strong>Return</strong> to start or <strong>F5</strong> to load. <strong>F3</strong> cycles back to
 Normal after three presses. See <a href="../docs/controls.html">Controls</a>.</li>
 </ol>
-<p>The launcher looks for the new VICE window for up to 7.5 seconds and
-requests focus once if needed. Windows can decline a background request.
-The launcher then flashes the taskbar button. It never repeats the
-request during gameplay. If input still fails, report which shortcut
-you used, the result of the F3 test and the two lines from
-<code>%LOCALAPPDATA%\DaemonC64\startup.log</code>. The next launch replaces that file.</p>
+<p>If input still fails, report which shortcut you used, the result of
+the F3 test and the contents of <code>%LOCALAPPDATA%\DaemonC64\startup.log</code>.
+The log records the launch mode and the first focus request. The
+launcher adds the mouse result after the handoff. For example,
+<code>activation declined</code> followed by <code>captured</code> means the game gained
+focus later. The next launch replaces the file.</p>
 <h2 id="saving-and-loading">Saving and loading</h2>
 <p><strong>Esc</strong> opens the main menu. In
 town or the dungeon, choose <strong>SAVE GAME</strong> or <strong>LOAD GAME</strong> and confirm.
@@ -81,8 +89,27 @@ launcher and private configuration. The VICE archive stays on SourceForge.</p>
 a 1351 mouse on port 1 and the saves directory on virtual drive 8.
 For startup problems check <code>%LOCALAPPDATA%\DaemonC64\vice.log</code>.
 For a setup log, pass <code>/LOG=&quot;C:\path\to\setup.log&quot;</code> to Setup.</p>
+<h2 id="verify-windows-startup">Verify Windows startup</h2>
+<p>The launcher starts VICE with <code>+mouse</code> and checks the new emulator
+window for keyboard focus. In fullscreen it sends that window a single
+F13 shortcut once focus is stable. The private <code>daemon.vhk</code> file maps F13
+to mouse capture and preserves Alt+M. The launcher sets <code>GDK_SCALE=1</code>
+for its process and its child to keep GTK pointer coordinates aligned
+with screen pixels. Windows display settings and other VICE installs
+are unaffected.</p>
+<ul>
+<li>Open the fullscreen shortcut from an active Explorer window. Check
+that F3 changes difficulty, the crosshair moves in both directions,
+and a click enters the shop without buying an item.</li>
+<li>Start from a background process. If Windows declines focus, verify
+that the desktop pointer stays free. Select VICE and repeat the test
+without pressing Alt+M first.</li>
+<li>Release the pointer with Alt+M. Wait a few seconds and check that it
+stays free. Press Alt+M again to recapture it.</li>
+<li>Run the windowed shortcut. Check that Alt+M turns capture on and off.</li>
+</ul>
 <h2 id="windows-code-signing">Windows code signing</h2>
-<p>The default build produces an unsigned <code>DaemonC64-v0.07-Setup.exe</code>. For a release, use a valid code-signing
+<p>The default build produces an unsigned <code>DaemonC64-v0.08-Setup.exe</code>. For a release, use a valid code-signing
 certificate with an accessible private key in the current user's Personal
 store. The Windows SDK must include SignTool. The thumbprint identifies the
 certificate and contains no private key.</p>
@@ -99,7 +126,7 @@ unchanged. Keep all private keys and passwords outside the repository.</p>
 <code>--test-cert</code> with its thumbprint. This skips timestamping and public trust
 verification and produces a <strong>Test-Setup.exe</strong> in
 <code>build\installer\test-signed\</code>. It uses the same install location and
-AppId as the game. Test on a clean account. The v0.07 release
+AppId as the game. Test on a clean account. The v0.08 release
 uses this build with a SelfSigned filename to distinguish it from the
 unsigned installer. Renaming the file preserves the signature.</p>
 <p>Self-signed certificates do not establish a verified publisher on other

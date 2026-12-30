@@ -2,18 +2,22 @@
 
 ## Play cavern combat
 
-On Windows, open **DaemonC64** for fullscreen or **DaemonC64 (Windowed)** from Start after [installation](../installer/README.md).
+On Windows, open **DaemonC64** from Start after [installation](../installer/README.md).
+In [v0.08](release-0.08.md), fullscreen play captures the mouse automatically
+once the game has keyboard focus. If it opens in the background, select
+VICE with **Alt+Tab** or its taskbar button. **DaemonC64 (Windowed)** starts
+with the mouse free. Press **Alt+M** to capture it or release it again.
+
 For a source build, run `python tools/stress.py --tier dungeon --play` for NTSC or append
 `--model pal`. The launcher uses VICE 3.8 with sound and a proportional
-Commodore 1351 on port 1. Click the window for keyboard focus. **Alt+M**
+Commodore 1351 on port 1. **Alt+M**
 releases or recaptures the host mouse with the standard GTK3 VICE shortcuts.
 
 [Version 0.06](release-0.06.md) adds the main menu, in-game **LOAD GAME**,
 **SELL ALL**, quick equip and a flashing **+** for unspent points.
 
 The title shows the game version on the right, across from **ESC MENU**.
-In [v0.07](release-0.07.md) a white crosshair with a dark outline appears
-over the flames. Press **F3** to cycle through the three difficulties.
+A white crosshair with a dark outline appears over the flames. Press **F3** to cycle through the three difficulties.
 If the difficulty stays the same, use **Alt+Tab** to select VICE and try
 again. If F3 works but the crosshair stays still, move the pointer inside
 the game and press **Alt+M** once. **Alt+D** toggles fullscreen.
